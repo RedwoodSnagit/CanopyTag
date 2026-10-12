@@ -113,7 +113,7 @@ function renderFileContext(
 ): string[] {
   const lines: string[] = [];
   const auth = authLabel(fc.authorityLevel);
-  const status = fc.status ?? 'active';
+  const status = fc.status ?? 'status unset';
   const review = freshnessLabel(getFreshnessStatus(filePath, fc, gitDates));
 
   // Header

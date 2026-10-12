@@ -9,7 +9,7 @@ export interface AuthorityLevelDisplay {
 }
 
 export const AUTHORITY_HELP_TEXT =
-  'Authority is hierarchy. If two CanopyTag entries conflict, prefer the higher-authority source. Lower-authority entries are useful context, but should be scrutinized before they override higher authority.';
+  'Authority is hierarchy within a declared scope. If two CanopyTag entries conflict, prefer the higher-authority source. Authority does not establish implementation, product adoption or release readiness.';
 
 export const AUTHORITY_LEVELS: AuthorityLevelDisplay[] = [
   {
@@ -38,7 +38,7 @@ export const AUTHORITY_LEVELS: AuthorityLevelDisplay[] = [
     number: 4,
     label: 'Spec',
     canonicalLabel: 'Specification',
-    description: 'Built to spec: solid, production-ready behavior or guidance.',
+    description: 'Requirements or contracts for a declared scope; implementation and readiness need separate evidence.',
   },
   {
     value: 'standard',

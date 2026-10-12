@@ -615,7 +615,7 @@ export interface MergedFileRecord {
   stability?: number;
   scoresReviewed?: boolean;
   lastModified?: string;  // ISO date from git, auto-populated
-  lastReviewed?: string;  // ISO date from canopy, set on any edit or manual bump
+  lastReviewed?: string;  // ISO date from canopy, set only by an explicit annotation accuracy review
   lastReviewedBy?: Author;
   qualityScore?: number;
   dependsOn?: string[];

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Author, MergedFileRecord, AuthorityLevel, FreshnessStatus } from '../../shared/types';
 import { checkFreshness, normalizeAuthor } from '../../shared/types';
 import { api } from '../lib/api';
@@ -213,8 +214,26 @@ export function AuthorityBar({ file }: Props) {
 
 export function FileDates({ file }: Props) {
   const index = useWorkspace(s => s.index);
+  const refreshSelectedFile = useWorkspace(s => s.refreshSelectedFile);
+  const [reviewing, setReviewing] = useState(false);
+  const [reviewError, setReviewError] = useState<{ path: string; message: string }>();
 
-  if (!file.lastModified && !file.lastReviewed) return null;
+  const handleReview = async () => {
+    setReviewing(true);
+    setReviewError(undefined);
+    try {
+      await api.updateFileMeta(file.path, { reviewAnnotations: true });
+      await refreshSelectedFile();
+    } catch (error) {
+      setReviewError({
+        path: file.path,
+        message: error instanceof Error ? error.message : 'Unable to record annotation review.',
+      });
+    } finally {
+      setReviewing(false);
+    }
+  };
+
   const relatedModifiedDates = file.relatedFiles
     .filter(relation => (relation.closeness ?? 3) >= 4)
     .map(relation => index.find(candidate => candidate.path === relation.path)?.lastModified)
@@ -251,10 +270,20 @@ export function FileDates({ file }: Props) {
             className={freshness === 'review-drift' ? 'text-warning' : ''}
             title={reviewer ? `When annotations were last reviewed by ${reviewer}` : 'When annotations were last reviewed'}
           >
-            Reviewed {formatRelativeDate(file.lastReviewed)}{reviewer ? ` by ${reviewer}` : ''}
+            Annotations reviewed {formatRelativeDate(file.lastReviewed)}{reviewer ? ` by ${reviewer}` : ''}
           </span>
         )}
       </div>
+      <button
+        type="button"
+        onClick={handleReview}
+        disabled={reviewing}
+        className="rounded border border-border px-2 py-1 text-xs text-text-secondary hover:border-accent disabled:opacity-50"
+        title="Confirm that the annotations describe this file accurately. This does not validate implementation or approve quality scores."
+      >
+        {reviewing ? 'Recording review…' : 'Mark annotations reviewed'}
+      </button>
+      {reviewError?.path === file.path && <span role="alert" className="max-w-xs text-xs text-warning">{reviewError.message}</span>}
     </div>
   );
 }

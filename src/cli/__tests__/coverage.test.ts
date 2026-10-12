@@ -124,6 +124,26 @@ describe('buildCoverage', () => {
     expect(result.byKind['config']).toEqual({ annotated: 0, unannotated: 1 });
   });
 
+  it('does not call existing directory or untracked-file annotations orphaned', () => {
+    const canopy = makeCanopy({
+      'src/a.ts': { summary: 'Tracked file.' },
+      'src/components': { summary: 'Existing directory.' },
+      'notes/local.md': { summary: 'Existing untracked file.' },
+      'gone.md': { summary: 'Missing file.' },
+    });
+    const kinds = new Map<string, 'file' | 'directory'>([
+      ['src/a.ts', 'file'], ['src/components', 'directory'], ['notes/local.md', 'file'],
+    ]);
+    const { result } = buildCoverage(canopy, new Set(['src/a.ts']), {
+      pathKind: relativePath => kinds.get(relativePath),
+    });
+    expect(result.orphanedFiles).toEqual(['gone.md']);
+    expect(result.orphaned).toBe(1);
+    // Existing untracked subjects do not enlarge tracked-file coverage.
+    expect(result.total).toBe(1);
+    expect(result.annotated).toBe(1);
+  });
+
   it('returns empty results for empty inputs', () => {
     const canopy = makeCanopy({});
     const repoFiles = new Set<string>();

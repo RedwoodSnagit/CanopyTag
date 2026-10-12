@@ -80,8 +80,8 @@ the truth.
 
 ## Current Release
 
-CanopyTag is prerelease and currently installed from source. The package is not
-published to npm yet.
+CanopyTag's source repository is public. The application is prerelease and
+currently installed from source; the package is not published to npm yet.
 
 The project is designed to be local-first:
 
@@ -534,14 +534,26 @@ Authority is hierarchy, not just quality:
 | 1 - Idea | Exploratory notes, non-normative |
 | 2 - Blueprint | Coherent design or in-work implementation |
 | 3 - Guideline | Endorsed practice, useful but not hardened |
-| 4 - Specification | Solid production-ready behavior or guidance |
+| 4 - Specification | Requirements or contracts for a declared scope |
 | 5 - Standard | Canonical rules or files that should rarely change |
 
 When two CanopyTag entries conflict, prefer the higher-authority source. Lower
 authority can still be useful context, but it should be scrutinized before it
 overrides higher authority.
 
-Freshness is separate from status:
+Freshness is separate from status. A specification can govern an experiment;
+declared authority does not establish implementation, product adoption or
+release readiness.
+
+Metadata edits preserve the existing annotation review date and reviewer.
+Use **Mark annotations reviewed** in the file details only after checking that
+the annotations still describe the file accurately. The web API records this
+explicit assertion with `POST /api/file/meta` and
+`{ "path": "src/module.ts", "reviewAnnotations": true }`. Score approval remains
+a separate action; neither action validates runtime behavior. A file must
+already have a CanopyTag card before its annotation review can be recorded.
+
+The derived date comparison remains:
 
 | Label | Meaning |
 |-------|---------|

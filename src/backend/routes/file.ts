@@ -41,6 +41,7 @@ export async function fileRoutes(app: FastifyInstance) {
       status?: string;
       ioMetadata?: { inputs?: string[]; outputs?: string[] };
       relatedFiles?: import('../../shared/types').RelatedFileEntry[];
+      reviewAnnotations?: boolean;
     };
   }>('/api/file/meta', async (request, reply) => {
     const { path: filePath, ...meta } = request.body;
@@ -49,6 +50,13 @@ export async function fileRoutes(app: FastifyInstance) {
     }
 
     const { canopy, canopyPath, repoIndex } = app.serverState;
+
+    if (meta.reviewAnnotations !== undefined && typeof meta.reviewAnnotations !== 'boolean') {
+      return reply.status(400).send({ error: 'reviewAnnotations must be a boolean' });
+    }
+    if (meta.reviewAnnotations && !canopy.files[filePath]) {
+      return reply.status(400).send({ error: 'Add annotations before marking them reviewed' });
+    }
 
     // Initialize file entry if it doesn't exist
     if (!canopy.files[filePath]) {
@@ -73,9 +81,12 @@ export async function fileRoutes(app: FastifyInstance) {
     if (meta.ioMetadata !== undefined) entry.ioMetadata = meta.ioMetadata ?? undefined;
     if (meta.relatedFiles !== undefined) entry.relatedFiles = meta.relatedFiles ?? undefined;
 
-    // Auto-stamp lastReviewed on any human edit
-    entry.lastReviewed = new Date().toISOString().slice(0, 10);
-    entry.lastReviewedBy = app.serverState.profile.currentAuthor;
+    // Editing metadata is not evidence that its accuracy was reviewed.
+    // Record this separate assertion only when explicitly requested.
+    if (meta.reviewAnnotations) {
+      entry.lastReviewed = new Date().toISOString().slice(0, 10);
+      entry.lastReviewedBy = app.serverState.profile.currentAuthor;
+    }
 
     writeCanopy(canopyPath, canopy);
 

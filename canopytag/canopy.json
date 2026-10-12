@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repo_root": "",
-  "last_modified_at": "2026-09-17T07:29:30.936Z",
+  "last_modified_at": "2026-10-12T23:24:29.440Z",
   "agent_notes": [
     {
       "text": "Self-hosting canopy.json created (TODO 5h). Agent-scored — all scores need human review. Relation graph covers CLI→schema, routes→canopy.ts, and docs→docs links. Run `canopytag health` to see what needs attention.",
@@ -763,7 +763,7 @@
     },
     "src/backend/routes/file.ts": {
       "title": "File Metadata API",
-      "summary": "Primary per-file read and write API. Reads merge authored metadata with optional generated index, Git date, and derived project backlinks/inherited tasks; writes update selected annotation fields and stamp the current local human as reviewer, but authority and status values currently lack runtime enum validation.",
+      "summary": "Per-file read and metadata API. Ordinary edits preserve annotation review date and reviewer; reviewAnnotations explicitly records an accuracy review without approving scores or validating runtime behavior. Reads retain derived project context; general authority/status enum validation remains a separate known gap.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
@@ -776,7 +776,8 @@
         "api",
         "persistence",
         "editing",
-        "trust"
+        "trust",
+        "annotation_review"
       ],
       "feature_id": "web-ui",
       "todos": [],
@@ -1136,13 +1137,14 @@
     },
     "src/frontend/lib/authority.ts": {
       "title": "Authority Display Vocabulary",
-      "summary": "Canonical UI copy and display mapping for the five-level authority hierarchy. It keeps compact labels and explanatory text consistent across score and table views; authority means conflict precedence, not a substitute for quality or freshness.",
+      "summary": "Shared UI labels for the scoped authority hierarchy. A specification declares requirements or contracts; authority does not establish implementation, product adoption or release readiness.",
       "authority_level": "specification",
       "status": "active",
       "tags": [
         "frontend",
         "trust",
-        "quality"
+        "quality",
+        "scope"
       ],
       "feature_id": "web-ui"
     },
@@ -1244,7 +1246,7 @@
     },
     "src/frontend/components/ScoreDisplay.tsx": {
       "title": "Quality Scores & Authority Level UI",
-      "summary": "Human editor for four quality dimensions, authority, reviewed state, and review-versus-Git dates. It uses local profile attribution stamped by the file route; marking scores reviewed is a deliberate trust action, not proof of runtime validity.",
+      "summary": "Human controls for quality scores, scoped authority and explicit annotation review. Mark annotations reviewed records a separate accuracy assertion; score approval stays independent, and freshness remains review-versus-Git date drift.",
       "validity": 4,
       "clarity": 4,
       "completeness": 4,
@@ -1257,7 +1259,8 @@
         "frontend",
         "quality",
         "trust",
-        "governance"
+        "governance",
+        "annotation_review"
       ],
       "feature_id": "web-ui",
       "todos": [],
@@ -3185,6 +3188,14 @@
         "role": "agent",
         "name": "claude-opus-5"
       }
+    },
+    "src/backend/__tests__/file-routes.test.ts": {
+      "summary": "Offline HTTP regression checks for preserving review evidence on metadata saves, explicitly recording annotation review, independent score approval, and rejection of invalid flags or review-only requests for unannotated files.",
+      "tags": [
+        "testing",
+        "api",
+        "annotation_review"
+      ]
     }
   },
   "directories": {

@@ -37,6 +37,11 @@ summary, authority, review status, lifecycle warnings, quality warnings, TODOs,
 relations, and tags. Malformed lifecycle metadata is preserved and reported as
 `INVALID` instead of being silently ignored.
 
+CLI file context displays an absent lifecycle status as `status unset` rather
+than inferring `active`. Coverage uses available filesystem evidence to exclude existing
+directory and untracked-file cards from its orphan list; tracked-file coverage
+still counts only tracked files.
+
 ## Compare Trust Between Files
 
 ```bash
@@ -53,6 +58,11 @@ one should win a conflict. It returns:
   are preserved but hidden from default reads
 - Warning count and TODO pressure
 - Trust order across the requested files
+
+Changing a title, tag, summary, status, authority or score in the web UI preserves
+the annotation review date. **Mark annotations reviewed** records a separate
+accuracy review; score approval remains separate. `Fresh` means no dated review
+drift was detected, not that implementation or release readiness was verified.
 
 MCP equivalent:
 

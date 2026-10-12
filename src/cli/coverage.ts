@@ -206,7 +206,9 @@ export function buildCoverage(
   const canopyKeys = new Set(Object.keys(canopy.files));
 
   // Orphans: in canopy but not on disk (always unfiltered)
-  const orphanedFiles = [...canopyKeys].filter(k => !repoFiles.has(k)).sort();
+  const orphanedFiles = [...canopyKeys]
+    .filter(k => !repoFiles.has(k) && pathKind?.(k) === undefined)
+    .sort();
 
   // Apply kind filter to repo files if specified
   let filteredRepo = [...repoFiles];

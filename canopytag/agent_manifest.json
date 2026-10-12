@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "AM-001",
+      "file": "src/backend/routes/file.ts",
+      "created_at": "2026-10-12T23:24:29.396Z",
+      "author": {
+        "role": "agent",
+        "name": "codex",
+        "session": "annotation-review-semantics-2026-10-12"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags",
+      "fields": [
+        "summary",
+        "tags"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Per-file read and metadata API. Ordinary edits preserve annotation review date and reviewer; reviewAnnotations explicitly records an accuracy review without approving scores or validating runtime behavior. Reads retain derived project context; general authority/status enum validation remains a separate known gap.",
+        "tags": [
+          "api",
+          "persistence",
+          "editing",
+          "trust",
+          "annotation_review"
+        ]
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Primary per-file read and write API. Reads merge authored metadata with optional generated index, Git date, and derived project backlinks/inherited tasks; writes update selected annotation fields and stamp the current local human as reviewer, but authority and status values currently lack runtime enum validation.",
+          "tags": [
+            "api",
+            "persistence",
+            "editing",
+            "trust"
+          ]
+        },
+        "after": {
+          "summary": "Per-file read and metadata API. Ordinary edits preserve annotation review date and reviewer; reviewAnnotations explicitly records an accuracy review without approving scores or validating runtime behavior. Reads retain derived project context; general authority/status enum validation remains a separate known gap.",
+          "tags": [
+            "api",
+            "persistence",
+            "editing",
+            "trust",
+            "annotation_review"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-002",
+      "file": "src/frontend/components/ScoreDisplay.tsx",
+      "created_at": "2026-10-12T23:24:29.415Z",
+      "author": {
+        "role": "agent",
+        "name": "codex",
+        "session": "annotation-review-semantics-2026-10-12"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags",
+      "fields": [
+        "summary",
+        "tags"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Human controls for quality scores, scoped authority and explicit annotation review. Mark annotations reviewed records a separate accuracy assertion; score approval stays independent, and freshness remains review-versus-Git date drift.",
+        "tags": [
+          "frontend",
+          "quality",
+          "trust",
+          "governance",
+          "annotation_review"
+        ]
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Human editor for four quality dimensions, authority, reviewed state, and review-versus-Git dates. It uses local profile attribution stamped by the file route; marking scores reviewed is a deliberate trust action, not proof of runtime validity.",
+          "tags": [
+            "frontend",
+            "quality",
+            "trust",
+            "governance"
+          ]
+        },
+        "after": {
+          "summary": "Human controls for quality scores, scoped authority and explicit annotation review. Mark annotations reviewed records a separate accuracy assertion; score approval stays independent, and freshness remains review-versus-Git date drift.",
+          "tags": [
+            "frontend",
+            "quality",
+            "trust",
+            "governance",
+            "annotation_review"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-003",
+      "file": "src/frontend/lib/authority.ts",
+      "created_at": "2026-10-12T23:24:29.431Z",
+      "author": {
+        "role": "agent",
+        "name": "codex",
+        "session": "annotation-review-semantics-2026-10-12"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags",
+      "fields": [
+        "summary",
+        "tags"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Shared UI labels for the scoped authority hierarchy. A specification declares requirements or contracts; authority does not establish implementation, product adoption or release readiness.",
+        "tags": [
+          "frontend",
+          "trust",
+          "quality",
+          "scope"
+        ]
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Canonical UI copy and display mapping for the five-level authority hierarchy. It keeps compact labels and explanatory text consistent across score and table views; authority means conflict precedence, not a substitute for quality or freshness.",
+          "tags": [
+            "frontend",
+            "trust",
+            "quality"
+          ]
+        },
+        "after": {
+          "summary": "Shared UI labels for the scoped authority hierarchy. A specification declares requirements or contracts; authority does not establish implementation, product adoption or release readiness.",
+          "tags": [
+            "frontend",
+            "trust",
+            "quality",
+            "scope"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-004",
+      "file": "src/backend/__tests__/file-routes.test.ts",
+      "created_at": "2026-10-12T23:24:29.447Z",
+      "author": {
+        "role": "agent",
+        "name": "codex",
+        "session": "annotation-review-semantics-2026-10-12"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags",
+      "fields": [
+        "summary",
+        "tags"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Offline HTTP regression checks for preserving review evidence on metadata saves, explicitly recording annotation review, independent score approval, and rejection of invalid flags or review-only requests for unannotated files.",
+        "tags": [
+          "testing",
+          "api",
+          "annotation_review"
+        ]
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Offline HTTP regression checks for preserving review evidence on metadata saves, explicitly recording annotation review, independent score approval, and rejection of invalid flags or review-only requests for unannotated files.",
+          "tags": [
+            "testing",
+            "api",
+            "annotation_review"
+          ]
+        }
+      }
+    }
+  ]
+}

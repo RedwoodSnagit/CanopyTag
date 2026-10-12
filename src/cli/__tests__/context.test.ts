@@ -160,6 +160,16 @@ const TEST_CANOPY: Canopy = {
 };
 
 describe('buildContext — file mode', () => {
+  it('keeps an absent lifecycle status unset instead of implying active material', () => {
+    const canopy: Canopy = {
+      version: 1, repoRoot: '', lastModifiedAt: '', features: {},
+      files: { 'docs/candidate.md': { summary: 'Classification only.' } },
+    };
+    const out = buildContext(canopy, { file: 'docs/candidate.md' });
+    expect(out).toContain('docs/candidate.md — unclassified (status unset)');
+    expect(canopy.files['docs/candidate.md'].status).toBeUndefined();
+  });
+
   it('renders file header, summary, and tags', () => {
     const out = buildContext(TEST_CANOPY, { file: 'src/core.ts' });
     expect(out).toContain('src/core.ts — specification (active)');

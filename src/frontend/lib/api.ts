@@ -87,6 +87,7 @@ export const api = {
     status: string;
     ioMetadata: import('../../shared/types').IoMetadata | undefined;
     relatedFiles: (string | import('../../shared/types').FileRelation)[];
+    reviewAnnotations: boolean;
   }>) => post<MergedFileRecord>('/file/meta', { path, ...data }),
 
   addTodo: (path: string, todo: { text: string; priority: number; tags?: string[]; createdBy?: Author; difficulty?: number }) =>

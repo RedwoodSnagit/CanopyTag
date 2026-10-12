@@ -147,6 +147,12 @@ Freshness is separate from lifecycle status. The current operational labels are
 `Fresh`, `Review Drift`, and `Unknown`. Manual `Stale` remains a future/pending
 concept.
 
+Metadata edits do not advance `lastReviewed` or change `lastReviewedBy`.
+The web UI's **Mark annotations reviewed** action records an explicit annotation
+accuracy review. It does not approve quality scores, validate runtime behavior,
+or establish product adoption. Preserve existing review dates when doing
+classification-only maintenance.
+
 Optional lifecycle marks are read-only trust modifiers for temporary,
 provisional, superseded, condensation, and review-needed context. `context`,
 `compare`, and `health` surface active warnings. Until explicit write and
