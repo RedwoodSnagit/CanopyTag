@@ -189,6 +189,96 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-005",
+      "file": "src/backend/lib/agent-manifest.ts",
+      "created_at": "2026-10-12T23:57:19.371Z",
+      "author": {
+        "role": "agent",
+        "name": "codex",
+        "session": "canopy-review-guard-2026-10-12"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Persists agent activity and applies file/project review decisions. Annotation and project-update rejection preflight affected fields against the applied snapshot; tag-rename rejection preflights every affected card. Conflicting later edits leave metadata and review state unchanged."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Persists the agent activity/review feed, normalizes legacy statuses, assigns manifest IDs, and applies agree, fix, or reject decisions for file- or project-scoped writes. Project rejection restores recorded fields only when later changes do not conflict; suggestions remain unapplied."
+        },
+        "after": {
+          "summary": "Persists agent activity and applies file/project review decisions. Annotation and project-update rejection preflight affected fields against the applied snapshot; tag-rename rejection preflights every affected card. Conflicting later edits leave metadata and review state unchanged."
+        }
+      }
+    },
+    {
+      "id": "AM-006",
+      "file": "src/backend/__tests__/agent-manifest.test.ts",
+      "created_at": "2026-10-12T23:57:19.390Z",
+      "author": {
+        "role": "agent",
+        "name": "codex",
+        "session": "canopy-review-guard-2026-10-12"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Offline review and undo contracts: restoring matching snapshots, preserving unrelated later fields, refusing stale or removed-card annotation undo, atomic multi-card tag-rename rejection, and keeping both metadata and review state unchanged on conflicts."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Protects the human review loop for agent activity: BOM-safe reads, rejection restoring prior annotations, fix decisions adding attributed improvement comments, and agreement changing review state without replaying the original write."
+        },
+        "after": {
+          "summary": "Offline review and undo contracts: restoring matching snapshots, preserving unrelated later fields, refusing stale or removed-card annotation undo, atomic multi-card tag-rename rejection, and keeping both metadata and review state unchanged on conflicts."
+        }
+      }
+    },
+    {
+      "id": "AM-007",
+      "file": "docs/repo-local-data.md",
+      "created_at": "2026-10-12T23:57:19.409Z",
+      "author": {
+        "role": "agent",
+        "name": "codex",
+        "session": "canopy-review-guard-2026-10-12"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Shared authored metadata, optionally shared generated evidence and local-only identity/cache/config boundaries. Explains conflict-safe annotation/project/tag rejection, preserving review provenance through source moves, portable roots and the UTF-8/BOM read contract."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Canonical boundary between authored shared metadata, optionally shared provenance-bearing generated proposals, and local-only identity, analytics, active-work, MCP, and hook state. It documents provider non-authority, same-checkout claims, portable roots, and the UTF-8/BOM read contract."
+        },
+        "after": {
+          "summary": "Shared authored metadata, optionally shared generated evidence and local-only identity/cache/config boundaries. Explains conflict-safe annotation/project/tag rejection, preserving review provenance through source moves, portable roots and the UTF-8/BOM read contract."
+        }
+      }
     }
   ]
 }

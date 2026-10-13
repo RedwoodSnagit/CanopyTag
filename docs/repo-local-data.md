@@ -36,6 +36,21 @@ canonical.
 blank. Runtime tools should use `--repo`, `REPO_ROOT`, the current working
 directory, or the active web UI repo selection to find the target repo.
 
+## Reviewing Older Activity
+
+Rejecting an annotation or project update restores its recorded fields only
+while those fields still match the activity's applied snapshot. If a later edit
+changed one of them, rejection reports a conflict and leaves metadata and review state
+unchanged. Unrelated fields do not block the rejection. Tag-rename rejection
+checks every affected card before restoring any tags.
+
+When source files move, reconcile live card keys, relationships, pending review
+subjects and tag-undo paths together. Preserve original authors, timestamps,
+claims and TODO text, and record the old-to-current mapping in a reviewable
+migration receipt. Moving metadata does not review its accuracy or establish
+that a historical finding still applies. File-card relocation has no automatic
+activity-feed undo; retain the original keyed metadata in version control.
+
 ## Local-Only Files
 
 These files are local operating state and should not be committed:

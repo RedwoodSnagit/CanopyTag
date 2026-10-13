@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repo_root": "",
-  "last_modified_at": "2026-10-12T23:24:29.440Z",
+  "last_modified_at": "2026-10-12T23:57:19.404Z",
   "agent_notes": [
     {
       "text": "Self-hosting canopy.json created (TODO 5h). Agent-scored — all scores need human review. Relation graph covers CLI→schema, routes→canopy.ts, and docs→docs links. Run `canopytag health` to see what needs attention.",
@@ -324,7 +324,7 @@
     },
     "src/backend/lib/agent-manifest.ts": {
       "title": "Agent Review Manifest And Undo Engine",
-      "summary": "Persists the agent activity/review feed, normalizes legacy statuses, assigns manifest IDs, and applies agree, fix, or reject decisions for file- or project-scoped writes. Project rejection restores recorded fields only when later changes do not conflict; suggestions remain unapplied.",
+      "summary": "Persists agent activity and applies file/project review decisions. Annotation and project-update rejection preflight affected fields against the applied snapshot; tag-rename rejection preflights every affected card. Conflicting later edits leave metadata and review state unchanged.",
       "tags": [
         "review-feed",
         "governance"
@@ -1408,7 +1408,7 @@
     },
     "src/backend/__tests__/agent-manifest.test.ts": {
       "title": "Manifest Review And Undo Contracts",
-      "summary": "Protects the human review loop for agent activity: BOM-safe reads, rejection restoring prior annotations, fix decisions adding attributed improvement comments, and agreement changing review state without replaying the original write.",
+      "summary": "Offline review and undo contracts: restoring matching snapshots, preserving unrelated later fields, refusing stale or removed-card annotation undo, atomic multi-card tag-rename rejection, and keeping both metadata and review state unchanged on conflicts.",
       "tags": [
         "review-feed",
         "governance"
@@ -1918,7 +1918,7 @@
     },
     "docs/repo-local-data.md": {
       "title": "Repo-Local Data And Public Repo Hygiene",
-      "summary": "Canonical boundary between authored shared metadata, optionally shared provenance-bearing generated proposals, and local-only identity, analytics, active-work, MCP, and hook state. It documents provider non-authority, same-checkout claims, portable roots, and the UTF-8/BOM read contract.",
+      "summary": "Shared authored metadata, optionally shared generated evidence and local-only identity/cache/config boundaries. Explains conflict-safe annotation/project/tag rejection, preserving review provenance through source moves, portable roots and the UTF-8/BOM read contract.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,

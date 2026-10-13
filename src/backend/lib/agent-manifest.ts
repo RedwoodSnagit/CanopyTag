@@ -161,6 +161,13 @@ function revertManifestEntry(canopyPath: string, entry: AgentManifestEntry): voi
         ...(Object.keys(undo.before) as Array<keyof FileCanopy>),
         ...(Object.keys(undo.after) as Array<keyof FileCanopy>),
       ]);
+      // Validate the entire snapshot before restoring any field. An older
+      // review action must not erase annotations added by a later edit.
+      for (const field of fields) {
+        if (!sameSnapshotValue(file[field], undo.after[field])) {
+          throw new Error(`Cannot reject ${entry.id}: file ${entry.file}.${String(field)} changed afterward.`);
+        }
+      }
       for (const field of fields) {
         applyBeforeSnapshot(file, undo.before, field);
       }
@@ -192,6 +199,14 @@ function revertManifestEntry(canopyPath: string, entry: AgentManifestEntry): voi
       break;
     }
     case 'rename-tag': {
+      // A tag rename spans multiple cards, so preflight every card before
+      // restoring any of them.
+      for (const fileChange of undo.files) {
+        const target = canopy.files[fileChange.path];
+        if (!sameSnapshotValue(target?.tags, fileChange.after)) {
+          throw new Error(`Cannot reject ${entry.id}: file ${fileChange.path}.tags changed afterward.`);
+        }
+      }
       for (const fileChange of undo.files) {
         const target = ensureFileEntry(canopy, fileChange.path);
         if (fileChange.before === undefined) {

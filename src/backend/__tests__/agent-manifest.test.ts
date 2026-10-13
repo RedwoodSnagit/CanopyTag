@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { readCanopy, writeCanopy } from '../lib/canopy.js';
 import { readAgentManifest, reviewAgentManifestEntry } from '../lib/agent-manifest.js';
-import { handleAddComment, handleAddProject, handleAnnotate, handleUpdateProject } from '../../mcp/tools/writes.js';
+import { handleAddComment, handleAddProject, handleAnnotate, handleRenameTag, handleUpdateProject } from '../../mcp/tools/writes.js';
 
 let tmpDir: string;
 let canopyPath: string;
@@ -33,6 +33,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  const resolved = path.resolve(tmpDir);
+  if (path.dirname(resolved) !== path.resolve(os.tmpdir()) || !path.basename(resolved).startsWith('ct-activity-')) {
+    throw new Error('Refusing to remove an unexpected test directory');
+  }
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   } catch {}
@@ -71,6 +75,78 @@ describe('reviewAgentManifestEntry', () => {
 
     const updatedManifest = readAgentManifest(manifestPath);
     expect(updatedManifest.entries[0].status).toBe('rejected');
+  });
+
+  it('refuses an older annotation rejection without changing either file', () => {
+    handleAnnotate(canopyPath, { file: 'src/auth.ts', summary: 'First edit', tags: ['security'] });
+    const entry = readAgentManifest(manifestPath).entries[0];
+    handleAnnotate(canopyPath, { file: 'src/auth.ts', tags: ['security', 'reviewed-later'] });
+    const metadataBefore = fs.readFileSync(canopyPath, 'utf8');
+    const manifestBefore = fs.readFileSync(manifestPath, 'utf8');
+
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, {
+      id: entry.id, action: 'reject',
+    })).toThrow('src/auth.ts.tags changed afterward');
+    expect(fs.readFileSync(canopyPath, 'utf8')).toBe(metadataBefore);
+    expect(fs.readFileSync(manifestPath, 'utf8')).toBe(manifestBefore);
+  });
+
+  it('restores reviewed fields while preserving unrelated later annotations', () => {
+    handleAnnotate(canopyPath, { file: 'src/auth.ts', summary: 'First edit' });
+    const entry = readAgentManifest(manifestPath).entries[0];
+    const canopy = readCanopy(canopyPath);
+    canopy.files['src/auth.ts'].lastReviewed = '2026-10-01';
+    writeCanopy(canopyPath, canopy);
+
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: entry.id, action: 'reject' });
+    expect(readCanopy(canopyPath).files['src/auth.ts']).toMatchObject({
+      summary: 'Original auth module', lastReviewed: '2026-10-01',
+    });
+  });
+
+  it('does not recreate a removed card when its old annotation is rejected', () => {
+    handleAnnotate(canopyPath, { file: 'src/auth.ts', summary: 'First edit' });
+    const entry = readAgentManifest(manifestPath).entries[0];
+    const canopy = readCanopy(canopyPath);
+    delete canopy.files['src/auth.ts'];
+    writeCanopy(canopyPath, canopy);
+    const metadataBefore = fs.readFileSync(canopyPath, 'utf8');
+    const manifestBefore = fs.readFileSync(manifestPath, 'utf8');
+
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, {
+      id: entry.id, action: 'reject',
+    })).toThrow('changed afterward');
+    expect(fs.readFileSync(canopyPath, 'utf8')).toBe(metadataBefore);
+    expect(fs.readFileSync(manifestPath, 'utf8')).toBe(manifestBefore);
+  });
+
+  it('rejects an unchanged tag rename across all affected cards', () => {
+    const canopy = readCanopy(canopyPath);
+    canopy.files['src/session.ts'] = { tags: ['auth', 'session'] };
+    writeCanopy(canopyPath, canopy);
+    handleRenameTag(canopyPath, { old_tag: 'auth', new_tag: 'identity' });
+    const entry = readAgentManifest(manifestPath).entries[0];
+
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: entry.id, action: 'reject' });
+    expect(readCanopy(canopyPath).files['src/auth.ts'].tags).toEqual(['auth', 'backend']);
+    expect(readCanopy(canopyPath).files['src/session.ts'].tags).toEqual(['auth', 'session']);
+  });
+
+  it('preflights every tag-rename target before restoring any cards', () => {
+    const canopy = readCanopy(canopyPath);
+    canopy.files['src/session.ts'] = { tags: ['auth', 'session'] };
+    writeCanopy(canopyPath, canopy);
+    handleRenameTag(canopyPath, { old_tag: 'auth', new_tag: 'identity' });
+    const entry = readAgentManifest(manifestPath).entries[0];
+    handleAnnotate(canopyPath, { file: 'src/session.ts', tags: ['identity', 'session', 'later'] });
+    const metadataBefore = fs.readFileSync(canopyPath, 'utf8');
+    const manifestBefore = fs.readFileSync(manifestPath, 'utf8');
+
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, {
+      id: entry.id, action: 'reject',
+    })).toThrow('src/session.ts.tags changed afterward');
+    expect(fs.readFileSync(canopyPath, 'utf8')).toBe(metadataBefore);
+    expect(fs.readFileSync(manifestPath, 'utf8')).toBe(manifestBefore);
   });
 
   it('marks an entry fixed and leaves a human improvement comment', () => {
