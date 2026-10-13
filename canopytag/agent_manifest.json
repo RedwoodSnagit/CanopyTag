@@ -279,6 +279,41 @@
           "summary": "Shared authored metadata, optionally shared generated evidence and local-only identity/cache/config boundaries. Explains conflict-safe annotation/project/tag rejection, preserving review provenance through source moves, portable roots and the UTF-8/BOM read contract."
         }
       }
+    },
+    {
+      "id": "AM-008",
+      "file": "src/cli/query.ts",
+      "created_at": "2026-10-13T02:15:34.869Z",
+      "author": {
+        "role": "agent",
+        "name": "Codex",
+        "session": "01a131d2-b4ce-7dc3-ba45-578924b8af57"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added finding comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "Design reuse trial, 2026-10-12: a fresh agent found the typography result's GUIDE [DRAFT] and context Review: Fresh easy to conflate with source maturity or readiness. The linked Markdown has maturity: reviewed; the Canopy entry has status: draft and guideline authority. CanopyTag documents status as catalogue/file lifecycle and review as annotation accuracy/freshness, so these fields can legitimately differ; the finding is about ambiguous shorthand and how the Design pilot models its cards, not a proven data-model bug. Consider explicit labels such as Catalogue status: draft and Annotation review: Fresh, with authority separately named and a concise source-maturity/use caveat when supplied by the author. Do not infer owner approval, design quality or universal applicability from these fields. Evidence: a private design-library reuse trial (typography, size and authored navigation observations). Current Design mitigation names the remaining typography absolutes in its card summary. This is a reviewable improvement proposal, not implementation or a request to add another universal metadata dimension.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-005",
+        "comment": {
+          "id": "RC-005",
+          "text": "Design reuse trial, 2026-10-12: a fresh agent found the typography result's GUIDE [DRAFT] and context Review: Fresh easy to conflate with source maturity or readiness. The linked Markdown has maturity: reviewed; the Canopy entry has status: draft and guideline authority. CanopyTag documents status as catalogue/file lifecycle and review as annotation accuracy/freshness, so these fields can legitimately differ; the finding is about ambiguous shorthand and how the Design pilot models its cards, not a proven data-model bug. Consider explicit labels such as Catalogue status: draft and Annotation review: Fresh, with authority separately named and a concise source-maturity/use caveat when supplied by the author. Do not infer owner approval, design quality or universal applicability from these fields. Evidence: a private design-library reuse trial (typography, size and authored navigation observations). Current Design mitigation names the remaining typography absolutes in its card summary. This is a reviewable improvement proposal, not implementation or a request to add another universal metadata dimension.",
+          "author": {
+            "role": "agent",
+            "name": "Codex",
+            "session": "01a131d2-b4ce-7dc3-ba45-578924b8af57"
+          },
+          "created_at": "2026-10-13T02:15:34.869Z",
+          "type": "finding",
+          "confidence": 4
+        }
+      }
     }
   ]
 }
