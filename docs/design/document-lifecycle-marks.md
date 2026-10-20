@@ -5,8 +5,13 @@
 **Scope:** feature design plus the first read-only lifecycle slice
 
 Types, persistence round-tripping, derived due/expired state, and warnings in
-`context`, `compare`, and `health` are implemented. Lifecycle filters, direct
-writes, promotion, and UI editing remain proposed.
+`context`, `compare`, and `health` are implemented. CLI and MCP query results
+also label superseded files and show bounded unresolved/invalid lifecycle
+warnings, reasons and successor paths for direct and connected results. They
+use the same derived-state rules and hide resolved marks. Omission notices
+route readers to full file context. Query ranking and selection are unchanged;
+`retrieval_treatment` is not enforced. Lifecycle filters, automatic successor
+traversal, direct writes, promotion, and UI editing remain proposed.
 
 ## Summary
 

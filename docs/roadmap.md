@@ -36,7 +36,9 @@ Working now:
 - Read-only `doctor` checks for objective maintenance hazards, with bounded
   text/JSON output and optional strict exit behavior
 - Read-only lifecycle marks with due/expired derivation and warnings in
-  `context`, `compare`, and `health`
+  `context`, `compare`, and `health`; bounded CLI/MCP query disclosure labels
+  superseded files and retains successor routing without changing selection
+  or ranking
 - Local human profile in ignored `profile.local.json`
 - Claude Code analytics hook for read/edit/search heat, with automatic wildcard
   ignore protection and fail-open query tracking
@@ -82,7 +84,9 @@ Working now:
   a human-confirmed stale state beyond `Review Drift`.
 - Complete the staged [document lifecycle marks](./design/document-lifecycle-marks.md)
   workflow with filters, reviewed writes/promotion, and UI support. The first
-  read-only warning slice is implemented.
+  read-only warning slice and bounded query disclosure are implemented;
+  `retrieval_treatment` remains descriptive metadata rather than an enforced
+  retrieval policy.
 - Replace the one-graph-fits-all assumption with bounded views: project
   dependency flow, production surface, task resources/evidence, focused
   structural overlay, and accountability. Learn from card/group/canvas tools,

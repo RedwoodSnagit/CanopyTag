@@ -241,6 +241,12 @@ heat or attention scores, and heat never implies that a path is reserved.
 
 For a shorter command flow, see the [CLI cheatsheet](./docs/cli-cheatsheet.md).
 
+CLI and MCP query results label superseded files and disclose unresolved or
+invalid lifecycle marks, including review-due/expired reasons and successor
+paths. The display grows with detail and points to `context` when marks or
+successors are omitted. These warnings do not change ranking, filtering or
+apply `retrieval_treatment`; lifecycle editing and filters remain future work.
+
 ```bash
 canopytag init --repo /path/to/repo       # initialize canopytag metadata
 

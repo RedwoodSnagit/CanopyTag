@@ -314,6 +314,76 @@
           "confidence": 4
         }
       }
+    },
+    {
+      "id": "AM-009",
+      "file": "src/cli/query.ts",
+      "created_at": "2026-10-20T19:58:56.737Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "canopy-query-lifecycle-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Primary catalogue router combining bounded authored-field search with structured project, feature, tag, kind, trust, date, and relation filters. Project queries include their why, open questions, and project TODOs; detail levels expand the authored relationship graph within explicit hop and closeness bounds. Direct and connected results disclose superseded status and bounded unresolved or invalid lifecycle warnings with successors, without changing ranking, filtering or retrieval-treatment policy."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Primary catalogue router combining bounded authored-field search with structured project, feature, tag, kind, trust, date, and relation filters. Project queries include their why, open questions, and project TODOs; detail levels expand the authored relationship graph within explicit hop and closeness bounds."
+        },
+        "after": {
+          "summary": "Primary catalogue router combining bounded authored-field search with structured project, feature, tag, kind, trust, date, and relation filters. Project queries include their why, open questions, and project TODOs; detail levels expand the authored relationship graph within explicit hop and closeness bounds. Direct and connected results disclose superseded status and bounded unresolved or invalid lifecycle warnings with successors, without changing ranking, filtering or retrieval-treatment policy."
+        }
+      }
+    },
+    {
+      "id": "AM-010",
+      "file": "src/mcp/__tests__/query-tools.test.ts",
+      "created_at": "2026-10-20T19:58:56.758Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "canopy-query-lifecycle-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags, featureId",
+      "fields": [
+        "summary",
+        "tags",
+        "featureId"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Generic MCP handler regression for shared query lifecycle disclosure: superseded status, review-due reason and successor routing without query-analytics writes.",
+        "tags": [
+          "mcp",
+          "retrieval"
+        ],
+        "feature_id": "cli-tools"
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Generic MCP handler regression for shared query lifecycle disclosure: superseded status, review-due reason and successor routing without query-analytics writes.",
+          "tags": [
+            "mcp",
+            "retrieval"
+          ],
+          "feature_id": "cli-tools"
+        }
+      }
     }
   ]
 }

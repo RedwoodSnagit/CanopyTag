@@ -21,7 +21,11 @@ import {
   searchCatalogue,
   type CatalogueSearchHit,
 } from '../shared/catalogue-search.js';
-import { currentLocalIsoDay } from '../shared/lifecycle.js';
+import {
+  assessLifecycleMarks,
+  currentLocalIsoDay,
+  describeLifecycleAssessment,
+} from '../shared/lifecycle.js';
 import { normalizeRelation, checkAuthorityHealth } from '../shared/types.js';
 import type {
   Canopy, FileCanopy, FileRelation, RelationType,
@@ -91,9 +95,39 @@ function authLabel(fc: FileCanopy): string {
 
 function statusFlag(fc: FileCanopy): string {
   if (fc.status === 'deprecated') return ' [DEPRECATED]';
+  if (fc.status === 'superseded') return ' [SUPERSEDED]';
   if (fc.status === 'experimental') return ' [EXPERIMENTAL]';
   if (fc.status === 'draft') return ' [DRAFT]';
   return '';
+}
+
+function lifecycleLines(fc: FileCanopy, detail: number, asOfDate: string): string[] {
+  const assessments = assessLifecycleMarks(fc.lifecycleMarks, asOfDate)
+    .filter(assessment => assessment.state !== 'resolved');
+  const markLimit = detail >= 4 ? 10 : detail >= 2 ? 5 : 2;
+  const successorLimit = detail >= 3 ? 5 : 2;
+  const lines: string[] = [];
+
+  for (const assessment of assessments.slice(0, markLimit)) {
+    // Render successor paths separately so a long reason cannot hide routing.
+    // This is only a display projection; authored metadata remains untouched.
+    const description = describeLifecycleAssessment({
+      ...assessment,
+      mark: assessment.mark ? { ...assessment.mark, supersededBy: undefined } : undefined,
+    });
+    lines.push(`      !! Lifecycle: ${truncate(description, detail >= 3 ? 240 : 160)}`);
+
+    const successors = assessment.mark?.supersededBy ?? [];
+    if (successors.length > 0) {
+      const shown = successors.slice(0, successorLimit).map(successor => truncate(successor, 120));
+      const remaining = successors.length - shown.length;
+      lines.push(`         Successors: ${shown.join(', ')}${remaining > 0 ? ` (+${remaining} more; use context)` : ''}`);
+    }
+  }
+
+  const remaining = assessments.length - Math.min(assessments.length, markLimit);
+  if (remaining > 0) lines.push(`      !! ${remaining} more lifecycle marks; use context for this file`);
+  return lines;
 }
 
 function healthFlag(fc: FileCanopy): string {
@@ -135,6 +169,7 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
   const lines: string[] = [];
   const detail = opts.detail ?? 1;
   const detailName = DETAIL_NAMES[detail] ?? `${detail}`;
+  const asOfDate = currentLocalIsoDay();
   const relationFilter = opts.relation;
   const search = opts.search?.trim();
   const sortKey = opts.sortKey ?? 'authority';
@@ -168,7 +203,7 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
       files: Object.fromEntries(directMatches),
     };
     searchHits = searchCatalogue(filteredCanopy, search, {
-      asOfDate: currentLocalIsoDay(),
+      asOfDate,
       limit: CATALOGUE_SEARCH_MAX_RESULTS,
     });
     const entriesByPath = new Map(directMatches);
@@ -305,6 +340,7 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
       lines.push(`      Match terms: ${searchHit.matchedTerms.join(', ')}`);
     }
     lines.push(`      Review: ${review}`);
+    lines.push(...lifecycleLines(fc, detail, asOfDate));
 
     const open = getOpenTodos(fc);
     if (open.length > 0 && detail >= 2) {
@@ -341,11 +377,12 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
       const hopLabel = connectionHops && connectionHops > 1 ? ` hop ${connectionHops}` : '';
       const viaLabel = connectionFrom ? ` via ${connectionFrom}` : '';
       const review = freshnessLabel(getFreshnessStatus(filePath, fc, freshnessDates));
-      lines.push(`${label}  ${filePath}  ${relLabel}${closeLabel}${hopLabel}${viaLabel}`);
+      lines.push(`${label}  ${filePath}${statusFlag(fc)}  ${relLabel}${closeLabel}${hopLabel}${viaLabel}`);
       if (fc.summary) {
         lines.push(`      ${truncate(fc.summary, 74)}`);
       }
       lines.push(`      Review: ${review}`);
+      lines.push(...lifecycleLines(fc, detail, asOfDate));
       lines.push('');
     }
   }
@@ -450,6 +487,9 @@ function run() {
 
   if (values.help) {
     console.log(`canopytag query — catalogue search and progressive detail query
+
+Results label superseded files and show bounded lifecycle warnings/successors.
+Use context <file> for full lifecycle context. Ranking and selection are unchanged.
 
 Detail (1-5, or named alias):
   1 | low          Top files only, no connections (default)

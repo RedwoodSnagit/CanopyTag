@@ -119,7 +119,7 @@ export function registerReadTools(server: McpServer): void {
   // 3. canopytag_query
   server.tool(
     'canopytag_query',
-    'Bounded authored catalogue search plus progressive exploration by feature, tag, or filter. Returns titles, summaries, visible search evidence, TODOs, and relationships.',
+    'Bounded authored catalogue search plus progressive exploration by feature, tag, or filter. Returns titles, summaries, visible search evidence, lifecycle warnings and successors, TODOs, and relationships.',
     {
       ...filterParams,
       search: z.string().min(1).optional()

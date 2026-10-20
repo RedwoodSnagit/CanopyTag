@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repo_root": "",
-  "last_modified_at": "2026-10-13T02:15:34.870Z",
+  "last_modified_at": "2026-10-20T19:58:56.748Z",
   "agent_notes": [
     {
       "text": "Self-hosting canopy.json created (TODO 5h). Agent-scored — all scores need human review. Relation graph covers CLI→schema, routes→canopy.ts, and docs→docs links. Run `canopytag health` to see what needs attention.",
@@ -524,7 +524,7 @@
     },
     "src/cli/query.ts": {
       "title": "canopytag query — Catalogue Search And Bounded Traversal",
-      "summary": "Primary catalogue router combining bounded authored-field search with structured project, feature, tag, kind, trust, date, and relation filters. Project queries include their why, open questions, and project TODOs; detail levels expand the authored relationship graph within explicit hop and closeness bounds.",
+      "summary": "Primary catalogue router combining bounded authored-field search with structured project, feature, tag, kind, trust, date, and relation filters. Project queries include their why, open questions, and project TODOs; detail levels expand the authored relationship graph within explicit hop and closeness bounds. Direct and connected results disclose superseded status and bounded unresolved or invalid lifecycle warnings with successors, without changing ranking, filtering or retrieval-treatment policy.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
@@ -3208,6 +3208,14 @@
         "api",
         "annotation_review"
       ]
+    },
+    "src/mcp/__tests__/query-tools.test.ts": {
+      "summary": "Generic MCP handler regression for shared query lifecycle disclosure: superseded status, review-due reason and successor routing without query-analytics writes.",
+      "tags": [
+        "mcp",
+        "retrieval"
+      ],
+      "feature_id": "cli-tools"
     }
   },
   "directories": {

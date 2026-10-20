@@ -32,6 +32,17 @@ more than 100. Results show both matched fields and matched terms. Filters
 compose with search. `related_files` are traversal edges and are not indexed as
 search text.
 
+CLI and MCP query results show `[SUPERSEDED]` for superseded files and disclose
+unresolved or invalid lifecycle marks on direct and connected results. Reasons,
+derived review-due/expired states and successor paths are visible at every
+detail level; resolved marks stay hidden. Per file, detail 1 shows up to two
+marks, detail 2–3 five, and detail 4–5 ten. Successors are listed separately
+from bounded reason text, up to two per mark at detail 1–2 and five at higher
+detail. Omission notices point to `context <file>` for full lifecycle context.
+The display does not alter query selection, ranking or `retrieval_treatment`.
+Lifecycle filters, automatic successor traversal and lifecycle write/editor
+workflows are not implemented.
+
 Use `context` when you already have paths and want compact agent-ready context:
 summary, authority, review status, lifecycle warnings, quality warnings, TODOs,
 relations, and tags. Malformed lifecycle metadata is preserved and reported as
