@@ -12,7 +12,11 @@ Working now:
 - Web UI with Explorer, Table, Projects, Graph, Analytics, and Activity views
 - Visible per-repo `canopytag/` metadata folder
 - CLI: `init`, `stats`, `ls`, `query`, `context`, `compare`, `projects`, `todos`,
-  `health`, `doctor`, `work`, `analytics`, `coverage`, `mcp`, and `hook`
+  `comments`, `health`, `doctor`, `work`, `analytics`, `coverage`, `mcp`, and `hook`
+- Read-only recent-comments lookup in CLI/MCP with date, author, role, type,
+  text, file, and feature filters. It preserves existing comment identity and
+  attribution and adds no resolution state; comments remain attributed findings,
+  questions, or observations rather than approval or scoring.
 - Local bounded catalogue search across authored CanopyTag metadata, with field
   boosts, prefix matching, conservative typo tolerance, composable filters, and
   visible match evidence in CLI/MCP query results
@@ -166,8 +170,10 @@ discovery cost and fewer wrong-file reads without a correctness regression.
 
 ## Multi-Repo And Ecosystem
 
-- Design workspace-level config that lists multiple target repo roots.
-- Let future CLI/MCP queries prefix results with repo name when spanning roots.
+- Design workspace-level config that selects an explicit set of target repo
+  roots, then let CLI/MCP queries span those roots with repo-qualified results.
+- Current commands select one repo at a time. “Family” is human shorthand for
+  related repos, not a native CanopyTag entity or metadata hierarchy.
 - Keep each repo's own `canopytag/` as source of truth; avoid a central metadata
   store unless a real workflow forces it.
 

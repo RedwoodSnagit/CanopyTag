@@ -384,6 +384,321 @@
           "feature_id": "cli-tools"
         }
       }
+    },
+    {
+      "id": "AM-011",
+      "file": "src/cli/comments.ts",
+      "created_at": "2026-10-20T23:20:56.430Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "comments-concepts-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags, featureId",
+      "fields": [
+        "summary",
+        "tags",
+        "featureId"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Read-only recent file-card comment query shared by CLI and MCP. Bounded newest-first results retain original IDs, authors, dates, confidence and text; filters compose without source scans, analytics or metadata writes. Unknown chronology stays explicit; JSON retains full comment text.",
+        "tags": [
+          "cli",
+          "comments",
+          "navigation"
+        ],
+        "feature_id": "cli-tools"
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Read-only recent file-card comment query shared by CLI and MCP. Bounded newest-first results retain original IDs, authors, dates, confidence and text; filters compose without source scans, analytics or metadata writes. Unknown chronology stays explicit; JSON retains full comment text.",
+          "tags": [
+            "cli",
+            "comments",
+            "navigation"
+          ],
+          "feature_id": "cli-tools"
+        }
+      }
+    },
+    {
+      "id": "AM-012",
+      "file": "src/cli/__tests__/comments.test.ts",
+      "created_at": "2026-10-20T23:20:56.496Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "comments-concepts-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags, featureId",
+      "fields": [
+        "summary",
+        "tags",
+        "featureId"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Generic comment review regressions: exact chronology and inclusive boundaries, unknown dates and IDs, ordinary UI notes with missing type, legacy/directory-card comments, composable filters, bounds and a no-write public CLI probe.",
+        "tags": [
+          "tests",
+          "comments"
+        ],
+        "feature_id": "cli-tools"
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Generic comment review regressions: exact chronology and inclusive boundaries, unknown dates and IDs, ordinary UI notes with missing type, legacy/directory-card comments, composable filters, bounds and a no-write public CLI probe.",
+          "tags": [
+            "tests",
+            "comments"
+          ],
+          "feature_id": "cli-tools"
+        }
+      }
+    },
+    {
+      "id": "AM-013",
+      "file": "src/mcp/__tests__/comment-tools.test.ts",
+      "created_at": "2026-10-20T23:20:56.628Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "comments-concepts-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags, featureId",
+      "fields": [
+        "summary",
+        "tags",
+        "featureId"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "MCP comments reader parity and read-only regressions using generic metadata fixtures and the shared CLI comment projection.",
+        "tags": [
+          "tests",
+          "mcp",
+          "comments"
+        ],
+        "feature_id": "cli-tools"
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "MCP comments reader parity and read-only regressions using generic metadata fixtures and the shared CLI comment projection.",
+          "tags": [
+            "tests",
+            "mcp",
+            "comments"
+          ],
+          "feature_id": "cli-tools"
+        }
+      }
+    },
+    {
+      "id": "AM-014",
+      "file": "docs/reviews/2026-10-20_comments-and-concepts.md",
+      "created_at": "2026-10-20T23:20:56.693Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "comments-concepts-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, tags, featureId",
+      "fields": [
+        "summary",
+        "tags",
+        "featureId"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Owner audit boundary for the local recent-comments and concept-guidance increment. Separates implemented read-only querying from future UI/workspace work and public publication approval; exact verification and source identities live in the local delivery receipt.",
+        "tags": [
+          "comments",
+          "documentation",
+          "review"
+        ],
+        "feature_id": "cli-tools"
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Owner audit boundary for the local recent-comments and concept-guidance increment. Separates implemented read-only querying from future UI/workspace work and public publication approval; exact verification and source identities live in the local delivery receipt.",
+          "tags": [
+            "comments",
+            "documentation",
+            "review"
+          ],
+          "feature_id": "cli-tools"
+        }
+      }
+    },
+    {
+      "id": "AM-015",
+      "file": "src/mcp/tools/reads.ts",
+      "created_at": "2026-10-20T23:20:56.742Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "comments-concepts-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "MCP read tools reuse CLI/shared builders for bounded catalogue discovery, recent comment review, context, trust, tasks, coverage, metadata maintenance and relationship navigation. The comments projection preserves source identity and chronology without analytics or writes."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Registers 15 read-only MCP tools spanning orientation, computed project task readiness and execution packets, authored search, exact-file trust comparison, scoped TODOs, health, tag hygiene, activity review, relationship traversal, purposeful authored coverage, and deterministic doctor checks. Project reads derive local claimant context; coverage reads non-counting provider proposals."
+        },
+        "after": {
+          "summary": "MCP read tools reuse CLI/shared builders for bounded catalogue discovery, recent comment review, context, trust, tasks, coverage, metadata maintenance and relationship navigation. The comments projection preserves source identity and chronology without analytics or writes."
+        }
+      }
+    },
+    {
+      "id": "AM-016",
+      "file": "src/frontend/components/CommentList.tsx",
+      "created_at": "2026-10-20T23:20:56.790Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "comments-concepts-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added improvement comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "UI refinement: the file comment list displays author, type, confidence and date, but not the stable RC comment ID. The new comments CLI/MCP view returns file + ID for review. Consider a visible or copyable ID/anchor so a person can find the same observation reliably when moving from a recent-comments query into the existing file UI. This is a navigation suggestion; no comment schema or new global review screen is required.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-006",
+        "comment": {
+          "id": "RC-006",
+          "text": "UI refinement: the file comment list displays author, type, confidence and date, but not the stable RC comment ID. The new comments CLI/MCP view returns file + ID for review. Consider a visible or copyable ID/anchor so a person can find the same observation reliably when moving from a recent-comments query into the existing file UI. This is a navigation suggestion; no comment schema or new global review screen is required.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "comments-concepts-2026-10-20"
+          },
+          "created_at": "2026-10-20T23:20:56.790Z",
+          "type": "improvement",
+          "confidence": 4
+        }
+      }
+    },
+    {
+      "id": "AM-017",
+      "file": "src/cli/comments.ts",
+      "created_at": "2026-10-20T23:22:59.287Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "comments-concepts-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: tags",
+      "fields": [
+        "tags"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "tags": [
+          "cli",
+          "comments",
+          "agent-interface"
+        ]
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "tags": [
+            "cli",
+            "comments",
+            "navigation"
+          ]
+        },
+        "after": {
+          "tags": [
+            "cli",
+            "comments",
+            "agent-interface"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-018",
+      "file": "docs/reviews/2026-10-20_comments-and-concepts.md",
+      "created_at": "2026-10-20T23:22:59.377Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "comments-concepts-2026-10-20"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: tags",
+      "fields": [
+        "tags"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "tags": [
+          "comments",
+          "docs",
+          "human-review"
+        ]
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "tags": [
+            "comments",
+            "documentation",
+            "review"
+          ]
+        },
+        "after": {
+          "tags": [
+            "comments",
+            "docs",
+            "human-review"
+          ]
+        }
+      }
     }
   ]
 }

@@ -73,9 +73,9 @@ canopytag context --project PRJ-001
 
 Catalogue search is local, bounded, and limited to authored metadata: path,
 title, summary, tags, feature name/description, open TODO text/tags, active
-lifecycle reasons, and finding/warning comments. Results expose matched fields
-and terms. Relationship paths are deliberately excluded from search text; use
-query detail levels or graph commands to traverse them. The source files remain
+lifecycle reasons, and finding/bug comments (including legacy warning comments).
+Results expose matched fields and terms. Relationship paths are deliberately
+excluded from search text; use query detail levels or graph commands to traverse them. The source files remain
 the truth.
 
 ## Current Release
@@ -276,6 +276,7 @@ canopytag compare docs/spec.md src/api.ts # authority, quality, review, trust or
 canopytag todos                          # Canopy-native file/project TODOs by priority
 canopytag todos --priority 2             # P1 and P2
 canopytag todos --project PRJ-001        # project-owned TODOs only
+canopytag comments --feature auth --type finding # recent comments in a feature
 
 canopytag tags                           # browse tag usage
 canopytag tags --health                  # soft tag hygiene report
@@ -394,6 +395,7 @@ or to a client settings file that supports `mcpServers`:
 | `canopytag_stats` | Repo counts, authority distribution, open TODOs |
 | `canopytag_ls` | List annotated files by score, authority, or attention |
 | `canopytag_query` | Bounded authored catalogue search and progressive relationship exploration |
+| `canopytag_comments` | Read recent comments with author, type, text, file, and feature filters |
 | `canopytag_context` | Compact context for files, features, or projects |
 | `canopytag_compare` | Compare exact files by authority, quality, review, and trust order |
 | `canopytag_todos` | Canopy-native file/project TODOs with explicit scope |
@@ -518,9 +520,31 @@ Each file entry in `canopy.json` can include:
 | `lifecycle_marks` | Temporary, provisional, superseded, condensation, and review-needed trust modifiers |
 | `io_metadata` | Inputs and outputs for scripts and entrypoints |
 
-The top-level `features` map is intentionally lightweight. Use it to name a
-concept, describe the boundary, and point agents toward a canonical starting
-file. Keep detailed truth on file entries.
+## Repos, Workspaces, Features, And Tags
+
+A repo is the source boundary: its files and shared CanopyTag annotations live
+with that repo, in its own `canopytag/canopy.json`. A workspace is a planned
+operator configuration that selects an explicit set of repo roots for queries;
+the current CLI and MCP operate on one selected repo at a time. Multi-repo
+workspace queries are still on the roadmap. “Family” is informal shorthand for
+related repos, not a CanopyTag entity or a public metadata object.
+
+A feature is a curated, durable capability or coherent subsystem within one
+repo. Its description should make its boundary clear. The lightweight feature
+card can optionally name a canonical starting file and owners; detailed truth
+stays on file entries. Each file currently has one primary `feature_id`.
+
+Tags are labels for subjects that can cut across features, such as a language,
+concern or platform. They can appear on many files and feature
+cards. Features, tags, and repo relationships do not form a nested
+family-to-feature-to-tag taxonomy. File connections carry an optional typed
+relation and closeness to describe how two files relate. A metadata link or
+feature assignment does not by itself establish adoption, ownership, or release
+status; use recorded evidence and the responsible repo's decision.
+
+For example, `authentication` can be a feature with a canonical starting page;
+`security` can tag both authentication and audit-log files. A feature earns its
+card through a useful boundary and entry point; a shared subject can stay a tag.
 
 ## Scoring Conventions
 

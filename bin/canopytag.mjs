@@ -14,6 +14,7 @@
  *   canopytag compare <file...> [options]
  *   canopytag tags [options]
  *   canopytag todos [options]
+ *   canopytag comments [options]
  *   canopytag projects [project] [options]
  *   canopytag health [options]
  *   canopytag doctor [options]
@@ -43,6 +44,7 @@ const COMMANDS = {
   compare:   join(cliDir, 'compare.ts'),
   tags:      join(cliDir, 'tags.ts'),
   todos:     join(cliDir, 'todos.ts'),
+  comments:  join(cliDir, 'comments.ts'),
   projects:  join(cliDir, 'projects.ts'),
   health:    join(cliDir, 'health.ts'),
   doctor:    join(cliDir, 'doctor.ts'),
@@ -65,6 +67,7 @@ Commands:
   compare     Compare authority, quality, review status, and trust order
   tags        Browse tags and report tag hygiene
   todos       List open TODOs across the repo
+  comments    Review existing file comments newest-first with bounded filters
   projects    List projects or inspect one multi-file work context
   health      Authority vs quality mismatch detection
   doctor      Deterministic metadata and maintenance checks

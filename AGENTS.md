@@ -18,6 +18,15 @@ compact operating guide, not a historical handoff log.
   annotated.
 - The shared name is deliberate: visible `canopytag/` folders are easier for
   agents to discover than hidden metadata folders.
+- A **repo** owns its source and shared local metadata. A **workspace** is an
+  explicitly configured set of repo roots for cross-repo queries; native
+  multi-repo workspace queries remain roadmap work. **Family** is informal
+  shorthand for related repos, not a native CanopyTag entity.
+- A **feature** is a curated, durable capability or coherent subsystem with a
+  clear boundary. Its lightweight card may include a canonical file and owners;
+  each file currently has one primary `feature_id`. **Tags** are many-to-many
+  labels that can cross feature boundaries. Do not treat these as nested
+  family/feature/tag levels or infer adoption from a metadata link.
 
 ## Local Commands
 
@@ -50,8 +59,9 @@ hooks/               Claude Code analytics hook
 
 - Not an IDE: CanopyTag does not show or edit source code.
 - Not a task board: the thin project layer links intent, files, features, and
-  project-owned TODOs, but does not add sprints, due dates, boards, or task
-  dependency graphs.
+  project-owned TODOs and supports typed task dependencies, resources,
+  readiness, and graph views. It does not add sprints, due dates, or a full
+  project-management lifecycle.
 - Not a parser: graph views visualize metadata relationships, not import graphs.
 - Not a source-search replacement: use bounded catalogue search when filenames
   or terminology are uncertain, then confirm candidates with `rg` and source.
@@ -106,6 +116,10 @@ Use:
   touched shared CanopyTag metadata
 - `work check` before editing shared paths; claim bounded paths and release the
   claim on completion or handoff
+- When source reveals a concrete issue or useful unresolved question, leave a
+  narrow, attributed comment on the real file. State the observation or
+  suggested correction; a comment is not approval, a score, or a release
+  decision.
 
 ## MCP And Hooks
 
@@ -155,7 +169,7 @@ classification-only maintenance.
 
 Optional lifecycle marks are read-only trust modifiers for temporary,
 provisional, superseded, condensation, and review-needed context. `context`,
-`compare`, and `health` surface active warnings. Until explicit write and
+`compare`, `health`, and `query` surface active warnings. Until explicit write and
 promotion workflows exist, agents should stage proposed lifecycle changes in
 `agent_manifest.json` rather than editing them through a write tool.
 

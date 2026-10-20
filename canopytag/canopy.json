@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repo_root": "",
-  "last_modified_at": "2026-10-20T19:58:56.748Z",
+  "last_modified_at": "2026-10-20T23:22:59.306Z",
   "agent_notes": [
     {
       "text": "Self-hosting canopy.json created (TODO 5h). Agent-scored — all scores need human review. Relation graph covers CLI→schema, routes→canopy.ts, and docs→docs links. Run `canopytag health` to see what needs attention.",
@@ -2746,7 +2746,7 @@
     },
     "src/mcp/tools/reads.ts": {
       "title": "MCP Read Tools — Agent Query Interface",
-      "summary": "Registers 15 read-only MCP tools spanning orientation, computed project task readiness and execution packets, authored search, exact-file trust comparison, scoped TODOs, health, tag hygiene, activity review, relationship traversal, purposeful authored coverage, and deterministic doctor checks. Project reads derive local claimant context; coverage reads non-counting provider proposals.",
+      "summary": "MCP read tools reuse CLI/shared builders for bounded catalogue discovery, recent comment review, context, trust, tasks, coverage, metadata maintenance and relationship navigation. The comments projection preserves source identity and chronology without analytics or writes.",
       "validity": 5,
       "clarity": 4,
       "completeness": 5,
@@ -3216,6 +3216,57 @@
         "retrieval"
       ],
       "feature_id": "cli-tools"
+    },
+    "src/cli/comments.ts": {
+      "summary": "Read-only recent file-card comment query shared by CLI and MCP. Bounded newest-first results retain original IDs, authors, dates, confidence and text; filters compose without source scans, analytics or metadata writes. Unknown chronology stays explicit; JSON retains full comment text.",
+      "tags": [
+        "cli",
+        "comments",
+        "agent-interface"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "src/cli/__tests__/comments.test.ts": {
+      "summary": "Generic comment review regressions: exact chronology and inclusive boundaries, unknown dates and IDs, ordinary UI notes with missing type, legacy/directory-card comments, composable filters, bounds and a no-write public CLI probe.",
+      "tags": [
+        "tests",
+        "comments"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "src/mcp/__tests__/comment-tools.test.ts": {
+      "summary": "MCP comments reader parity and read-only regressions using generic metadata fixtures and the shared CLI comment projection.",
+      "tags": [
+        "tests",
+        "mcp",
+        "comments"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "docs/reviews/2026-10-20_comments-and-concepts.md": {
+      "summary": "Owner audit boundary for the local recent-comments and concept-guidance increment. Separates implemented read-only querying from future UI/workspace work and public publication approval; exact verification and source identities live in the local delivery receipt.",
+      "tags": [
+        "comments",
+        "docs",
+        "human-review"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "src/frontend/components/CommentList.tsx": {
+      "comments": [
+        {
+          "id": "RC-006",
+          "text": "UI refinement: the file comment list displays author, type, confidence and date, but not the stable RC comment ID. The new comments CLI/MCP view returns file + ID for review. Consider a visible or copyable ID/anchor so a person can find the same observation reliably when moving from a recent-comments query into the existing file UI. This is a navigation suggestion; no comment schema or new global review screen is required.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "comments-concepts-2026-10-20"
+          },
+          "created_at": "2026-10-20T23:20:56.790Z",
+          "type": "improvement",
+          "confidence": 4
+        }
+      ]
     }
   },
   "directories": {

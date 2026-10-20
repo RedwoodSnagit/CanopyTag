@@ -15,6 +15,7 @@ import { buildContext } from '../../cli/context.js';
 import { buildCompare } from '../../cli/compare.js';
 import { buildHealth } from '../../cli/health.js';
 import { buildTodos } from '../../cli/todos.js';
+import { buildComments, renderComments, COMMENT_TYPES } from '../../cli/comments.js';
 import { buildProjectDetail, buildProjects } from '../../cli/projects.js';
 import { buildAgentManifestReport } from './agent-manifest.js';
 import { buildTags, buildTagHealth, readTagVocabularyForCanopy } from './tags.js';
@@ -68,6 +69,30 @@ export function registerReadTools(server: McpServer): void {
       writeAnalytics(analyticsPath, analytics);
     } catch { /* analytics must never break tool responses */ }
   }
+
+  server.tool(
+    'canopytag_comments',
+    'Read existing canopy.files card comments newest-first with bounded results; card keys can identify files or directories. Unknown legacy chronology stays eligible unless since is set. Does not edit comments, review state, archives, or analytics.',
+    {
+      since: z.string().optional().describe('Inclusive YYYY-MM-DD UTC day or ISO timestamp with Z/offset; excludes unknown dates'),
+      author: z.string().min(1).optional().describe('Exact author name, case-insensitive'),
+      role: z.enum(['human', 'agent']).optional().describe('Author role, including legacy role-only attribution'),
+      type: z.enum(COMMENT_TYPES).optional(),
+      search: z.string().min(1).optional().describe('Case-insensitive substring of comment text only'),
+      file: z.string().min(1).optional().describe('Exact repository-relative canopy.files card key (file or directory)'),
+      feature: z.string().min(1).optional().describe('Exact feature ID, case-insensitive'),
+      limit: z.number().int().min(1).max(100).optional().describe('Maximum comments (default: 15)'),
+      format: z.enum(['text', 'json']).optional().describe('JSON retains complete comment text and omission counts'),
+    },
+    async (params) => {
+      try {
+        const result = buildComments(readCanopy(resolveCanopyPath()), params);
+        return { content: [{ type: 'text' as const, text: params.format === 'json' ? JSON.stringify(result, null, 2) : renderComments(result) }] };
+      } catch (e: any) {
+        return { content: [{ type: 'text' as const, text: e.message }], isError: true };
+      }
+    }
+  );
 
   // 1. canopytag_stats
   server.tool(

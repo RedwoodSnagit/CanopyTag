@@ -26,8 +26,9 @@ canopytag context src/auth/middleware.ts src/auth/tokens.ts
 
 `query --search` searches only authored catalogue fields: path, title, summary,
 tags, feature name/description, open TODO text/tags, active lifecycle reasons,
-and finding/warning comments. It uses field-weighted prefix matching and typo
-tolerance for longer terms, defaults to 10 direct results, and never returns
+and finding/bug comments (including legacy warning comments). It uses
+field-weighted prefix matching and typo tolerance for longer terms, defaults to
+10 direct results, and never returns
 more than 100. Results show both matched fields and matched terms. Filters
 compose with search. `related_files` are traversal edges and are not indexed as
 search text.
@@ -98,6 +99,9 @@ you want a compact prompt block.
 ```bash
 canopytag todos --priority 2
 canopytag todos --project PRJ-001
+canopytag comments --limit 10
+canopytag comments --since 2026-10-20 --type finding
+canopytag comments --role agent --search "outdated" --format json
 canopytag health
 canopytag doctor
 canopytag analytics --days 7
@@ -106,6 +110,31 @@ canopytag analytics --days 7
 `todos` is the aggregate of Canopy-native file and project TODOs. It labels the
 owning scope and does not claim to scan every Markdown backlog or inline source
 marker.
+
+`comments` is a read-only review list over file comments in the selected repo,
+newest known dates first. It defaults to 15 comments, with `--limit` from 1 to
+100. Filters include inclusive `--since` (a date or ISO timestamp with a zone),
+exact case-insensitive `--author`, `--role human|agent`, `--type`, comment-text
+`--search`, exact repo-relative `--file`, and `--feature`. Filters combine.
+JSON preserves comment IDs, authors, original dates, types and confidence;
+undated/invalid legacy dates appear last unless `--since` excludes them. This
+list reads current file comments, not archived comments or the agent activity
+feed. It neither resolves comments nor changes their annotation review dates.
+`--type note` also includes ordinary UI notes with no stored type; output keeps
+the original missing field rather than rewriting those comments.
+
+When a source check exposes stale wording, leave a short attributed finding or
+question on the real file through `canopytag_add_comment` or the file's UI.
+Name the disputed statement, the evidence and a proposed correction. Use `note`
+or `improvement` for suggestions, and `finding` or `bug` for evidenced problems.
+Comments remain observations until separately reviewed; they do not approve a
+release or change quality scores. Feature-card questions can attach to the real
+`canopytag/canopy.json` file and name the feature ID, since features have no
+native comment collection.
+
+MCP equivalent: `canopytag_comments({ since: "2026-10-20", type: "finding", limit: 10 })`.
+Ordinary catalogue search still indexes only its selected comment kinds; use
+`comments --search` to search all comment types without changing file ranking.
 
 `health` includes due and expired lifecycle marks, open `review_needed` marks,
 and malformed lifecycle metadata alongside authority/quality findings.
