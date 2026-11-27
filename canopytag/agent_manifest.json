@@ -699,6 +699,944 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-019",
+      "file": "src/backend/server.ts",
+      "created_at": "2026-11-11T06:46:28.439Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added finding comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "The metadata revision check refreshes the web cache before each request. Ordinary web writes still save a whole canopy snapshot outside the agent metadata lock, so an overlapping web edit can overwrite a CLI/MCP update made after that check. Use the same lock and re-read the snapshot within the web write transaction.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-007",
+        "comment": {
+          "id": "RC-007",
+          "text": "The metadata revision check refreshes the web cache before each request. Ordinary web writes still save a whole canopy snapshot outside the agent metadata lock, so an overlapping web edit can overwrite a CLI/MCP update made after that check. Use the same lock and re-read the snapshot within the web write transaction.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-11-11T06:46:28.439Z",
+          "type": "finding",
+          "confidence": 5
+        }
+      }
+    },
+    {
+      "id": "AM-020",
+      "file": "src/cli/todos.ts",
+      "created_at": "2026-11-11T08:55:16.569Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added finding comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "Updating an existing TODO requires its exact owning scope, but the TODO list has no exact ID filter and truncates scope paths at 40 characters. In the RT-117 check, catalogue search returned text matches on other files. Add exact TODO ID lookup in CLI and MCP with full scope and text, preserving ambiguity when legacy IDs collide.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-008",
+        "comment": {
+          "id": "RC-008",
+          "text": "Updating an existing TODO requires its exact owning scope, but the TODO list has no exact ID filter and truncates scope paths at 40 characters. In the RT-117 check, catalogue search returned text matches on other files. Add exact TODO ID lookup in CLI and MCP with full scope and text, preserving ambiguity when legacy IDs collide.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-11-11T08:55:16.569Z",
+          "type": "finding",
+          "confidence": 5
+        }
+      }
+    },
+    {
+      "id": "AM-021",
+      "file": "src/backend/lib/agent-manifest.ts",
+      "created_at": "2026-11-11T08:55:16.584Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added finding comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "A scratch repo confirmed that Agree on a staged summary sets the Activity entry to agreed and leaves the live summary and applied flag unchanged. Give staged entries an explicit guarded Apply action and a Dismiss action so reviewers can finish the proposed change from Activity.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-009",
+        "comment": {
+          "id": "RC-009",
+          "text": "A scratch repo confirmed that Agree on a staged summary sets the Activity entry to agreed and leaves the live summary and applied flag unchanged. Give staged entries an explicit guarded Apply action and a Dismiss action so reviewers can finish the proposed change from Activity.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-11-11T08:55:16.584Z",
+          "type": "finding",
+          "confidence": 5
+        }
+      }
+    },
+    {
+      "id": "AM-022",
+      "file": "src/backend/lib/canopy.ts",
+      "created_at": "2026-11-11T08:55:16.598Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added finding comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "A scratch repo confirmed that archiving the highest-numbered TODO makes nextTodoId issue that same ID again. Preserve a repo-level ID high-water mark or include archived IDs when allocating so Activity and retained history refer to one durable TODO identity.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-010",
+        "comment": {
+          "id": "RC-010",
+          "text": "A scratch repo confirmed that archiving the highest-numbered TODO makes nextTodoId issue that same ID again. Preserve a repo-level ID high-water mark or include archived IDs when allocating so Activity and retained history refer to one durable TODO identity.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-11-11T08:55:16.598Z",
+          "type": "finding",
+          "confidence": 5
+        }
+      }
+    },
+    {
+      "id": "AM-023",
+      "file": "src/cli/compare.ts",
+      "created_at": "2026-11-15T02:02:42.528Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added finding comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "A two-card compare reproduction ranked a superseded Standard above an active Specification in Trust order. Consider ranking applicable current sources first and showing the authored authority and replacement path separately. Exercise this with decisions where stale higher-rank material conflicts with current lower-rank guidance.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-011",
+        "comment": {
+          "id": "RC-011",
+          "text": "A two-card compare reproduction ranked a superseded Standard above an active Specification in Trust order. Consider ranking applicable current sources first and showing the authored authority and replacement path separately. Exercise this with decisions where stale higher-rank material conflicts with current lower-rank guidance.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-11-15T02:02:42.528Z",
+          "type": "finding",
+          "confidence": 5
+        }
+      }
+    },
+    {
+      "id": "AM-024",
+      "file": "src/shared/types.ts",
+      "created_at": "2026-11-15T02:02:42.546Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added finding comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "A Specification with only validity=5 is classified as underscored because the health rule compares one rating to the four-rating total band. Four complete high ratings can also suggest promotion without showing that a source governs anything. Treat partial ratings as incomplete evidence and make promotion depend on declared scope and governing role.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-012",
+        "comment": {
+          "id": "RC-012",
+          "text": "A Specification with only validity=5 is classified as underscored because the health rule compares one rating to the four-rating total band. Four complete high ratings can also suggest promotion without showing that a source governs anything. Treat partial ratings as incomplete evidence and make promotion depend on declared scope and governing role.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-11-15T02:02:42.546Z",
+          "type": "finding",
+          "confidence": 5
+        }
+      }
+    },
+    {
+      "id": "AM-025",
+      "file": "src/frontend/components/TableView.tsx",
+      "created_at": "2026-11-15T02:05:47.133Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6",
+        "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added finding comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "The Files, Scores, TODOs, and Activity tables attach sorting to header cells and navigation to clicked rows. Those cells and rows have no keyboard control for their primary action. Put sortable headings and navigable path cells on native focusable buttons or links and expose the current sort direction.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-013",
+        "comment": {
+          "id": "RC-013",
+          "text": "The Files, Scores, TODOs, and Activity tables attach sorting to header cells and navigation to clicked rows. Those cells and rows have no keyboard control for their primary action. Put sortable headings and navigable path cells on native focusable buttons or links and expose the current sort direction.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-11-15T02:05:47.133Z",
+          "type": "finding",
+          "confidence": 5
+        }
+      }
+    },
+    {
+      "id": "AM-026",
+      "file": "src/cli/graph.ts",
+      "created_at": "2026-11-21T08:18:58.140Z",
+      "author": {
+        "role": "agent",
+        "name": "Codex",
+        "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+      },
+      "status": "pending",
+      "kind": "comment",
+      "headline": "Added improvement comment",
+      "fields": [
+        "comments"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "comment": "Jeff proposed Karpathy-style wiki links in CanopyTag summaries and comments. The graph currently traverses relatedFiles. Try exact repo-relative targets as mention edges with backlinks to the summary or comment, and report unresolved targets. Preserve explicit typed relations. Use the task-readiness design, implementation, and tests as the first traversal example.",
+      "undo": {
+        "type": "comment",
+        "comment_id": "RC-014",
+        "comment": {
+          "id": "RC-014",
+          "text": "Jeff proposed Karpathy-style wiki links in CanopyTag summaries and comments. The graph currently traverses relatedFiles. Try exact repo-relative targets as mention edges with backlinks to the summary or comment, and report unresolved targets. Preserve explicit typed relations. Use the task-readiness design, implementation, and tests as the first traversal example.",
+          "author": {
+            "role": "agent",
+            "name": "Codex",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-11-21T08:18:58.140Z",
+          "type": "improvement"
+        }
+      }
+    },
+    {
+      "id": "AM-027",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:23.948Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "project-create",
+      "headline": "Created project PRJ-002: Task identity from TODO to status",
+      "fields": [
+        "projects"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-create",
+        "project_id": "PRJ-002",
+        "project": {
+          "id": "PRJ-002",
+          "name": "Task identity from TODO to status",
+          "description": "Carry one task ID from TODO to claim, pull request, receipt and status, and generate project status from those links. Dogfood finding (2026-11): in a busy multi-agent repository the TODO records were adequate, but the ID dropped off once work started. Few claims or pull requests cited it, the pull request number became the de facto join key, and status was rewritten by hand. Keep this a view over authored records, not a scheduler or board (see RT-017).",
+          "status": "active",
+          "owners": [
+            {
+              "role": "human",
+              "name": "jeff"
+            }
+          ],
+          "files": [
+            "src/cli/todos.ts",
+            "src/cli/projects.ts",
+            "src/backend/lib/todos.ts",
+            "src/backend/lib/active-work.ts",
+            "src/mcp/tools/writes-registration.ts",
+            "src/shared/types.ts",
+            "docs/design/project-layer.md",
+            "docs/repo-local-data.md",
+            "docs/roadmap.md"
+          ],
+          "open_questions": [
+            "Should status read pull requests through gh directly, or accept a pull request list as JSON so it stays host-neutral, with a gh recipe documented?",
+            "Where does the one hand-written state line live: a new project field, or the first line of the description?",
+            "Does local-only planning need an ignored overlay file, or is a separate private repository enough?"
+          ],
+          "created_at": "2026-11-26T21:59:23.948Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-028",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:23.996Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-019",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Land the pending local work on main before new source changes: three unpushed commits plus the uncommitted work from 2026-11-15 to 11-21 (archive browsing, Dismissed status, active-work claims and related UI). Build and the full unit suite passed on 11-21; the verification note is in the ignored workspace folder. Run the private-term check, commit in reviewable pieces, then push. Lane: codex, whose work it is.",
+        "priority": 1,
+        "difficulty": 3,
+        "tags": [
+          "dogfood",
+          "handoff",
+          "release"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-019",
+        "todo": {
+          "id": "RT-019",
+          "text": "Land the pending local work on main before new source changes: three unpushed commits plus the uncommitted work from 2026-11-15 to 11-21 (archive browsing, Dismissed status, active-work claims and related UI). Build and the full unit suite passed on 11-21; the verification note is in the ignored workspace folder. Run the private-term check, commit in reviewable pieces, then push. Lane: codex, whose work it is.",
+          "priority": 1,
+          "difficulty": 3,
+          "tags": [
+            "dogfood",
+            "handoff",
+            "release"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:23.996Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-029",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.025Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-020",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Add a private-term check for publishing: a Git-ignored local term list, so the terms themselves never enter the public repository, and a script that scans the outgoing diff and canopytag/ metadata for them before a push. Needed because this public repository dogfoods work that is planned alongside private ones.",
+        "priority": 1,
+        "difficulty": 2,
+        "tags": [
+          "privacy",
+          "release",
+          "dogfood"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-020",
+        "todo": {
+          "id": "RT-020",
+          "text": "Add a private-term check for publishing: a Git-ignored local term list, so the terms themselves never enter the public repository, and a script that scans the outgoing diff and canopytag/ metadata for them before a push. Needed because this public repository dogfoods work that is planned alongside private ones.",
+          "priority": 1,
+          "difficulty": 2,
+          "tags": [
+            "privacy",
+            "release",
+            "dogfood"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.025Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-030",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.055Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-021",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "CLI parity for creating work: `canopytag projects add` and `canopytag todos add --project <id> | --file <path>`, matching canopytag_add_project and canopytag_add_todo. Today the CLI can only update and restore, so an agent without the MCP server cannot log or plan work at all.",
+        "priority": 1,
+        "difficulty": 2,
+        "tags": [
+          "cli",
+          "dogfood"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-021",
+        "todo": {
+          "id": "RT-021",
+          "text": "CLI parity for creating work: `canopytag projects add` and `canopytag todos add --project <id> | --file <path>`, matching canopytag_add_project and canopytag_add_todo. Today the CLI can only update and restore, so an agent without the MCP server cannot log or plan work at all.",
+          "priority": 1,
+          "difficulty": 2,
+          "tags": [
+            "cli",
+            "dogfood"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.055Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-031",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.085Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-022",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Make the execution-packet fields writable by agents: owners (the delegate lane), whyNow, acceptance, dependencies, milestoneId and resources. `projects` and `doctor` read them, but no CLI or MCP tool writes them, so a lane on a TODO can only be set by hand-editing JSON.",
+        "priority": 2,
+        "difficulty": 3,
+        "tags": [
+          "project-context",
+          "cli",
+          "mcp"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-022",
+        "todo": {
+          "id": "RT-022",
+          "text": "Make the execution-packet fields writable by agents: owners (the delegate lane), whyNow, acceptance, dependencies, milestoneId and resources. `projects` and `doctor` read them, but no CLI or MCP tool writes them, so a lane on a TODO can only be set by hand-editing JSON.",
+          "priority": 2,
+          "difficulty": 3,
+          "tags": [
+            "project-context",
+            "cli",
+            "mcp"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.085Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-032",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.111Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-023",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Carry the task ID into pull requests: document a `Tracks: <TODO-id> · <PRJ-id>` line for pull request bodies and claim purposes, show linked pull requests in `todos --id`, and add `--pr <number|url>` to `todos update` so closing a TODO at merge is one command with the pull request as its receipt.",
+        "priority": 2,
+        "difficulty": 2,
+        "tags": [
+          "github",
+          "receipts",
+          "dogfood"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-023",
+        "todo": {
+          "id": "RT-023",
+          "text": "Carry the task ID into pull requests: document a `Tracks: <TODO-id> · <PRJ-id>` line for pull request bodies and claim purposes, show linked pull requests in `todos --id`, and add `--pr <number|url>` to `todos update` so closing a TODO at merge is one command with the pull request as its receipt.",
+          "priority": 2,
+          "difficulty": 2,
+          "tags": [
+            "github",
+            "receipts",
+            "dogfood"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.111Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-033",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.139Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-024",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "`canopytag status [project]`: a read-only rollup per project. One hand-written state line (the outcome, and on track, at risk or waiting on a human), then four generated lists: landed since a date, in flight, needs a human, and next ready by priority. Sources: project TODOs and receipts, local claims, and an optional pull request list. Text, JSON and Markdown output.",
+        "priority": 2,
+        "difficulty": 4,
+        "tags": [
+          "status",
+          "project-context"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-024",
+        "todo": {
+          "id": "RT-024",
+          "text": "`canopytag status [project]`: a read-only rollup per project. One hand-written state line (the outcome, and on track, at risk or waiting on a human), then four generated lists: landed since a date, in flight, needs a human, and next ready by priority. Sources: project TODOs and receipts, local claims, and an optional pull request list. Text, JSON and Markdown output.",
+          "priority": 2,
+          "difficulty": 4,
+          "tags": [
+            "status",
+            "project-context"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.139Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-034",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.166Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-025",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Document tags for items that are not ready work: `decision` (waiting on a human), `idea` (backlog) and `held` (blocked by an outside hold). `status` lists `decision` items under needs a human and keeps `idea` items out of next.",
+        "priority": 3,
+        "difficulty": 1,
+        "tags": [
+          "tags",
+          "status"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-025",
+        "todo": {
+          "id": "RT-025",
+          "text": "Document tags for items that are not ready work: `decision` (waiting on a human), `idea` (backlog) and `held` (blocked by an outside hold). `status` lists `decision` items under needs a human and keeps `idea` items out of next.",
+          "priority": 3,
+          "difficulty": 1,
+          "tags": [
+            "tags",
+            "status"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.166Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-035",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.195Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-026",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Claims across Git worktrees: `.active_work.json` covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID.",
+        "priority": 3,
+        "difficulty": 3,
+        "tags": [
+          "active-work",
+          "multi-agent"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-026",
+        "todo": {
+          "id": "RT-026",
+          "text": "Claims across Git worktrees: `.active_work.json` covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID.",
+          "priority": 3,
+          "difficulty": 3,
+          "tags": [
+            "active-work",
+            "multi-agent"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.195Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-036",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.224Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-027",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Decision receipts: record a human's answer on a `decision` TODO as a receipt holding the question, the choice, the human's own words and the time, importable from JSON so any review page or form can feed answers back into the record.",
+        "priority": 3,
+        "difficulty": 3,
+        "tags": [
+          "receipts",
+          "decision"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-027",
+        "todo": {
+          "id": "RT-027",
+          "text": "Decision receipts: record a human's answer on a `decision` TODO as a receipt holding the question, the choice, the human's own words and the time, importable from JSON so any review page or form can feed answers back into the record.",
+          "priority": 3,
+          "difficulty": 3,
+          "tags": [
+            "receipts",
+            "decision"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.224Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-037",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.260Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-028",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Local-only projects: an ignored overlay such as `canopytag/canopy.local.json`, merged into reads and marked local in output, so a public repository can dogfood its roadmap and keep private planning out of Git.",
+        "priority": 4,
+        "difficulty": 3,
+        "tags": [
+          "idea",
+          "privacy"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-028",
+        "todo": {
+          "id": "RT-028",
+          "text": "Local-only projects: an ignored overlay such as `canopytag/canopy.local.json`, merged into reads and marked local in output, so a public repository can dogfood its roadmap and keep private planning out of Git.",
+          "priority": 4,
+          "difficulty": 3,
+          "tags": [
+            "idea",
+            "privacy"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.260Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-038",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-26T21:59:24.289Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-029",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "One file per project packet, so parallel agents editing different projects stop conflicting on one large canopy.json.",
+        "priority": 5,
+        "difficulty": 4,
+        "tags": [
+          "idea",
+          "storage"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-029",
+        "todo": {
+          "id": "RT-029",
+          "text": "One file per project packet, so parallel agents editing different projects stop conflicting on one large canopy.json.",
+          "priority": 5,
+          "difficulty": 4,
+          "tags": [
+            "idea",
+            "storage"
+          ],
+          "status": "open",
+          "created_at": "2026-11-26T21:59:24.289Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-039",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T04:48:12.508Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-019 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Land the pending local work on main before new source changes: three unpushed commits plus the uncommitted work from 2026-11-15 to 11-21 (archive browsing, Dismissed status, active-work claims and related UI). Build and the full unit suite passed on 11-21; the verification note is in the ignored workspace folder. Run the private-term check, commit in reviewable pieces, then push. Lane: codex, whose work it is.",
+        "priority": 1,
+        "difficulty": 3,
+        "tags": [
+          "dogfood",
+          "handoff",
+          "release"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-019",
+        "todo_created_at": "2026-11-26T21:59:23.996Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-11-27T04:48:12.508Z",
+          "receipts": [
+            {
+              "id": "AR-RT019-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed on main: a3cd07a (exact lookup, archive browsing, guarded updates, follow-ups, writer lock, dashboard fixes) and 1aa3fc8 (Dismissed status), after the three earlier local commits were rewritten to replace one private evidence path with a generic description. Build and 465 unit tests in 53 files passed on the combined tree.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T04:48:12.508Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-040",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T04:48:13.386Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-026 (text)",
+      "fields": [
+        "todos.text"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Claims across Git worktrees and TODO links: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID. Today `work claim --todo-id` resolves only file TODOs; a project TODO such as RT-019 is rejected as not found.",
+        "priority": 3,
+        "difficulty": 3,
+        "tags": [
+          "active-work",
+          "multi-agent"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-026",
+        "todo_created_at": "2026-11-26T21:59:24.195Z",
+        "before": {
+          "text": "Claims across Git worktrees: `.active_work.json` covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID."
+        },
+        "after": {
+          "text": "Claims across Git worktrees and TODO links: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID. Today `work claim --todo-id` resolves only file TODOs; a project TODO such as RT-019 is rejected as not found."
+        }
+      }
     }
   ]
 }
