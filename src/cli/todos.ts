@@ -9,11 +9,13 @@
  *   canopytag todos --priority 2              # P1 and P2 only
  *   canopytag todos --all                     # include done/deferred
  *   canopytag todos --repo /path/to/repo      # specify repo root
+ *   canopytag todos update <id> --help       # update one existing TODO
  */
 
 import { parseArgs } from 'node:util';
-import { readCanopy } from '../backend/lib/canopy.js';
-import type { Canopy, FileCanopy, Priority } from '../shared/types.js';
+import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
+import { todoRecords, todoUpdateSchema } from '../backend/lib/todos.js';
+import type { Canopy, CanopyArchive, FileCanopy, Priority } from '../shared/types.js';
 import {
   resolveCanopyPath, resolveRepoRoot, truncate,
   CORE_OPTIONS, FILTER_OPTIONS, LIST_OPTIONS,
@@ -137,7 +139,7 @@ export function collectTodos(canopy: Canopy, filters: TodoFilters = {}, fileEntr
 export function buildTodos(
   canopy: Canopy,
   filters: FileFilters,
-  opts: { priority?: number; limit?: number; all?: boolean; repoRoot?: string; project?: string } = {},
+  opts: { priority?: number; limit?: number; all?: boolean; repoRoot?: string; project?: string; file?: string; format?: string } = {},
 ): string {
   const lines: string[] = [];
   const projectId = opts.project ? findProject(canopy, opts.project)[1].id : undefined;
@@ -165,7 +167,12 @@ export function buildTodos(
     project: projectId,
   }, fileEntries);
 
-  const scopedRows = projectId ? rows.filter(row => row.scopeKind === 'project') : rows;
+  const scopedRows = rows.filter(row =>
+    (!projectId || row.scopeKind === 'project') && (!opts.file || (row.scopeKind === 'file' && row.scope === opts.file)));
+  if (opts.format === 'json') {
+    const entries = scopedRows.slice(0, opts.limit ?? 20);
+    return JSON.stringify({ entries, total: scopedRows.length, omitted: scopedRows.length - entries.length }, null, 2);
+  }
 
   if (scopedRows.length === 0) {
     return 'No TODOs match.';
@@ -208,12 +215,46 @@ export function buildTodos(
   return lines.join('\n');
 }
 
+export function buildTodoHistory(
+  canopy: Canopy,
+  archive: CanopyArchive,
+  opts: { id?: string; archive?: boolean; file?: string; project?: string; sourceFile?: string; sourceComment?: string; limit?: number; format?: string },
+): string {
+  const project = opts.project
+    ? Object.keys(canopy.projects ?? {}).find(key => key === opts.project || canopy.projects![key].id === opts.project) ?? opts.project
+    : undefined;
+  const rows = todoRecords(canopy, archive, opts.archive).filter(row =>
+    (!opts.id || row.item.id === opts.id) && (!opts.file || row.filePath === opts.file)
+    && (!project || row.projectId === project)
+    && (!opts.sourceFile || row.item.sourceComment?.file === opts.sourceFile)
+    && (!opts.sourceComment || row.item.sourceComment?.commentId === opts.sourceComment));
+  // Exact lookup must disclose all candidates before callers select a scope.
+  const entries = opts.id ? rows : rows.slice(0, opts.limit ?? 20);
+  const omitted = rows.length - entries.length;
+  if (opts.format === 'json') return JSON.stringify({ entries, total: rows.length, omitted }, null, 2);
+  if (!rows.length) return 'No TODOs match.';
+  const lines = entries.map(({ item, filePath, projectId, archivedAt }) => {
+    const source = item.sourceComment ? `\n  Source comment ${item.sourceComment.file}#${item.sourceComment.commentId}` : '';
+    const history = archivedAt ? ` [archived ${archivedAt}]` : '';
+    return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${source}`;
+  });
+  if (opts.id && rows.length > 1) lines.push(`\n${rows.length} matches for ${opts.id}. Use the owning scope to disambiguate.`);
+  if (omitted) lines.push(`\n${omitted} more TODOs. Use --limit ${rows.length} to see all.`);
+  return lines.join('\n');
+}
+
 function run() {
   const { values } = parseArgs({
     options: {
       ...CORE_OPTIONS, ...FILTER_OPTIONS, ...LIST_OPTIONS,
       priority: { type: 'string', short: 'p' },
       project: { type: 'string' },
+      file: { type: 'string' },
+      id: { type: 'string' },
+      archive: { type: 'boolean' },
+      format: { type: 'string' },
+      'source-file': { type: 'string' },
+      'source-comment': { type: 'string' },
     },
     strict: false,
   });
@@ -221,10 +262,19 @@ function run() {
   if (values.help) {
     console.log(`canopytag todos — flat view of Canopy-native file and project TODOs
 
+Update one TODO: canopytag todos update <id> --help
+Reopen one TODO: canopytag todos restore <id> --help
+
 Options:
   -r, --repo <path>       Repo root (default: cwd)
   -f, --feature <name>    Filter by feature ID
       --project <id>      Only TODOs owned by one project
+      --file <path>       Only TODOs owned by this exact file
+      --id <id>           Look up an exact ID across live work and history
+      --archive           List archived TODOs
+      --source-file <path>   Find live and archived TODOs linked to comments on this file
+      --source-comment <id>  Narrow linked TODOs to one comment ID
+      --format <format>   text or json
   -t, --tag <name>        Filter by TODO or file tag
   -k, --kind <type>       Filter by file kind: doc, code, test, config, asset, data
       --unreviewed        Only files with unreviewed scores
@@ -242,6 +292,23 @@ Options:
 
   const repoRoot = resolveRepoRoot(values.repo as string | undefined);
   const canopyPath = resolveCanopyPath(values.repo as string | undefined);
+  const opts = {
+    id: values.id as string | undefined,
+    archive: values.archive as boolean | undefined,
+    file: values.file as string | undefined,
+    project: values.project as string | undefined,
+    sourceFile: values['source-file'] as string | undefined,
+    sourceComment: values['source-comment'] as string | undefined,
+    limit: parseInt(values.limit as string, 10) || undefined,
+    format: values.format as string | undefined,
+  };
+  if (opts.format && !['text', 'json'].includes(opts.format)) throw new Error('Format must be text or json.');
+  if (opts.limit !== undefined && opts.limit < 1) throw new Error('Limit must be a positive integer.');
+  if (opts.id || opts.archive || opts.sourceFile || opts.sourceComment) {
+    const history = () => buildTodoHistory(readCanopy(canopyPath), readRepoArchive(canopyPath), opts);
+    console.log(withCanopyMetadataLock(canopyPath, history));
+    return;
+  }
   const canopy = readCanopy(canopyPath);
 
   const maxPriority = parseInt(values.priority as string, 10) || undefined;
@@ -260,6 +327,7 @@ Options:
 
   try {
     console.log(buildTodos(canopy, filters, {
+      ...opts,
       priority: maxPriority,
       limit: parseInt(values.limit as string, 10) || undefined,
       all: values.all as boolean | undefined,
@@ -272,6 +340,95 @@ Options:
   }
 }
 
+async function runUpdate(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      ...CORE_OPTIONS,
+      file: { type: 'string' },
+      project: { type: 'string' },
+      status: { type: 'string' },
+      'expected-status': { type: 'string' },
+      receipt: { type: 'string' },
+      text: { type: 'string' },
+      priority: { type: 'string' },
+      difficulty: { type: 'string' },
+      tag: { type: 'string', multiple: true },
+      'clear-tags': { type: 'boolean' },
+      'agent-name': { type: 'string' },
+      'agent-session': { type: 'string' },
+    },
+  });
+  if (values.help) {
+    console.log(`Usage: canopytag todos update <id> (--file <path> | --project <id-or-name>) [options]
+
+  --status <status>           open, in_progress, done, or deferred
+  --expected-status <status>  Require this current status
+  --text <text>               Replace the description
+  --priority <1-5>            Set priority
+  --difficulty <1-5|none>     Set or clear difficulty
+  --tag <tag>                 Replace TODO tags (repeat for each tag)
+  --clear-tags                Clear TODO tags
+  --receipt <summary>        Append a project TODO evidence receipt
+  --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
+  --agent-session <id>        Optional session identifier
+  --repo, -r <path>           Target repo (or REPO_ROOT)`);
+    return;
+  }
+
+  if (positionals.length !== 1) throw new Error('Provide one TODO ID. See canopytag todos update --help.');
+  if (values.tag && values['clear-tags']) throw new Error('Use --tag or --clear-tags.');
+  const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
+  if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
+
+  const { handleUpdateTodo } = await import('../mcp/tools/writes.js');
+  const params = todoUpdateSchema.parse({
+    id: positionals[0],
+    file: values.file,
+    project: values.project,
+    status: values.status,
+    expected_status: values['expected-status'],
+    text: values.text,
+    priority: values.priority === undefined ? undefined : Number(values.priority),
+    difficulty: values.difficulty === 'none' ? null
+      : values.difficulty === undefined ? undefined : Number(values.difficulty),
+    tags: values['clear-tags'] ? [] : values.tag,
+    receipt: values.receipt,
+  });
+  console.log(handleUpdateTodo(resolveCanopyPath(values.repo), {
+    ...params,
+    agent_name: agentName,
+    agent_session: values['agent-session'],
+  }));
+}
+
+async function runRestore(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { ...CORE_OPTIONS, file: { type: 'string' }, project: { type: 'string' }, 'archived-at': { type: 'string' } },
+  });
+  if (values.help) {
+    console.log('Usage: canopytag todos restore <id> (--file <path> | --project <id-or-name>) [--archived-at <timestamp>] [--repo <path>]');
+    return;
+  }
+  if (positionals.length !== 1) throw new Error('Provide one archived TODO ID.');
+  const { handleRestoreTodo } = await import('../mcp/tools/writes.js');
+  console.log(handleRestoreTodo(resolveCanopyPath(values.repo), {
+    id: positionals[0], file: values.file, project: values.project, archived_at: values['archived-at'],
+  }));
+}
+
 // Guard: don't run when imported as a module (e.g. in tests)
 const isDirectRun = process.argv[1]?.endsWith('todos.ts') || process.argv[1]?.endsWith('todos.js');
-if (isDirectRun) run();
+if (isDirectRun) {
+  try {
+    if (process.argv[2] === 'update') await runUpdate(process.argv.slice(3));
+    else if (process.argv[2] === 'restore') await runRestore(process.argv.slice(3));
+    else run();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+}

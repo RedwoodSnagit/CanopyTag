@@ -2,7 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { readActiveWork, resolveActiveWorkPath } from '../../backend/lib/active-work.js';
 import { readAgentManifest, resolveAgentManifestPath } from '../../backend/lib/agent-manifest.js';
-import { readCanopy } from '../../backend/lib/canopy.js';
+import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../../backend/lib/canopy.js';
 import {
   resolveCanopyPath, resolveRepoRoot,
   parseBaseFilters,
@@ -14,7 +14,7 @@ import { buildQuery } from '../../cli/query.js';
 import { buildContext } from '../../cli/context.js';
 import { buildCompare } from '../../cli/compare.js';
 import { buildHealth } from '../../cli/health.js';
-import { buildTodos } from '../../cli/todos.js';
+import { buildTodoHistory, buildTodos } from '../../cli/todos.js';
 import { buildComments, renderComments, COMMENT_TYPES } from '../../cli/comments.js';
 import { buildProjectDetail, buildProjects } from '../../cli/projects.js';
 import { buildAgentManifestReport } from './agent-manifest.js';
@@ -249,18 +249,31 @@ export function registerReadTools(server: McpServer): void {
   // 6. canopytag_todos
   server.tool(
     'canopytag_todos',
-    'List Canopy-native TODOs across annotated files and projects. This does not claim to scan every Markdown backlog or inline source marker.',
+    'List file and project TODOs. Use id for exact lookup across live and archived work, or archive to browse history.',
     {
       ...filterParams,
       project: z.string().optional().describe('Only TODOs owned by this project ID'),
+      file: z.string().optional().describe('Only TODOs owned by this exact path'),
+      id: z.string().trim().min(1).optional().describe('Exact TODO ID. Returns every matching owner and full text.'),
+      archive: z.boolean().optional().describe('List archived TODOs'),
+      source_file: z.string().optional().describe('Find TODOs that originated in comments on this file'),
+      source_comment_id: z.string().optional().describe('Find TODOs linked to this comment ID'),
+      format: z.enum(['text', 'json']).optional(),
       priority: z.number().min(1).max(5).optional().describe('Max priority level (e.g. 2 = P1+P2)'),
-      limit: z.number().optional().describe('Max results'),
+      limit: z.number().int().positive().optional().describe('Max list results. Exact IDs return every match.'),
       all: z.boolean().optional().describe('Include done/deferred'),
     },
     async (params) => {
       try {
         const repoRoot = resolveRepoRoot();
         const canopyPath = resolveCanopyPath();
+        if (params.id || params.archive || params.source_file || params.source_comment_id) {
+          const result = withCanopyMetadataLock(canopyPath, () =>
+            buildTodoHistory(readCanopy(canopyPath), readRepoArchive(canopyPath), {
+              ...params, sourceFile: params.source_file, sourceComment: params.source_comment_id,
+            }));
+          return { content: [{ type: 'text' as const, text: result }] };
+        }
         const canopy = readCanopy(canopyPath);
         const filters = buildFilters(params);
         return { content: [{ type: 'text' as const, text: buildTodos(canopy, filters, {
@@ -269,6 +282,8 @@ export function registerReadTools(server: McpServer): void {
           all: params.all,
           repoRoot,
           project: params.project,
+          file: params.file,
+          format: params.format,
         }) }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };

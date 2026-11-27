@@ -1,10 +1,15 @@
-import { readCanopy, writeCanopy, nextTodoId, nextCommentId, nextProjectId } from '../../backend/lib/canopy.js';
+import path from 'node:path';
+import { createTodo, updateTodo, todoCreateSchema, todoUpdateSchema, todoRestoreSchema, restoreTodo } from '../../backend/lib/todos.js';
+import { z } from 'zod';
+import { readCanopy, writeCanopy, nextCommentId, nextProjectId, readRepoArchive, withCanopyMetadataLock, writeArchive, writeCanopyAndSidecar } from '../../backend/lib/canopy.js';
 import {
   appendAgentManifestEntry,
   nextManifestEntryId,
   readAgentManifest,
   resolveAgentManifestPathFromCanopyPath,
+  snapshotSuggestedFields,
   writeAgentManifest,
+  writeCanopyWithActivity,
 } from '../../backend/lib/agent-manifest.js';
 import type {
   AgentManifestEntry,
@@ -13,7 +18,6 @@ import type {
   Comment,
   FileCanopy,
   Project,
-  Todo,
 } from '../../shared/types.js';
 import { UNATTRIBUTED_AGENT_NAME, isUnattributedAgentName } from '../../shared/types.js';
 import { collectTags, levenshtein, normalizeSeparators } from './tags.js';
@@ -240,7 +244,7 @@ export function handleAddComment(canopyPath: string, params: {
   const file = canopy.files[params.file];
   if (!file.comments) file.comments = [];
 
-  const id = nextCommentId(canopy);
+  const id = nextCommentId(canopy, readRepoArchive(canopyPath));
   const comment: Comment = {
     id,
     text: params.text,
@@ -357,57 +361,18 @@ export function handleAnnotate(canopyPath: string, params: {
   return `Updated ${params.file}: ${updated.join(', ')}${tagWarning}`;
 }
 
-export function handleAddTodo(canopyPath: string, params: {
-  file?: string; project?: string; text: string; priority: number;
-  difficulty?: number; tags?: string[];
-} & AgentAttributionParams): string {
-  const author = resolveAgentAuthor(params);
+export function handleAddTodo(canopyPath: string, input: z.input<typeof todoCreateSchema> & AgentAttributionParams): string {
+  const params = todoCreateSchema.parse(input);
+  const author = resolveAgentAuthor(input);
   const manifestPath = resolveAgentManifestPathFromCanopyPath(canopyPath);
   const canopy = readCanopy(canopyPath);
-  if (!!params.file === !!params.project) {
-    throw new Error('Provide exactly one TODO scope: file or project.');
-  }
-  const fc = params.file ? canopy.files[params.file] : undefined;
-
-  if (fc?.locked) {
-    throw new Error(`File is locked: ${params.file}. Use add_comment to leave observations.`);
-  }
-
-  // Collect vocab before writing so we can detect new tags
-  const vocabBefore = params.tags !== undefined ? collectTags(canopy) : null;
-
-  let projectKey: string | undefined;
-  let targetTodos: Todo[];
-  if (params.project) {
-    const resolved = resolveProject(canopy, params.project);
-    projectKey = resolved[0];
-    if (!resolved[1].todos) resolved[1].todos = [];
-    targetTodos = resolved[1].todos;
-  } else {
-    const filePath = params.file!;
-    if (!fc) canopy.files[filePath] = { todos: [] } as any;
-    const file = canopy.files[filePath];
-    if (!file.todos) file.todos = [];
-    targetTodos = file.todos;
-  }
-
-  const id = nextTodoId(canopy);
-  const todo: Todo = {
-    id,
-    text: params.text,
-    priority: params.priority as any,
-    difficulty: params.difficulty as any,
-    status: 'open',
-    tags: params.tags,
-    createdAt: new Date().toISOString(),
-    createdBy: author,
-  };
-  targetTodos.push(todo);
-  writeCanopy(canopyPath, canopy);
-  appendAgentManifestEntry(manifestPath, (manifest) => ({
+  const warning = params.tags ? warnNewTagsWithVocab(collectTags(canopy), params.tags) : '';
+  const { owner, todo } = createTodo(canopy, readRepoArchive(canopyPath), params, author);
+  const manifest = readAgentManifest(manifestPath);
+  manifest.entries.push({
     id: nextManifestEntryId(manifest),
-    file: params.file,
-    projectId: projectKey,
+    file: owner.file,
+    projectId: owner.projectId,
     createdAt: todo.createdAt,
     author,
     status: 'pending',
@@ -416,20 +381,56 @@ export function handleAddTodo(canopyPath: string, params: {
     fields: ['todos'],
     applied: true,
     canReject: true,
-    todo: {
-      text: todo.text,
-      priority: todo.priority,
-      difficulty: todo.difficulty,
-      tags: todo.tags,
-    },
-    undo: {
-      type: 'todo',
-      todoId: todo.id,
-      todo: cloneValue(todo),
-    },
-  }));
-  const tagWarning = vocabBefore ? warnNewTagsWithVocab(vocabBefore, params.tags!) : '';
-  return `Added TODO ${id} (P${params.priority}) to ${params.file ?? `project ${projectKey}`}${tagWarning}`;
+    todo: { text: todo.text, priority: todo.priority, difficulty: todo.difficulty, tags: todo.tags },
+    undo: { type: 'todo', todoId: todo.id, todo: cloneValue(todo) },
+  });
+  writeCanopyWithActivity(canopyPath, canopy, manifestPath, manifest);
+  return `Added TODO ${todo.id} (P${params.priority}) to ${owner.label}${warning}`;
+}
+
+export function handleUpdateTodo(canopyPath: string, input: z.input<typeof todoUpdateSchema> & AgentAttributionParams): string {
+  const params = todoUpdateSchema.parse(input);
+  const author = resolveAgentAuthor(input);
+  return withCanopyMetadataLock(canopyPath, () => {
+    const canopy = readCanopy(canopyPath);
+    const warning = params.tags ? warnNewTagsWithVocab(collectTags(canopy), params.tags) : '';
+    const { owner, todo, fields, before, after, now } = updateTodo(canopy, params, author);
+    if (!fields.length) return `TODO ${todo.id} in ${owner.label} already matches the requested values.`;
+
+    const detail = after.status ? `${before.status} → ${after.status}` : fields.join(', ');
+    const headline = `Updated TODO ${todo.id} (${detail})`;
+    const manifestPath = resolveAgentManifestPathFromCanopyPath(canopyPath);
+    const manifest = readAgentManifest(manifestPath);
+    manifest.entries.push({
+      id: nextManifestEntryId(manifest),
+      file: owner.file,
+      projectId: owner.projectId,
+      createdAt: now,
+      author,
+      status: 'pending',
+      kind: 'todo',
+      headline,
+      fields: fields.map(field => `todos.${field}`),
+      applied: true,
+      canReject: true,
+      todo: { text: todo.text, priority: todo.priority, difficulty: todo.difficulty, tags: todo.tags },
+      undo: { type: 'todo-update', todoId: todo.id, todoCreatedAt: todo.createdAt, before, after },
+    });
+    writeCanopyWithActivity(canopyPath, canopy, manifestPath, manifest);
+    return `${headline} in ${owner.label}${warning}`;
+  });
+}
+
+export function handleRestoreTodo(canopyPath: string, input: z.input<typeof todoRestoreSchema>): string {
+  const params = todoRestoreSchema.parse(input);
+  return withCanopyMetadataLock(canopyPath, () => {
+    const canopy = readCanopy(canopyPath);
+    const archive = readRepoArchive(canopyPath);
+    const { owner, todo } = restoreTodo(canopy, archive, params);
+    const archivePath = path.join(path.dirname(canopyPath), 'canopy_archive.json');
+    writeCanopyAndSidecar(canopyPath, canopy, () => writeArchive(archivePath, archive));
+    return `Reopened TODO ${todo.id} in ${owner.label}`;
+  });
 }
 
 export function handleRenameTag(canopyPath: string, params: {
@@ -574,6 +575,7 @@ export function handleStageSuggestion(canopyPath: string, manifestPath: string, 
   if (Object.keys(proposal).length > 0) {
     entry.proposal = proposal;
   }
+  entry.stagedBase = snapshotSuggestedFields(canopy, entry);
   if (params.suggested_freshness !== undefined) {
     entry.suggestedFreshness = params.suggested_freshness;
     staged.push('suggestedFreshness');

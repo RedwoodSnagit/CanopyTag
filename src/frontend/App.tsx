@@ -12,7 +12,8 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { useWorkspace } from './stores/workspace';
 
 export function App() {
-  const { connected, repoConfig, loading, error, selectedFile, selectedDirectory, viewMode, saveNotice, disconnect } = useWorkspace();
+  const { connected, repoConfig, loading, error, selectedFile, selectedDirectory, viewMode, saveNotice, disconnect, clearSelection } = useWorkspace();
+  const showingDetails = Boolean(selectedFile || selectedDirectory);
 
   // Show welcome screen when not connected to a repo
   if (!connected) {
@@ -20,15 +21,15 @@ export function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-canvas text-text-primary">
-      <header className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
+    <div className="flex h-dvh flex-col bg-canvas text-text-primary">
+      <header className="flex shrink-0 flex-col gap-2 border-b border-border px-3 py-2 sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <h1 className="flex items-center gap-2 text-text-primary">
+          <h1 className="flex shrink-0 items-center gap-2 text-text-primary">
             <CanopyLogo size={22} />
             <span className="font-brand text-base font-bold tracking-[0.01em]">CanopyTag</span>
           </h1>
           {repoConfig && (
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <div
                 className="flex min-w-0 items-center gap-1.5 rounded border border-border bg-surface px-2 py-1 text-xs text-text-secondary"
                 title={repoConfig.repoRoot}
@@ -40,7 +41,7 @@ export function App() {
               </div>
               <button
                 onClick={disconnect}
-                className="inline-flex items-center gap-1.5 rounded border border-border px-2 py-1 text-xs text-text-secondary transition-colors hover:border-accent hover:text-text-primary"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded border border-border px-2 py-1.5 text-xs text-text-secondary transition-colors hover:border-accent hover:text-text-primary"
                 title={`Return to the repo picker.\nCurrent repo: ${repoConfig.repoRoot}`}
                 aria-label="Switch repository"
               >
@@ -50,14 +51,14 @@ export function App() {
                   <path d="M14 17h7" />
                   <path d="m18 13 4 4-4 4" />
                 </svg>
-                <span>Switch Repo</span>
+                <span className="hidden sm:inline">Switch Repo</span>
               </button>
             </div>
           )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2 lg:gap-3">
           {saveNotice && (
-            <span className="text-text-muted text-[10px] font-mono animate-pulse">
+            <span role="status" className="sr-only xl:not-sr-only xl:max-w-48 xl:truncate xl:text-xs xl:text-text-secondary">
               {saveNotice}
             </span>
           )}
@@ -79,11 +80,13 @@ export function App() {
       ) : viewMode === 'analytics' ? (
         <AnalyticsView />
       ) : (
-        <div className="flex flex-1 overflow-hidden">
-          <aside className="w-72 border-r border-border overflow-hidden flex flex-col">
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <aside className={`${showingDetails ? 'hidden md:flex' : 'flex'} min-w-0 flex-1 flex-col overflow-hidden md:w-64 md:flex-none md:border-r md:border-border xl:w-72`}>
             <FileTree />
           </aside>
-          <main className="flex-1 p-3 overflow-y-auto">
+          <main className={`${showingDetails ? 'block' : 'hidden md:block'} min-w-0 flex-1 overflow-y-auto p-3 sm:p-4`}>
+            {showingDetails && <button type="button" onClick={clearSelection}
+              className="mb-3 rounded border border-border px-3 py-1.5 text-sm text-text-secondary md:hidden">← Files</button>}
             {!loading && !selectedFile && !selectedDirectory && (
               <p className="text-text-muted text-sm">Select a file or directory to view details</p>
             )}

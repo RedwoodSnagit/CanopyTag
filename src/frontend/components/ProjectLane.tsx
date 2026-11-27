@@ -147,9 +147,11 @@ function hasExecutionPacket(task: Task): boolean {
 export function ProjectTaskList({
   tasks,
   readiness,
+  renderActions,
 }: {
   tasks: Task[];
   readiness: TaskReadiness[];
+  renderActions?: (task: Task) => React.ReactNode;
 }) {
   const readinessByTask = new Map(readiness.map(item => [item.taskId, item]));
   const sorted = [...tasks].sort((a, b) => {
@@ -178,9 +180,10 @@ export function ProjectTaskList({
                   <ReadinessBadge state={state} />
                   {task.milestoneId && <span className="text-[10px] text-text-muted">{task.milestoneId}</span>}
                 </div>
-                <p title={task.text} className={`line-clamp-3 text-sm leading-relaxed ${task.status === 'done' ? 'text-text-muted line-through' : 'text-text-primary'}`}>
+                <p title={task.text} className={`line-clamp-3 text-sm leading-relaxed ${task.status === 'done' ? 'text-text-secondary' : 'text-text-primary'}`}>
                   {task.text}
                 </p>
+                {task.sourceComment && <p className="mt-1 text-xs text-text-muted">{task.sourceComment.file}#{task.sourceComment.commentId}</p>}
                 {task.whyNow && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-text-muted">Why now: {task.whyNow}</p>}
                 {readinessBlockers.length ? (
                   <ul className="mt-2 space-y-1 border-l-2 border-error/50 pl-2 text-xs text-error">
@@ -219,12 +222,93 @@ export function ProjectTaskList({
                     </div>
                   </details>
                 )}
+                {renderActions?.(task)}
               </div>
             </div>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+function ProjectTaskEditor({ project, task, onSaved }: { project: string; task?: Task; onSaved: () => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const inputClass = 'w-full rounded border border-border bg-canvas px-2 py-1 text-sm text-text-primary';
+  const buttonClass = 'rounded border border-border px-2 py-1 text-xs text-text-secondary hover:border-accent hover:text-text-primary disabled:opacity-50';
+
+  async function save(operation: () => Promise<unknown>) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await operation();
+      await onSaved();
+      setEditing(false);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-2 space-y-2">
+      {!editing ? (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy} className={buttonClass} onClick={() => { setError(undefined); setEditing(true); }}>
+            {task ? 'Edit task' : 'Add task'}
+          </button>
+          {task && (task.status === 'done' || task.status === 'deferred') && (
+            <button type="button" disabled={busy} className={buttonClass} onClick={() => {
+              void save(() => api.archiveProjectTodo(project, task.id));
+            }}>Archive</button>
+          )}
+        </div>
+      ) : (
+        <form className="space-y-2 rounded border border-border p-2" onSubmit={event => {
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          const text = String(data.get('text') ?? '').trim();
+          const priority = Number(data.get('priority'));
+          const status = data.get('status') as Task['status'];
+          const receipt = String(data.get('receipt') ?? '').trim();
+          if (!text) return;
+          if (!task) {
+            void save(() => api.addProjectTodo(project, { text, priority }));
+            return;
+          }
+          const changes = {
+            expectedStatus: task.status,
+            text: text !== task.text ? text : undefined,
+            priority: priority !== task.priority ? priority : undefined,
+            status: status !== task.status ? status : undefined,
+            receipt: receipt || undefined,
+          };
+          if (changes.text || changes.priority || changes.status || changes.receipt) {
+            void save(() => api.updateProjectTodo(project, task.id, changes));
+          } else setEditing(false);
+        }}>
+          <label className="block text-xs text-text-secondary">Task<textarea required name="text" rows={2} className={inputClass} defaultValue={task?.text} /></label>
+          <div className="flex flex-wrap gap-2">
+            <label className="text-xs text-text-secondary">Priority<select name="priority" className={inputClass} defaultValue={task?.priority ?? 3}>
+              {[1, 2, 3, 4, 5].map(priority => <option key={priority} value={priority}>P{priority}</option>)}
+            </select></label>
+            {task && <label className="text-xs text-text-secondary">Status<select name="status" className={inputClass} defaultValue={task.status}>
+              <option value="open">Open</option><option value="in_progress">In progress</option>
+              <option value="done">Done</option><option value="deferred">Deferred</option>
+            </select></label>}
+          </div>
+          {task && <label className="block text-xs text-text-secondary">Completion receipt<textarea name="receipt" rows={2} className={inputClass} placeholder="What changed or how it was verified" /></label>}
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy} className={buttonClass}>{task ? 'Save task' : 'Create task'}</button>
+            <button type="button" disabled={busy} className={buttonClass} onClick={() => { setEditing(false); setError(undefined); }}>Cancel</button>
+          </div>
+        </form>
+      )}
+      {error && <p role="alert" className="text-xs text-error">{error}</p>}
+    </div>
   );
 }
 
@@ -382,10 +466,14 @@ function ProjectDetailPanel({
     setSaved(true);
     await onProjectsChanged();
   };
+  const refreshTasks = async () => {
+    setDetail(await api.fetchProject(project.id));
+    await onProjectsChanged();
+  };
 
   return (
     <div className="h-full overflow-y-auto p-4">
-      <div className="mb-4 flex items-start justify-between gap-4 border-b border-border pb-3">
+      <div className="mb-4 flex flex-col items-start gap-3 border-b border-border pb-3 sm:flex-row sm:justify-between">
         <div className="min-w-0">
           <div className="mb-1 flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs text-accent">{project.id}</span>
@@ -397,7 +485,7 @@ function ProjectDetailPanel({
             {project.description || 'No project outcome has been described yet.'}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
           <button
             type="button"
             onClick={() => onOpenGraph(project.id)}
@@ -440,8 +528,9 @@ function ProjectDetailPanel({
         <div className="space-y-4">
           <section>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">Project tasks</h3>
-            <ProjectTaskList tasks={project.todos ?? []} readiness={detail.taskReadiness} />
-            <p className="mt-2 text-[10px] text-text-muted">Task lifecycle and execution packets remain read-only here until one reviewed file/project mutation contract exists.</p>
+            <div className="mb-3"><ProjectTaskEditor key={project.id} project={project.id} onSaved={refreshTasks} /></div>
+            <ProjectTaskList tasks={project.todos ?? []} readiness={detail.taskReadiness}
+              renderActions={task => <ProjectTaskEditor project={project.id} task={task} onSaved={refreshTasks} />} />
           </section>
 
           {project.milestones?.length ? (
@@ -545,8 +634,8 @@ export function ProjectLane({
   }), [projects]);
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[minmax(240px,320px),minmax(0,1fr)] overflow-hidden rounded border border-border">
-      <aside className="flex min-h-0 flex-col border-r border-border bg-surface">
+    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded border border-border md:grid-cols-[minmax(220px,300px)_minmax(0,1fr)] md:grid-rows-1">
+      <aside className="flex max-h-48 min-h-0 flex-col border-b border-border bg-surface md:max-h-none md:border-b-0 md:border-r">
         <div className="border-b border-border p-3">
           <input
             type="search"
@@ -597,11 +686,11 @@ export function ProjectLane({
         </div>
       </aside>
 
-      <main className="min-h-0 bg-canvas">
+      <div className="min-h-0 min-w-0 bg-canvas">
         {selectedId
           ? <ProjectDetailPanel key={selectedId} projectId={selectedId} onOpenGraph={onOpenGraph} onOpenFile={onOpenFile} onProjectsChanged={onProjectsChanged} />
           : <p className="p-4 text-sm text-text-muted">Select a project to inspect its context.</p>}
-      </main>
+      </div>
     </div>
   );
 }

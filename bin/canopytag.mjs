@@ -66,7 +66,7 @@ Commands:
   context     Compact context block for files or features
   compare     Compare authority, quality, review status, and trust order
   tags        Browse tags and report tag hygiene
-  todos       List open TODOs across the repo
+  todos       List TODOs or update an existing file or project TODO
   comments    Review existing file comments newest-first with bounded filters
   projects    List projects or inspect one multi-file work context
   health      Authority vs quality mismatch detection

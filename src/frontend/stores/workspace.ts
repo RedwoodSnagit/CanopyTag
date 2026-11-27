@@ -52,6 +52,7 @@ interface WorkspaceState {
   loadProjects: () => Promise<void>;
   selectFile: (path: string) => Promise<void>;
   selectDirectory: (path: string) => Promise<void>;
+  clearSelection: () => void;
   setViewMode: (mode: ViewMode) => void;
   openProject: (projectId: string) => void;
   openProjectGraph: (projectId: string) => void;
@@ -201,9 +202,9 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     set({ selectedPath: path, selectedDirectory: null, loading: true, error: null });
     try {
       const file = await api.fetchFile(path);
-      set({ selectedFile: file, loading: false });
+      if (get().selectedPath === path) set({ selectedFile: file, loading: false });
     } catch (err: any) {
-      set({ selectedFile: null, error: err.message, loading: false });
+      if (get().selectedPath === path) set({ selectedFile: null, error: err.message, loading: false });
     }
   },
 
@@ -211,11 +212,13 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
     set({ selectedPath: path, selectedFile: null, loading: true, error: null });
     try {
       const dir = await api.fetchDirectory(path);
-      set({ selectedDirectory: dir, loading: false });
+      if (get().selectedPath === path) set({ selectedDirectory: dir, loading: false });
     } catch (err: any) {
-      set({ selectedDirectory: null, error: err.message, loading: false });
+      if (get().selectedPath === path) set({ selectedDirectory: null, error: err.message, loading: false });
     }
   },
+
+  clearSelection: () => set({ selectedPath: null, selectedFile: null, selectedDirectory: null, loading: false, error: null }),
 
   setViewMode: (mode) => set({ viewMode: mode }),
   openProject: (projectId) => set({ activeProjectId: projectId, viewMode: 'table' }),
@@ -238,7 +241,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
       try {
         const file = await api.fetchFile(selectedPath);
         const index = await api.fetchIndex();
-        set({ selectedFile: file, index });
+        set(get().selectedPath === selectedPath ? { selectedFile: file, index } : { index });
         flashSave(selectedPath);
       } catch (err: any) {
         set({ error: err.message });

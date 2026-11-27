@@ -61,6 +61,13 @@ describe('TableView manifest helpers', () => {
     expect(rows).toEqual([recent]);
   });
 
+  it('keeps older pending and unapplied staged entries in the review queue', () => {
+    const pending = toManifestRow(entry({ id: 'AM-001', status: 'pending', createdAt: '2026-03-10T12:00:00.000Z' }));
+    const migrated = toManifestRow(entry({ id: 'AM-002', status: 'agreed', applied: false, kind: 'suggestion' }));
+    const applied = toManifestRow(entry({ id: 'AM-003', status: 'agreed', applied: true, kind: 'suggestion' }));
+    expect(filterManifestRowsByRecency([pending, migrated, applied], 'pending')).toEqual([pending, migrated]);
+  });
+
   it('aggregates project-owned TODOs with file TODOs without fabricating a file scope', () => {
     const fileTodo = {
       id: 'RT-001',

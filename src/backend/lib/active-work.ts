@@ -11,6 +11,7 @@ import type {
   WorkClaimTodoLink,
 } from '../../shared/types.js';
 import { parseJsonFile, resolveCanopyDir } from './canopy.js';
+import { withFileLock } from './file-lock.js';
 
 export const ACTIVE_WORK_FILENAME = '.active_work.json';
 export const DEFAULT_WORK_TTL_SECONDS = 4 * 60 * 60;
@@ -18,10 +19,6 @@ export const MIN_WORK_TTL_SECONDS = 60;
 export const MAX_WORK_TTL_SECONDS = 7 * 24 * 60 * 60;
 export const WORK_HISTORY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 export const MAX_WORK_HISTORY = 500;
-
-const LOCK_STALE_MS = 30_000;
-const LOCK_RETRIES = 50;
-const LOCK_RETRY_MS = 10;
 
 export interface ClaimWorkInput {
   paths: string[];
@@ -43,25 +40,6 @@ export interface WorkClaimView extends WorkClaim {
   derivedState: 'active' | 'expired' | 'released';
 }
 
-function sleep(milliseconds: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
-}
-
-function lockOwnerAlive(lockPath: string): boolean | undefined {
-  try {
-    const pid = Number(fs.readFileSync(lockPath, 'utf-8').split(/\s+/, 1)[0]);
-    if (!Number.isInteger(pid) || pid <= 0) return undefined;
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch (error: any) {
-      return error?.code === 'ESRCH' ? false : true;
-    }
-  } catch {
-    return undefined;
-  }
-}
-
 function atomicWrite(filePath: string, state: ActiveWorkState): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const temporary = `${filePath}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
@@ -75,42 +53,7 @@ function atomicWrite(filePath: string, state: ActiveWorkState): void {
 
 function withLock<T>(filePath: string, operation: () => T): T {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  const lockPath = `${filePath}.lock`;
-  let descriptor: number | undefined;
-  const token = `${process.pid} ${crypto.randomUUID()} ${new Date().toISOString()}\n`;
-
-  for (let attempt = 0; attempt < LOCK_RETRIES; attempt += 1) {
-    try {
-      descriptor = fs.openSync(lockPath, 'wx');
-      fs.writeFileSync(descriptor, token, 'utf-8');
-      break;
-    } catch (error: any) {
-      if (error?.code !== 'EEXIST') throw error;
-      try {
-        const ownerAlive = lockOwnerAlive(lockPath);
-        const oldAndUnowned = Date.now() - fs.statSync(lockPath).mtimeMs > LOCK_STALE_MS
-          && ownerAlive !== true;
-        if (ownerAlive === false || oldAndUnowned) {
-          fs.rmSync(lockPath, { force: true });
-          continue;
-        }
-      } catch { /* another process may have released the lock */ }
-      sleep(LOCK_RETRY_MS);
-    }
-  }
-
-  if (descriptor === undefined) {
-    throw new Error(`Active-work state is busy: ${filePath}. Retry shortly.`);
-  }
-
-  try {
-    return operation();
-  } finally {
-    try { fs.closeSync(descriptor); } catch { /* best effort */ }
-    try {
-      if (fs.readFileSync(lockPath, 'utf-8') === token) fs.rmSync(lockPath, { force: true });
-    } catch { /* a stale-lock recovery may already have removed it */ }
-  }
+  return withFileLock(`${filePath}.lock`, `Active-work state is busy: ${filePath}. Retry shortly.`, operation);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

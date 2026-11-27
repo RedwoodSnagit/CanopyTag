@@ -7,8 +7,8 @@ describe('authority display helpers', () => {
 
     expect(level?.label).toBe('Spec');
     expect(level?.canonicalLabel).toBe('Specification');
-    expect(formatAuthorityLabel('specification')).toBe('4 - Spec');
-    expect(formatAuthorityLabel('specification', true)).toBe('4-Spec');
+    expect(formatAuthorityLabel('specification')).toBe('Specification');
+    expect(formatAuthorityLabel('specification', true)).toBe('Spec');
   });
 
   it('explains authority as hierarchy for conflict resolution', () => {

@@ -1,141 +1,54 @@
 import type { FastifyInstance } from 'fastify';
-import { writeCanopy, nextTodoId, readArchive, writeArchive, runArchiveSweep } from '../lib/canopy';
-import type { Todo, Priority, Author, TodoStatus, Difficulty } from '../../shared/types';
+import type { Author } from '../../shared/types';
+import { readArchive, reserveTodoId, saveCanopyWithArchiveSweep, writeCanopy } from '../lib/canopy';
+import { createTodo, TodoError, todoCreateSchema, todoUpdateSchema, updateTodo } from '../lib/todos';
 
 export async function todoRoutes(app: FastifyInstance) {
-  // POST /api/todo — create new or update existing (if id provided)
   app.post<{
-    Body: {
-      path: string;
-      id?: string;
-      text?: string;
-      priority?: Priority;
-      status?: TodoStatus;
-      tags?: string[];
-      createdBy?: Author;
-      difficulty?: Difficulty;
+    Body: Record<string, unknown> & { path?: string; createdBy?: Author; sourceComment?: { file: string; id: string; createdAt?: string } };
+  }>('/api/todo', { config: { metadataWrite: true } }, (request, reply) => {
+    const { path, createdBy, expectedStatus, sourceComment, ...fields } = request.body ?? {};
+    const input = {
+      ...fields, file: path ?? fields.file, expected_status: expectedStatus,
+      source_comment: sourceComment && { file: sourceComment.file, id: sourceComment.id, created_at: sourceComment.createdAt },
     };
-  }>('/api/todo', async (request, reply) => {
-    const { path: filePath, id, text, priority, status, tags, createdBy, difficulty } = request.body;
-    if (!filePath) {
-      return reply.status(400).send({ error: 'Missing required field: path' });
-    }
-
-    const { canopy, canopyPath } = app.serverState;
-
-    // Initialize file entry if it doesn't exist
-    if (!canopy.files[filePath]) {
-      canopy.files[filePath] = {};
-    }
-    if (!canopy.files[filePath].todos) {
-      canopy.files[filePath].todos = [];
-    }
-
-    // Update existing todo if id is provided
-    if (id) {
-      const existing = canopy.files[filePath].todos!.find(t => t.id === id);
-      if (!existing) {
-        return reply.status(404).send({ error: `Todo not found: ${id}` });
-      }
-      if (text !== undefined) existing.text = text;
-      if (priority !== undefined) existing.priority = priority;
-      if (status !== undefined) {
-        existing.status = status;
-        if (status === 'done') {
-          existing.completedAt = new Date().toISOString();
-        } else {
-          delete existing.completedAt;
-        }
-      }
-      if (tags !== undefined) existing.tags = tags;
-      if (difficulty !== undefined) {
-        if (difficulty === null) {
-          delete existing.difficulty;
-        } else {
-          existing.difficulty = difficulty;
-        }
-      }
-      writeCanopy(canopyPath, canopy);
-
-      {
-        const { settings, archivePath } = app.serverState;
+    const { canopy, canopyPath, archivePath, settings, profile } = app.serverState;
+    if (fields.id !== undefined) {
+      const parsed = todoUpdateSchema.safeParse(input);
+      if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
+      const { todo, fields: changed } = updateTodo(canopy, parsed.data, profile.currentAuthor);
+      if (changed.length) {
         const archive = readArchive(archivePath);
-        const { swept: sweepCount } = runArchiveSweep(canopy, archive, settings.archiveRetention);
-        if (sweepCount > 0) {
-          writeCanopy(canopyPath, canopy);
-          writeArchive(archivePath, archive);
-        }
+        saveCanopyWithArchiveSweep(canopyPath, canopy, archivePath, archive, settings.archiveRetention);
       }
-
-      return existing;
+      return todo;
     }
 
-    // Create new todo
-    if (!text || priority === undefined) {
-      return reply.status(400).send({ error: 'Missing required fields: text, priority' });
-    }
-
-    const todo: Todo = {
-      id: nextTodoId(canopy),
-      text,
-      priority,
-      status: 'open' as TodoStatus,
-      tags: tags ?? [],
-      createdAt: new Date().toISOString(),
-      createdBy: createdBy ?? app.serverState.profile.currentAuthor,
-      ...(difficulty != null && { difficulty }),
-    };
-
-    canopy.files[filePath].todos!.push(todo);
-    writeCanopy(canopyPath, canopy);
-
-    {
-      const { settings, archivePath } = app.serverState;
-      const archive = readArchive(archivePath);
-      const { swept: sweepCount } = runArchiveSweep(canopy, archive, settings.archiveRetention);
-      if (sweepCount > 0) {
-        writeCanopy(canopyPath, canopy);
-        writeArchive(archivePath, archive);
-      }
-    }
-
+    const parsed = todoCreateSchema.safeParse(input);
+    if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
+    const archive = readArchive(archivePath);
+    const { todo } = createTodo(canopy, archive, parsed.data, createdBy ?? profile.currentAuthor);
+    saveCanopyWithArchiveSweep(canopyPath, canopy, archivePath, archive, settings.archiveRetention);
     return todo;
   });
 
-  // DELETE /api/todo
   app.delete<{
     Body: { path: string; todoId: string };
-  }>('/api/todo', async (request, reply) => {
-    const { path: filePath, todoId } = request.body;
-    if (!filePath || !todoId) {
-      return reply.status(400).send({ error: 'Missing required fields: path, todoId' });
-    }
-
+  }>('/api/todo', { config: { metadataWrite: true } }, (request, reply) => {
+    const { path, todoId } = request.body ?? {};
+    if (!path || !todoId) return reply.status(400).send({ error: 'Missing required fields: path, todoId' });
     const { canopy, canopyPath } = app.serverState;
-
-    const fileEntry = canopy.files[filePath];
-    if (!fileEntry?.todos) {
-      return reply.status(404).send({ error: `No todos found for path: ${filePath}` });
+    const file = canopy.files[path];
+    if (file?.locked) throw new TodoError(`File is locked: ${path}.`, 409);
+    const matches = (file?.todos ?? []).filter(todo => todo.id === todoId);
+    if (matches.length !== 1) {
+      throw new TodoError(`TODO ${todoId} is missing or ambiguous in ${path}.`, matches.length ? 409 : 404);
     }
-
-    const idx = fileEntry.todos.findIndex((t) => t.id === todoId);
-    if (idx === -1) {
-      return reply.status(404).send({ error: `Todo not found: ${todoId}` });
-    }
-
-    fileEntry.todos.splice(idx, 1);
+    const [todo] = matches;
+    if (todo.sourceComment) throw new TodoError('Archive linked TODOs to preserve the finding and its follow-up.', 409);
+    reserveTodoId(canopy, todo.id);
+    file.todos!.splice(file.todos!.indexOf(todo), 1);
     writeCanopy(canopyPath, canopy);
-
-    {
-      const { settings, archivePath } = app.serverState;
-      const archive = readArchive(archivePath);
-      const { swept: sweepCount } = runArchiveSweep(canopy, archive, settings.archiveRetention);
-      if (sweepCount > 0) {
-        writeCanopy(canopyPath, canopy);
-        writeArchive(archivePath, archive);
-      }
-    }
-
     return { success: true };
   });
 }

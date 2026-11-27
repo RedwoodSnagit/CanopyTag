@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Author, MergedFileRecord, AuthorityLevel, FreshnessStatus } from '../../shared/types';
 import { checkFreshness, normalizeAuthor } from '../../shared/types';
 import { api } from '../lib/api';
-import { AUTHORITY_HELP_TEXT, AUTHORITY_LEVELS, formatAuthorityLabel } from '../lib/authority';
+import { AUTHORITY_HELP_TEXT, AUTHORITY_LEVELS } from '../lib/authority';
 import { useWorkspace } from '../stores/workspace';
 
 interface Props {
@@ -85,38 +85,39 @@ function ScoreRow({
   description,
   value,
   onSet,
+  disabled,
 }: {
   scoreKey: ScoreKey;
   label: string;
   description: string;
   value: number | undefined;
   onSet: (v: number) => void;
+  disabled: boolean;
 }) {
   const current = value ?? 0;
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="text-forest-300 w-32 text-right shrink-0 flex items-center justify-end gap-1">
+    <div className="flex items-center justify-between gap-2 text-sm">
+      <span className="flex min-w-0 items-center gap-1 text-text-secondary">
         {label}
         <InfoTip text={description} />
       </span>
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1" role="group" aria-label={label}>
         {[1, 2, 3, 4, 5].map(v => (
           <button
             key={v}
             onClick={() => onSet(v === current ? 0 : v)}
-            className={`w-7 h-4 rounded-sm transition-colors ${
-              v <= current
-                ? 'bg-accent'
-                : 'bg-surface border border-border hover:border-accent'
+            disabled={disabled}
+            aria-pressed={v === current}
+            className={`h-7 min-w-6 rounded border px-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+              v === current
+                ? 'border-accent bg-accent text-on-accent'
+                : 'border-border bg-surface text-text-secondary hover:border-accent'
             }`}
             title={scoreButtonTitle(scoreKey, label, v)}
             aria-label={scoreButtonTitle(scoreKey, label, v)}
-          />
+          >{v}</button>
         ))}
       </div>
-      <span className="text-forest-400 w-8">
-        {current > 0 ? `${current}/5` : '-'}
-      </span>
     </div>
   );
 }
@@ -124,37 +125,25 @@ function ScoreRow({
 function AuthorityRow({
   value,
   onSet,
+  disabled,
 }: {
   value: AuthorityLevel | undefined;
-  onSet: (v: AuthorityLevel) => void;
+  onSet: (v: AuthorityLevel | null) => void;
+  disabled?: boolean;
 }) {
-  const currentLevel = AUTHORITY_LEVELS.find(a => a.value === value);
-  const currentNumber = currentLevel?.number ?? 0;
-
   return (
-    <div className="flex items-center gap-2 text-sm">
-      <span className="text-forest-300 w-32 text-right shrink-0 flex items-center justify-end gap-1">
-        Authority
+    <div className="space-y-2 text-sm">
+      <div className="flex items-center gap-1 font-semibold text-text-primary">
+        Source authority
         <InfoTip text={AUTHORITY_HELP_TEXT} />
-      </span>
-      <div className="flex items-center gap-1">
-        {AUTHORITY_LEVELS.map(level => (
-          <button
-            key={level.value}
-            onClick={() => onSet(level.value)}
-            title={`${level.number} - ${level.label} (${level.canonicalLabel}): ${level.description}`}
-            className={`w-7 h-4 rounded-sm transition-colors ${
-              level.number <= currentNumber
-                ? 'bg-accent'
-                : 'bg-surface border border-border hover:border-accent'
-            }`}
-            aria-label={`${level.number} - ${level.label}`}
-          />
-        ))}
       </div>
-      <span className="text-forest-400 w-24">
-        {formatAuthorityLabel(currentLevel?.value)}
-      </span>
+      <select aria-label="Source authority" value={value ?? ''} disabled={disabled}
+        className="w-full rounded border border-border bg-surface px-2 py-1.5 text-text-primary disabled:opacity-50"
+        onChange={event => onSet(event.target.value ? event.target.value as AuthorityLevel : null)}>
+        <option value="">Unset</option>
+        {AUTHORITY_LEVELS.map(level =>
+          <option key={level.value} value={level.value} title={level.description}>{level.canonicalLabel}</option>)}
+      </select>
     </div>
   );
 }
@@ -179,9 +168,9 @@ function authorLabel(author?: Author): string | null {
 function freshnessTone(status: FreshnessStatus): string {
   switch (status) {
     case 'review-drift':
-      return 'border-amber-700/50 bg-amber-950/40 text-amber-300';
+      return 'border-[var(--color-status-warning-border)] bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning-text)]';
     case 'fresh':
-      return 'border-forest-800 bg-forest-950/50 text-forest-300';
+      return 'border-[var(--color-status-success-border)] bg-[var(--color-status-success-bg)] text-[var(--color-status-success-text)]';
     default:
       return 'border-border bg-surface text-text-muted';
   }
@@ -201,9 +190,8 @@ function freshnessLabel(status: FreshnessStatus): string {
 export function AuthorityBar({ file }: Props) {
   const refreshSelectedFile = useWorkspace(s => s.refreshSelectedFile);
 
-  const handleAuthority = async (value: AuthorityLevel) => {
-    const newValue = value === file.authorityLevel ? undefined : value;
-    await api.updateFileMeta(file.path, { authorityLevel: newValue as string });
+  const handleAuthority = async (value: AuthorityLevel | null) => {
+    await api.updateFileMeta(file.path, { authorityLevel: value });
     await refreshSelectedFile();
   };
 
@@ -246,7 +234,7 @@ export function FileDates({ file }: Props) {
   const reviewer = authorLabel(file.lastReviewedBy);
 
   return (
-    <div className="flex flex-col items-end gap-1 text-sm text-text-secondary">
+    <div className="flex flex-col items-start gap-1 text-sm text-text-secondary sm:items-end">
       {freshness && (
         <span
           className={`inline-flex rounded border px-1.5 py-0.5 text-[10px] uppercase tracking-wide ${freshnessTone(freshness)}`}
@@ -259,7 +247,7 @@ export function FileDates({ file }: Props) {
           {freshnessLabel(freshness)}
         </span>
       )}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {file.lastModified && (
           <span title="Last git commit date">
             Modified {formatRelativeDate(file.lastModified)}
@@ -267,7 +255,7 @@ export function FileDates({ file }: Props) {
         )}
         {file.lastReviewed && (
           <span
-            className={freshness === 'review-drift' ? 'text-warning' : ''}
+            className={freshness === 'review-drift' ? 'text-[var(--color-status-warning-text)]' : ''}
             title={reviewer ? `When annotations were last reviewed by ${reviewer}` : 'When annotations were last reviewed'}
           >
             Annotations reviewed {formatRelativeDate(file.lastReviewed)}{reviewer ? ` by ${reviewer}` : ''}
@@ -290,31 +278,32 @@ export function FileDates({ file }: Props) {
 
 export function ScoreDisplay({ file }: Props) {
   const refreshSelectedFile = useWorkspace(s => s.refreshSelectedFile);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
 
-  const handleScore = async (key: ScoreKey, value: number) => {
-    await api.updateFileMeta(file.path, { [key]: value === 0 ? null : value });
-    await refreshSelectedFile();
-  };
-
-  const handleAuthority = async (value: AuthorityLevel) => {
-    const newValue = value === file.authorityLevel ? undefined : value;
-    await api.updateFileMeta(file.path, { authorityLevel: newValue as string });
-    await refreshSelectedFile();
-  };
-
-  const handleReviewToggle = async () => {
-    await api.updateFileMeta(file.path, { scoresReviewed: !file.scoresReviewed });
-    await refreshSelectedFile();
+  const save = async (changes: Parameters<typeof api.updateFileMeta>[1]) => {
+    setSaving(true);
+    setError(undefined);
+    try {
+      await api.updateFileMeta(file.path, changes);
+      await refreshSelectedFile();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <label className="text-text-primary text-sm uppercase tracking-wider">
-          Scores
-        </label>
+    <section className="space-y-3 rounded border border-border p-3">
+      <AuthorityRow value={file.authorityLevel} onSet={authorityLevel => { void save({ authorityLevel }); }} disabled={saving} />
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+        <h3 className="text-sm font-semibold text-text-primary">Quality ratings</h3>
         <button
-          onClick={handleReviewToggle}
+          type="button"
+          disabled={saving || !DIMENSIONS.some(d => file[d.key] != null)}
+          aria-pressed={file.scoresReviewed === true}
+          onClick={() => { void save({ scoresReviewed: !file.scoresReviewed }); }}
           className={`text-xs px-2 py-1 rounded transition-colors ${
             file.scoresReviewed
               ? 'bg-accent text-on-accent border border-accent'
@@ -322,12 +311,10 @@ export function ScoreDisplay({ file }: Props) {
           }`}
           title={file.scoresReviewed ? 'Scores reviewed by human' : 'Scores not yet reviewed — click to mark as reviewed'}
         >
-          {file.scoresReviewed ? 'Reviewed' : 'Unreviewed'}
+          {file.scoresReviewed ? 'Ratings reviewed' : 'Mark ratings reviewed'}
         </button>
       </div>
       <div className="space-y-2">
-        <AuthorityRow value={file.authorityLevel} onSet={handleAuthority} />
-        <div className="border-t border-border my-1" />
         {DIMENSIONS.map(d => (
           <ScoreRow
             key={d.key}
@@ -335,10 +322,12 @@ export function ScoreDisplay({ file }: Props) {
             label={d.label}
             description={d.description}
             value={file[d.key]}
-            onSet={(v) => handleScore(d.key, v)}
+            disabled={saving}
+            onSet={value => { void save({ [d.key]: value || null, scoresReviewed: false }); }}
           />
         ))}
       </div>
-    </div>
+      {error && <p role="alert" className="text-xs text-error">{error}</p>}
+    </section>
   );
 }

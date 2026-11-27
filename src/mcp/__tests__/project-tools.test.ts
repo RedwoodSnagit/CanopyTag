@@ -26,6 +26,7 @@ describe('project MCP surface', () => {
       'canopytag_add_project',
       'canopytag_update_project',
       'canopytag_add_todo',
+      'canopytag_update_todo',
     ]));
   });
 });

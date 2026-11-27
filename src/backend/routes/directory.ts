@@ -35,7 +35,7 @@ export async function directoryRoutes(app: FastifyInstance) {
   // POST /api/directory/meta
   app.post<{
     Body: { path: string; summary?: string };
-  }>('/api/directory/meta', async (request, reply) => {
+  }>('/api/directory/meta', { config: { metadataWrite: true } }, (request, reply) => {
     const { path: dirPath, summary } = request.body;
     if (!dirPath) {
       return reply.status(400).send({ error: 'Missing required field: path' });

@@ -1726,8 +1726,8 @@ export function GraphView() {
   const currentSummary = currentFocusFile?.summary;
   const currentHealth = currentFocusFile ? (currentFocusFile.authorityHealth ?? checkAuthorityHealth(currentFocusFile)) : null;
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden">
-      <aside className="w-80 shrink-0 overflow-y-auto border-r border-border bg-surface p-4">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
+      <aside className="max-h-[32dvh] shrink-0 overflow-y-auto border-b border-border bg-surface p-3 md:max-h-none md:w-72 md:border-b-0 md:border-r md:p-4 xl:w-80">
         <div className="mb-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-text-secondary">Graph Explorer</h2>
           <p className="mt-2 text-sm text-text-muted">

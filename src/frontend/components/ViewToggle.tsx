@@ -13,13 +13,13 @@ export function ViewToggle() {
   ];
 
   return (
-    <div className="flex rounded overflow-hidden border border-border">
+    <nav aria-label="Workspace" className="flex min-w-0 flex-1 overflow-x-auto rounded border border-border lg:flex-none">
       {modes.map(({ value, label }) => (
         <button
           key={value}
           onClick={() => setViewMode(value)}
           aria-current={viewMode === value ? 'true' : undefined}
-          className={`px-3 py-1 text-xs font-medium transition-colors
+          className={`shrink-0 whitespace-nowrap px-2 py-2 text-xs font-semibold transition-colors sm:px-3
             ${viewMode === value
               ? 'bg-accent text-on-accent'
               : 'bg-surface text-text-muted hover:bg-surface-hover hover:text-text-secondary'
@@ -28,6 +28,6 @@ export function ViewToggle() {
           {label}
         </button>
       ))}
-    </div>
+    </nav>
   );
 }

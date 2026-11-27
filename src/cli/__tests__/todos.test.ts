@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { collectTodos } from '../todos';
+import { buildTodoHistory, collectTodos } from '../todos';
+import { createTodo, archiveTodo, commentFollowUps, restoreTodo, updateTodo } from '../../backend/lib/todos';
 import { filterFiles } from '../shared';
 import type { Canopy } from '../../shared/types';
 
@@ -76,6 +77,55 @@ const TEST_CANOPY: Canopy = {
     docs: { name: 'Documentation' },
   },
 };
+
+describe('TODO history and evidence', () => {
+  it('finds every owner for a legacy duplicate and returns complete archived records', () => {
+    const canopy = structuredClone(TEST_CANOPY);
+    const path = 'src/workflows/a/very/long/path/to/a/source/file.ts';
+    const text = 'A detailed TODO with enough description to exceed the aggregate table text width.';
+    const archived = { ...canopy.files['src/main.ts'].todos![0], text };
+    const archive = { version: 1, items: [{ kind: 'todo' as const, filePath: path, archivedAt: '2026-04-01', item: archived }] };
+    const rendered = buildTodoHistory(canopy, archive, { id: archived.id, limit: 1 });
+    expect(rendered).toContain(path);
+    expect(rendered).toContain(text);
+    expect(rendered).toContain('2 matches');
+    expect(JSON.parse(buildTodoHistory(canopy, archive, { id: archived.id, archive: true, format: 'json' })).entries)
+      .toEqual([{ filePath: path, archivedAt: '2026-04-01', item: archived }]);
+    expect(() => restoreTodo(canopy, archive, { id: archived.id, file: path })).toThrow('already in use');
+    canopy.files['src/main.ts'].todos!.shift();
+    archive.items.push({ ...archive.items[0], archivedAt: '2026-04-02', item: { ...archived, text: 'Second entry' } });
+    expect(() => restoreTodo(canopy, archive, { id: archived.id, file: path })).toThrow('ambiguous');
+    expect(restoreTodo(canopy, archive, { id: archived.id, file: path, archived_at: '2026-04-02' }).todo.text)
+      .toBe('Second entry');
+    expect(archive.items.map(entry => entry.archivedAt)).toEqual(['2026-04-01']);
+  });
+
+  it('retains IDs and source links when archiving and reopening project tasks', () => {
+    const canopy = structuredClone(TEST_CANOPY);
+    const file = 'src/main.ts';
+    const project = 'PRJ-001';
+    const author = { role: 'human' as const, name: 'Reviewer' };
+    canopy.files[file].comments = [{ id: 'RC-001', type: 'finding', text: 'Verify', createdAt: '2026-03-20', author }];
+    canopy.projects = { [project]: { id: project, name: 'Auth', status: 'active', createdAt: '2026-03-20', createdBy: author } };
+    const archive = { version: 1, items: [] };
+    const { todo } = createTodo(canopy, archive, {
+      project, text: 'Address finding', priority: 2, source_comment: { file, id: 'RC-001' },
+    }, author);
+    const { id } = todo;
+    updateTodo(canopy, { project, id, status: 'done', receipt: 'Tests passed' }, author);
+    updateTodo(canopy, { project, id, status: 'done', receipt: 'Tests passed' }, author);
+    expect(todo.receipts).toHaveLength(1);
+    archiveTodo(canopy, archive, { project, id });
+    expect(commentFollowUps(canopy, archive, file)[0]).toMatchObject({ item: { id, status: 'done' }, archivedAt: expect.any(String) });
+    const { todo: later } = createTodo(canopy, archive, { file, text: 'Another task', priority: 2 }, author);
+    expect(later.id).not.toBe(id);
+    const { todo: restored } = restoreTodo(canopy, archive, { project, id });
+    expect(restored).toMatchObject({ id, status: 'open', sourceComment: { file, commentId: 'RC-001' }, receipts: [{ summary: 'Tests passed' }] });
+    expect(restored.completedAt).toBeUndefined();
+    expect(archive.items).toHaveLength(0);
+    expect(JSON.parse(buildTodoHistory(canopy, archive, { sourceFile: file, sourceComment: 'RC-001', format: 'json' })).total).toBe(1);
+  });
+});
 
 describe('collectTodos', () => {
   it('collects all open/in_progress TODOs by default', () => {

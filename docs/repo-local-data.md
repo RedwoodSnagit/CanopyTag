@@ -38,11 +38,24 @@ directory, or the active web UI repo selection to find the target repo.
 
 ## Reviewing Older Activity
 
-Rejecting an annotation or project update restores its recorded fields only
+Web and agent mutations take the same per-repo lock and load current metadata
+inside it. The lock coordinates writers using CanopyTag in the same checkout.
+
+The archive retains the original TODO ID and file or project owner. Reopening
+restores the item with status `open` and keeps its creation record, evidence,
+and source comment. ID high-water marks in `canopy.json` keep retired IDs
+reserved. New IDs also account for IDs in older archives.
+
+Rejecting an annotation, project update, or TODO update restores its recorded fields only
 while those fields still match the activity's applied snapshot. If a later edit
 changed one of them, rejection reports a conflict and leaves metadata and review state
 unchanged. Unrelated fields do not block the rejection. Tag-rename rejection
 checks every affected card before restoring any tags.
+
+Staged review uses the values recorded when the proposal was created. Legacy
+proposals can be reviewed against a fresh preview. Applying or dismissing a
+proposal records the reviewer's decision. Freshness suggestions remain review
+notes.
 
 When source files move, reconcile live card keys, relationships, pending review
 subjects and tag-undo paths together. Preserve original authors, timestamps,

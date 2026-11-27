@@ -1,18 +1,20 @@
 import type { FastifyInstance } from 'fastify';
-import { writeCanopy, nextCommentId, readArchive, writeArchive, runArchiveSweep } from '../lib/canopy';
+import { nextCommentId, readArchive, reserveCommentId, saveCanopyWithArchiveSweep } from '../lib/canopy';
+import { commentFollowUps } from '../lib/todos';
 import type { Comment, Author, CommentType, Confidence } from '../../shared/types';
 
 export async function commentRoutes(app: FastifyInstance) {
   // POST /api/comment
   app.post<{
     Body: { path: string; text: string; author?: Author; type?: CommentType; confidence?: Confidence };
-  }>('/api/comment', async (request, reply) => {
+  }>('/api/comment', { config: { metadataWrite: true } }, (request, reply) => {
     const { body } = request;
     if (!body.path || !body.text) {
       return reply.status(400).send({ error: 'Missing required fields: path, text' });
     }
 
-    const { canopy, canopyPath } = app.serverState;
+    const { canopy, canopyPath, archivePath, settings } = app.serverState;
+    const archive = readArchive(archivePath);
 
     if (!canopy.files[body.path]) {
       canopy.files[body.path] = {};
@@ -22,7 +24,7 @@ export async function commentRoutes(app: FastifyInstance) {
     }
 
     const comment: Comment = {
-      id: nextCommentId(canopy),
+      id: nextCommentId(canopy, archive),
       text: body.text.trim(),
       author: body.author ?? app.serverState.profile.currentAuthor,
       createdAt: new Date().toISOString(),
@@ -31,41 +33,26 @@ export async function commentRoutes(app: FastifyInstance) {
     };
 
     canopy.files[body.path].comments!.push(comment);
-    writeCanopy(canopyPath, canopy);
-
-    {
-      const { settings, archivePath } = app.serverState;
-      const archive = readArchive(archivePath);
-      const { swept: sweepCount } = runArchiveSweep(canopy, archive, settings.archiveRetention);
-      if (sweepCount > 0) {
-        writeCanopy(canopyPath, canopy);
-        writeArchive(archivePath, archive);
-      }
-    }
+    saveCanopyWithArchiveSweep(canopyPath, canopy, archivePath, archive, settings.archiveRetention);
 
     return comment;
   });
 
   // DELETE /api/comment
-  app.delete<{ Body: { path: string; commentId: string } }>('/api/comment', async (req) => {
-    const { canopy, canopyPath } = app.serverState;
+  app.delete<{ Body: { path: string; commentId: string } }>('/api/comment', { config: { metadataWrite: true } }, (req, reply) => {
+    const { canopy, canopyPath, archivePath, settings } = app.serverState;
     const { path: filePath, commentId } = req.body;
     const file = canopy.files[filePath];
     if (!file?.comments) return { ok: false };
     const idx = file.comments.findIndex(c => c.id === commentId);
     if (idx < 0) return { ok: false };
-    file.comments.splice(idx, 1);
-    writeCanopy(canopyPath, canopy);
-
-    {
-      const { settings, archivePath } = app.serverState;
-      const archive = readArchive(archivePath);
-      const { swept: sweepCount } = runArchiveSweep(canopy, archive, settings.archiveRetention);
-      if (sweepCount > 0) {
-        writeCanopy(canopyPath, canopy);
-        writeArchive(archivePath, archive);
-      }
+    const archive = readArchive(archivePath);
+    if (commentFollowUps(canopy, archive, filePath).some(row => row.item.sourceComment?.commentId === commentId)) {
+      return reply.status(409).send({ error: 'Archive linked comments to preserve their follow-ups.' });
     }
+    reserveCommentId(canopy, commentId);
+    file.comments.splice(idx, 1);
+    saveCanopyWithArchiveSweep(canopyPath, canopy, archivePath, archive, settings.archiveRetention);
 
     return { ok: true };
   });

@@ -1,9 +1,12 @@
 import fs from 'fs';
 import path from 'path';
+import os from 'node:os';
+import { createHash } from 'node:crypto';
 import { snakeToCamel, camelToSnake } from '../../shared/case-transform';
 import type { Canopy, CanopySettings, CanopyArchive, ArchiveRetention } from '../../shared/types';
+import { withFileLock } from './file-lock.js';
 
-function atomicWrite(filePath: string, content: string): void {
+export function atomicWrite(filePath: string, content: string): void {
   const tmp = filePath + '.tmp';
   fs.writeFileSync(tmp, content, 'utf-8');
   fs.renameSync(tmp, filePath);
@@ -71,37 +74,63 @@ function validateCanopyShape(obj: unknown): Canopy {
 
 export function readCanopy(filePath: string): Canopy {
   if (!fs.existsSync(filePath)) {
-    return { ...EMPTY_CANOPY };
+    return structuredClone(EMPTY_CANOPY);
   }
   const raw = parseJsonFile(filePath);
   return validateCanopyShape(snakeToCamel(raw));
 }
 
-export function writeCanopy(filePath: string, canopy: Canopy): void {
+export function writeCanopy(filePath: string, canopy: Canopy): string {
   const updated = { ...canopy, lastModifiedAt: new Date().toISOString() };
   const snake = camelToSnake(updated);
-  atomicWrite(filePath, JSON.stringify(snake, null, 2) + '\n');
+  const content = JSON.stringify(snake, null, 2) + '\n';
+  atomicWrite(filePath, content);
+  return content;
 }
 
-export function nextTodoId(canopy: Canopy): string {
-  let max = 0;
+export function withCanopyMetadataLock<T>(canopyPath: string, operation: () => T): T {
+  const parent = path.resolve(path.dirname(canopyPath));
+  const directory = fs.existsSync(parent) ? fs.realpathSync.native(parent)
+    : path.join(fs.realpathSync.native(path.dirname(parent)), path.basename(parent));
+  const resolved = path.join(directory, path.basename(canopyPath));
+  const key = process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  const hash = createHash('sha256').update(key).digest('hex');
+  const lockPath = path.join(os.tmpdir(), `canopytag-metadata-${hash}.lock`);
+  return withFileLock(lockPath, 'CanopyTag metadata is busy. Retry shortly.', operation);
+}
+
+function numericId(id: string | undefined, prefix: 'RT' | 'RC'): number {
+  if (!id?.startsWith(`${prefix}-`) || !/^\d+$/.test(id.slice(3))) return 0;
+  const value = Number(id.slice(3));
+  return Number.isSafeInteger(value) ? value : 0;
+}
+
+export function reserveTodoId(canopy: Canopy, id: string): void {
+  canopy.todoIdHighWater = Math.max(canopy.todoIdHighWater ?? 0, numericId(id, 'RT'));
+}
+
+export function reserveCommentId(canopy: Canopy, id: string | undefined): void {
+  canopy.commentIdHighWater = Math.max(canopy.commentIdHighWater ?? 0, numericId(id, 'RC'));
+}
+
+export function nextTodoId(canopy: Canopy, archive?: CanopyArchive): string {
+  let max = canopy.todoIdHighWater ?? 0;
   for (const file of Object.values(canopy.files)) {
     for (const todo of file.todos ?? []) {
-      const match = todo.id.match(/^RT-(\d+)$/);
-      if (match) {
-        max = Math.max(max, parseInt(match[1], 10));
-      }
+      max = Math.max(max, numericId(todo.id, 'RT'));
     }
   }
   for (const project of Object.values(canopy.projects ?? {})) {
     for (const todo of project.todos ?? []) {
-      const match = todo.id.match(/^RT-(\d+)$/);
-      if (match) {
-        max = Math.max(max, parseInt(match[1], 10));
-      }
+      max = Math.max(max, numericId(todo.id, 'RT'));
     }
   }
-  return `RT-${String(max + 1).padStart(3, '0')}`;
+  for (const entry of archive?.items ?? []) {
+    if (entry.kind === 'todo') max = Math.max(max, numericId(entry.item.id, 'RT'));
+  }
+  const id = `RT-${String(max + 1).padStart(3, '0')}`;
+  reserveTodoId(canopy, id);
+  return id;
 }
 
 export function nextProjectId(canopy: Canopy): string {
@@ -115,24 +144,26 @@ export function nextProjectId(canopy: Canopy): string {
   return `PRJ-${String(max + 1).padStart(3, '0')}`;
 }
 
-export function nextCommentId(canopy: Canopy): string {
-  let max = 0;
+export function nextCommentId(canopy: Canopy, archive?: CanopyArchive): string {
+  let max = canopy.commentIdHighWater ?? 0;
   for (const file of Object.values(canopy.files)) {
     for (const c of file.comments ?? []) {
-      const match = c.id?.match(/^RC-(\d+)$/);
-      if (match) {
-        max = Math.max(max, parseInt(match[1], 10));
-      }
+      max = Math.max(max, numericId(c.id, 'RC'));
     }
   }
-  return `RC-${String(max + 1).padStart(3, '0')}`;
+  for (const entry of archive?.items ?? []) {
+    if (entry.kind === 'comment') max = Math.max(max, numericId(entry.item.id, 'RC'));
+  }
+  const id = `RC-${String(max + 1).padStart(3, '0')}`;
+  reserveCommentId(canopy, id);
+  return id;
 }
 
-export function ensureCommentIds(canopy: Canopy): void {
+export function ensureCommentIds(canopy: Canopy, archive?: CanopyArchive): void {
   for (const file of Object.values(canopy.files)) {
     for (const c of file.comments ?? []) {
       if (!c.id) {
-        c.id = nextCommentId(canopy);
+        c.id = nextCommentId(canopy, archive);
       }
     }
   }
@@ -176,16 +207,58 @@ export function writeSettings(settingsPath: string, settings: CanopySettings): v
 // ---- Archive ----
 
 export function readArchive(archivePath: string): CanopyArchive {
-  try {
-    if (fs.existsSync(archivePath)) {
-      return snakeToCamel(parseJsonFile(archivePath)) as CanopyArchive;
-    }
-  } catch { /* ignore */ }
-  return { version: 1, items: [] };
+  if (!fs.existsSync(archivePath)) return { version: 1, items: [] };
+  const archive = snakeToCamel(parseJsonFile(archivePath));
+  if (!isPlainObject(archive) || !Array.isArray(archive.items)) {
+    throw new Error('Invalid canopy_archive.json: expected an items array.');
+  }
+  return archive as unknown as CanopyArchive;
+}
+
+export function readRepoArchive(canopyPath: string): CanopyArchive {
+  return readArchive(path.join(path.dirname(canopyPath), 'canopy_archive.json'));
 }
 
 export function writeArchive(archivePath: string, archive: CanopyArchive): void {
   atomicWrite(archivePath, JSON.stringify(camelToSnake(archive), null, 2) + '\n');
+}
+
+export function writeCanopyAndSidecar(canopyPath: string, canopy: Canopy, writeSidecar: () => void): void {
+  const original = fs.existsSync(canopyPath) ? fs.readFileSync(canopyPath, 'utf-8') : undefined;
+  const written = writeCanopy(canopyPath, canopy);
+  try {
+    writeSidecar();
+  } catch (error) {
+    if (fs.readFileSync(canopyPath, 'utf-8') !== written) {
+      throw new Error('Sidecar could not be saved and metadata changed during the update.', { cause: error });
+    }
+    if (original === undefined) fs.unlinkSync(canopyPath);
+    else atomicWrite(canopyPath, original);
+    throw error;
+  }
+}
+
+export function saveCanopyWithArchiveSweep(
+  canopyPath: string, canopy: Canopy, archivePath: string, archive: CanopyArchive, retention: ArchiveRetention,
+): void {
+  if (runArchiveSweep(canopy, archive, retention).swept) {
+    writeCanopyAndSidecar(canopyPath, canopy, () => writeArchive(archivePath, archive));
+  } else {
+    writeCanopy(canopyPath, canopy);
+  }
+}
+
+export function loadCanopyForWeb(canopyPath: string, retention?: ArchiveRetention): Canopy {
+  const canopy = readCanopy(canopyPath);
+  const needsCommentIds = Object.values(canopy.files).some(file => file.comments?.some(comment => !comment.id));
+  if (!retention && !needsCommentIds) return canopy;
+  const archivePath = path.join(path.dirname(canopyPath), 'canopy_archive.json');
+  const archive = readArchive(archivePath);
+  if (needsCommentIds) ensureCommentIds(canopy, archive);
+  if (retention && runArchiveSweep(canopy, archive, retention).swept) {
+    writeCanopyAndSidecar(canopyPath, canopy, () => writeArchive(archivePath, archive));
+  }
+  return canopy;
 }
 
 export function runArchiveSweep(
@@ -206,6 +279,7 @@ export function runArchiveSweep(
       if (todo.status === 'done') {
         const doneTime = new Date(todo.completedAt ?? todo.createdAt).getTime();
         if (doneTime < cutoff) {
+          reserveTodoId(canopy, todo.id);
           archive.items.push({
             archivedAt: new Date().toISOString(),
             filePath,

@@ -34,13 +34,20 @@ export function TodoList({ path, todos }: Props) {
   const [difficulty, setDifficulty] = useState<number | ''>('');
   const [tagInput, setTagInput] = useState('');
   const [pendingTags, setPendingTags] = useState<string[]>([]);
+  const [error, setError] = useState<string>();
   const refreshSelectedFile = useWorkspace(s => s.refreshSelectedFile);
   const currentAuthor = useWorkspace(s => s.profile?.currentAuthor ?? { role: 'human' as const });
 
   const handleToggle = async (todo: Todo) => {
     const newStatus: TodoStatus = todo.status === 'done' ? 'open' : 'done';
-    await api.updateTodo(path, todo.id, { status: newStatus });
-    await refreshSelectedFile();
+    setError(undefined);
+    try {
+      await api.updateTodo(path, todo.id, { status: newStatus, expectedStatus: todo.status });
+      await refreshSelectedFile();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+      await refreshSelectedFile();
+    }
   };
 
   const handleAdd = async () => {
@@ -64,6 +71,16 @@ export function TodoList({ path, todos }: Props) {
   const handleDelete = async (todoId: string) => {
     await api.deleteTodo(path, todoId);
     await refreshSelectedFile();
+  };
+
+  const handleArchive = async (todoId: string) => {
+    setError(undefined);
+    try {
+      await api.archiveItem(path, 'todo', todoId);
+      await refreshSelectedFile();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -104,6 +121,7 @@ export function TodoList({ path, todos }: Props) {
       <label className="text-text-primary text-sm uppercase tracking-wider block mb-1">
         TODOs {todos.length > 0 && <span className="text-text-muted">({todos.filter(t => t.status === 'open' || t.status === 'in_progress').length} open)</span>}
       </label>
+      {error && <p role="alert" className="text-xs text-error">{error}</p>}
 
       {sortedTodos.length > 0 && (
         <ul className="space-y-1 mb-2">
@@ -119,6 +137,7 @@ export function TodoList({ path, todos }: Props) {
                 <span className={`text-sm ${todo.status === 'done' ? 'line-through text-forest-600' : 'text-forest-200'}`}>
                   {todo.text}
                 </span>
+                {todo.sourceComment && <p className="text-xs text-text-muted">{todo.sourceComment.file}#{todo.sourceComment.commentId}</p>}
                 {todo.tags && todo.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1">
                     {todo.tags.map(tag => (
@@ -133,13 +152,17 @@ export function TodoList({ path, todos }: Props) {
                   D{todo.difficulty}
                 </span>
               )}
-              <button
+              {(todo.status === 'done' || todo.status === 'deferred') && (
+                <button type="button" onClick={() => { void handleArchive(todo.id); }}
+                  className="text-xs text-text-muted hover:text-text-primary">Archive</button>
+              )}
+              {!todo.sourceComment && <button
                 onClick={() => handleDelete(todo.id)}
                 className="text-forest-700 hover:text-error text-xs opacity-0 group-hover:opacity-100 transition-opacity"
                 aria-label="Delete todo"
               >
                 &times;
-              </button>
+              </button>}
             </li>
           ))}
         </ul>

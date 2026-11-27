@@ -43,7 +43,7 @@ export async function fileRoutes(app: FastifyInstance) {
       relatedFiles?: import('../../shared/types').RelatedFileEntry[];
       reviewAnnotations?: boolean;
     };
-  }>('/api/file/meta', async (request, reply) => {
+  }>('/api/file/meta', { config: { metadataWrite: true } }, (request, reply) => {
     const { path: filePath, ...meta } = request.body;
     if (!filePath) {
       return reply.status(400).send({ error: 'Missing path in body' });

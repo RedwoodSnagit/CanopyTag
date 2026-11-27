@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { FastifyInstance } from 'fastify';
-import { readCanopy, readSettings, readArchive, writeCanopy, writeArchive, runArchiveSweep, ensureCommentIds, resolveCanopyDir, parseJsonFile } from '../lib/canopy';
+import { loadCanopyForWeb, readSettings, withCanopyMetadataLock, resolveCanopyDir, parseJsonFile } from '../lib/canopy';
 import { ensureProfileIgnored, readOrCreateProfile, resolveProfilePath } from '../lib/profile';
 import { snakeToCamel } from '../../shared/case-transform';
 import type { RepoIndexItem } from '../../shared/types';
@@ -56,9 +56,8 @@ function applyRepoRoot(app: FastifyInstance, newRoot: string): RepoConfigPayload
   const profilePath = resolveProfilePath(newRoot);
 
   // Load canopy data for the new repo
-  const canopy = readCanopy(canopyPath);
-  ensureCommentIds(canopy);
   const settings = readSettings(settingsPath);
+  const canopy = withCanopyMetadataLock(canopyPath, () => loadCanopyForWeb(canopyPath, settings.archiveRetention));
   ensureProfileIgnored(newRoot, profilePath);
   const profile = readOrCreateProfile(profilePath, newRoot);
 
@@ -93,18 +92,10 @@ function applyRepoRoot(app: FastifyInstance, newRoot: string): RepoConfigPayload
     tags = Array.from(tagSet).sort();
   }
 
-  // Run archive sweep
-  const archive = readArchive(archivePath);
-  const { canopy: swept, archive: updated, swept: count } = runArchiveSweep(canopy, archive, settings.archiveRetention);
-  if (count > 0) {
-    writeCanopy(canopyPath, swept);
-    writeArchive(archivePath, updated);
-  }
-
   // Update server state
   app.serverState.repoRoot = newRoot;
   app.serverState.canopyPath = canopyPath;
-  app.serverState.canopy = count > 0 ? swept : canopy;
+  app.serverState.canopy = canopy;
   app.serverState.repoIndex = repoIndex;
   app.serverState.tags = tags;
   app.serverState.settings = settings;

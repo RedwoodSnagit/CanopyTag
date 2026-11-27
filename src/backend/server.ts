@@ -3,7 +3,7 @@ import path from 'path';
 import { parseArgs } from 'util';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
-import { readCanopy, readSettings, readArchive, writeCanopy, writeArchive, runArchiveSweep, ensureCommentIds, resolveCanopyDir, parseJsonFile } from './lib/canopy';
+import { loadCanopyForWeb, readCanopy, readSettings, withCanopyMetadataLock, resolveCanopyDir, parseJsonFile } from './lib/canopy';
 import { ensureProfileIgnored, readOrCreateProfile, resolveProfilePath } from './lib/profile';
 import { networkExposureWarning, resolveServerHost } from './lib/network';
 import { snakeToCamel } from '../shared/case-transform';
@@ -46,6 +46,10 @@ interface ServerState {
 }
 
 declare module 'fastify' {
+  interface FastifyContextConfig {
+    metadataWrite?: boolean;
+  }
+
   interface FastifyInstance {
     serverState: ServerState;
   }
@@ -121,7 +125,6 @@ console.log(`[canopytag] profile   = ${profilePath}`);
 
 // Load canopy
 const canopy = readCanopy(canopyPath);
-ensureCommentIds(canopy);
 
 // Load repo_index.json (optional — legacy enrichment from prior repo)
 const repoIndex = new Map<string, RepoIndexItem>();
@@ -183,6 +186,47 @@ app.decorate('serverState', {
   analyticsPath,
 } satisfies ServerState);
 
+// CLI and MCP writes replace canopy.json outside this process. Refresh before
+// reading or changing cached metadata so a later web edit sees those writes.
+let loadedCanopyVersion: string | undefined;
+function reloadCanopy(force = false) {
+  const { canopyPath: currentPath } = app.serverState;
+  const stat = fs.statSync(currentPath, { bigint: true, throwIfNoEntry: false });
+  const version = `${currentPath}:${stat?.ino}:${stat?.size}:${stat?.mtimeNs}:${stat?.ctimeNs}`;
+  if (!force && version === loadedCanopyVersion) return;
+  app.serverState.canopy = loadCanopyForWeb(currentPath);
+  loadedCanopyVersion = version;
+}
+
+app.addHook('preHandler', async request => {
+  if (!request.routeOptions.config.metadataWrite
+    && !request.routeOptions.url?.startsWith('/api/config')
+    && (request.method === 'GET' || request.method === 'HEAD')) {
+    reloadCanopy();
+  }
+});
+
+// Canonical mutations are synchronous. Hold the same lock as CLI/MCP from the
+// fresh read through the final write. Repo selection and Activity review lock
+// their own transactions because they resolve their destination independently.
+app.addHook('onRoute', route => {
+  if (!route.config?.metadataWrite) return;
+  const handler = route.handler;
+  if (handler.constructor.name === 'AsyncFunction') {
+    throw new Error(`Metadata writer must be synchronous: ${route.url}`);
+  }
+  route.handler = function (request, reply) {
+    return withCanopyMetadataLock(app.serverState.canopyPath, () => {
+      reloadCanopy(true);
+      try {
+        return handler.call(this, request, reply);
+      } finally {
+        loadedCanopyVersion = undefined;
+      }
+    });
+  };
+});
+
 // Register routes
 await app.register(treeRoutes);
 await app.register(fileRoutes);
@@ -204,15 +248,8 @@ await app.register(projectsRoutes);
 
 // ---- Startup archive sweep ----
 
-{
-  const archive = readArchive(archivePath);
-  const { canopy: swept, archive: updated, swept: count } = runArchiveSweep(canopy, archive, settings.archiveRetention);
-  if (count > 0) {
-    writeCanopy(canopyPath, swept);
-    writeArchive(archivePath, updated);
-    console.log(`[canopytag] Archived ${count} completed TODOs`);
-  }
-}
+app.serverState.canopy = withCanopyMetadataLock(canopyPath, () =>
+  loadCanopyForWeb(canopyPath, settings.archiveRetention));
 
 // ---- Start ----
 

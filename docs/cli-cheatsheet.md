@@ -71,6 +71,10 @@ one should win a conflict. It returns:
 - Warning count and TODO pressure
 - Trust order across the requested files
 
+Check scope and lifecycle before following the displayed trust order.
+`compare` sorts by authored authority first, so a superseded entry can still
+appear above an active source.
+
 Changing a title, tag, summary, status, authority or score in the web UI preserves
 the annotation review date. **Mark annotations reviewed** records a separate
 accuracy review; score approval remains separate. `Fresh` means no dated review
@@ -110,6 +114,45 @@ canopytag analytics --days 7
 `todos` is the aggregate of Canopy-native file and project TODOs. It labels the
 owning scope and does not claim to scan every Markdown backlog or inline source
 marker.
+
+Look up an exact ID to get full text and every owning scope, including archived
+matches. Use `--archive` for the history list, or `--source-file` and
+`--source-comment` to find TODOs linked to a particular finding.
+
+```bash
+canopytag todos --id RT-001 --format json
+canopytag todos --archive --project PRJ-001
+canopytag todos restore RT-001 --file src/auth/token.ts
+canopytag todos --source-file src/auth/token.ts --source-comment RC-001
+```
+
+In MCP, use `canopytag_todos` with `id`, `archive`, `source_file`, or
+`source_comment_id`. `canopytag_restore_todo` reopens an archived item with
+its original ID, source link, and receipts. Pass
+`source_comment: { file, id }` to `canopytag_add_todo` to link a new TODO.
+Use `--archived-at` or MCP `archived_at` to select among older entries that
+share an ID and owner.
+
+Update an existing TODO by ID and its owning file or project.
+
+```bash
+canopytag todos update RT-001 --file src/auth/token.ts --expected-status open --status in_progress --agent-name "<model>"
+canopytag todos update RT-002 --project PRJ-001 --status done --agent-name "<model>"
+canopytag todos update RT-002 --project PRJ-001 --receipt "Integration checks passed" --agent-name "<model>"
+canopytag todos update --help
+```
+
+`canopytag_update_todo` exposes the same update through MCP. Both surfaces
+support text, priority, difficulty, tags and status. Supply exactly one
+owning file path or project. Use `--expected-status` (`expected_status` in
+MCP) to check the current status before writing. Setting `done` records the
+completion time. Moving away from `done` clears it. Updates appear in Activity
+with their author and can be rejected while the edited values still match.
+The optional `receipt` records an attributed evidence summary on a project TODO.
+
+For staged suggestions, open **Review suggestion** in Activity to compare the
+current and proposed values. **Apply** writes the proposed change after a stale
+check. **Dismiss** closes the proposal and keeps it in the review history.
 
 `comments` is a read-only review list over file comments in the selected repo,
 newest known dates first. It defaults to 15 comments, with `--limit` from 1 to

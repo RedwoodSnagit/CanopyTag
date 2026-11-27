@@ -27,7 +27,7 @@ export async function featuresRoutes(app: FastifyInstance) {
   });
 
   // POST /api/features
-  app.post<{ Body: FeatureUpsertBody }>('/api/features', async (request, reply) => {
+  app.post<{ Body: FeatureUpsertBody }>('/api/features', { config: { metadataWrite: true } }, (request, reply) => {
     const {
       id,
       name,
@@ -67,7 +67,7 @@ export async function featuresRoutes(app: FastifyInstance) {
   // DELETE /api/features
   app.delete<{
     Body: { id: string };
-  }>('/api/features', async (request, reply) => {
+  }>('/api/features', { config: { metadataWrite: true } }, (request, reply) => {
     const { id } = request.body;
     if (!id) {
       return reply.status(400).send({ error: 'Missing required field: id' });

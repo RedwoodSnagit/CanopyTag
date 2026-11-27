@@ -12,7 +12,7 @@ export async function agentNotesRoutes(app: FastifyInstance) {
   // POST /api/agent-notes — agent posts a handoff note
   app.post<{
     Body: { text: string; agent: string };
-  }>('/api/agent-notes', async (request, reply) => {
+  }>('/api/agent-notes', { config: { metadataWrite: true } }, (request, reply) => {
     const { text, agent } = request.body;
     if (!text || !agent) {
       return reply.status(400).send({ error: 'Missing required fields: text, agent' });
@@ -39,7 +39,7 @@ export async function agentNotesRoutes(app: FastifyInstance) {
   // POST /api/agent-notes/acknowledge — human acknowledges a note
   app.post<{
     Body: { index: number };
-  }>('/api/agent-notes/acknowledge', async (request, reply) => {
+  }>('/api/agent-notes/acknowledge', { config: { metadataWrite: true } }, (request, reply) => {
     const { index } = request.body;
     const { canopy, canopyPath } = app.serverState;
 

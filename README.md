@@ -276,6 +276,10 @@ canopytag compare docs/spec.md src/api.ts # authority, quality, review, trust or
 canopytag todos                          # Canopy-native file/project TODOs by priority
 canopytag todos --priority 2             # P1 and P2
 canopytag todos --project PRJ-001        # project-owned TODOs only
+canopytag todos --id RT-001              # exact owners and full text, including archived matches
+canopytag todos --archive                # browse archived file and project TODOs
+canopytag todos restore RT-001 --file src/lib/api.ts
+canopytag todos update RT-001 --project PRJ-001 --status in_progress --agent-name "<model>"
 canopytag comments --feature auth --type finding # recent comments in a feature
 
 canopytag tags                           # browse tag usage
@@ -398,7 +402,7 @@ or to a client settings file that supports `mcpServers`:
 | `canopytag_comments` | Read recent comments with author, type, text, file, and feature filters |
 | `canopytag_context` | Compact context for files, features, or projects |
 | `canopytag_compare` | Compare exact files by authority, quality, review, and trust order |
-| `canopytag_todos` | Canopy-native file/project TODOs with explicit scope |
+| `canopytag_todos` | List TODOs, look up exact IDs, browse archives, and find linked follow-ups |
 | `canopytag_projects` | List project contexts with ready/blocked/claimed task counts |
 | `canopytag_project` | Inspect one project's tasks, dependencies, milestones, resources, receipts, files, and activity |
 | `canopytag_health` | Authority/quality mismatches and lifecycle attention |
@@ -410,7 +414,9 @@ or to a client settings file that supports `mcpServers`:
 | `canopytag_coverage` | Authored scope coverage, generated non-counting proposals, neutral repo inventory, and orphans |
 | `canopytag_annotate` | Update file metadata |
 | `canopytag_add_comment` | Add observations, even on locked files |
-| `canopytag_add_todo` | Log work items |
+| `canopytag_add_todo` | Create a TODO with an optional link to its source comment |
+| `canopytag_update_todo` | Edit a TODO or append a project receipt through Activity-reviewed writes |
+| `canopytag_restore_todo` | Reopen an archived TODO in its original file or project |
 | `canopytag_add_project` | Create a reviewable project context |
 | `canopytag_update_project` | Replace selected project fields through reviewed writes |
 | `canopytag_rename_tag` | Consolidate duplicate tags |
@@ -422,7 +428,10 @@ or to a client settings file that supports `mcpServers`:
 
 Agents write directly to `canopy.json` by default. `agent_manifest.json` acts as
 the companion activity/review feed so humans can later agree, fix, or reject
-agent-authored changes.
+agent-authored changes. Staged suggestions wait for a reviewer to preview and
+apply or dismiss them in Activity. Humans can also create and edit tasks in
+Projects, browse and reopen archived TODOs, and create linked follow-ups from
+findings in Explorer.
 
 ### Active Work Coordination
 
@@ -563,13 +572,13 @@ Authority is hierarchy, not just quality:
 |-------|---------|
 | 1 - Idea | Exploratory notes, non-normative |
 | 2 - Blueprint | Coherent design or in-work implementation |
-| 3 - Guideline | Endorsed practice, useful but not hardened |
+| 3 - Guideline | Recommended practice for a declared scope |
 | 4 - Specification | Requirements or contracts for a declared scope |
-| 5 - Standard | Canonical rules or files that should rarely change |
+| 5 - Standard | The governing source for a declared scope |
 
-When two CanopyTag entries conflict, prefer the higher-authority source. Lower
-authority can still be useful context, but it should be scrutinized before it
-overrides higher authority.
+Check that both sources apply to the decision and are current for that scope.
+If they conflict, prefer the higher-authority source. The web selector shows
+the names of the levels. CLI output can also show their ordinal positions.
 
 Freshness is separate from status. A specification can govern an experiment;
 declared authority does not establish implementation, product adoption or

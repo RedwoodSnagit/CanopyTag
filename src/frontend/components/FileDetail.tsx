@@ -41,7 +41,7 @@ function TitleEditor({ path, title }: { path: string; title?: string }) {
         onBlur={handleSave}
         onKeyDown={e => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') { setValue(title || ''); setEditing(false); } }}
         autoFocus
-        className="text-forest-100 text-lg font-semibold bg-transparent border-b border-forest-500
+        className="text-text-primary text-xl font-semibold sm:text-2xl bg-transparent border-b border-forest-500
           focus:outline-none w-full"
         placeholder="Add a title..."
       />
@@ -55,7 +55,7 @@ function TitleEditor({ path, title }: { path: string; title?: string }) {
       aria-label={value ? `Edit title: ${value}` : 'Add a title'}
     >
       {value ? (
-        <span className="text-forest-100 text-lg font-semibold">{value}</span>
+        <span className="text-text-primary text-xl font-semibold sm:text-2xl">{value}</span>
       ) : (
         <span className="text-forest-500 text-lg italic border-b border-dashed border-forest-700">click to add title</span>
       )}
@@ -111,7 +111,7 @@ export function FileDetail({ file }: Props) {
     <div className="space-y-3">
       {/* Header: path + kind/ext on left, dates on right */}
       <div className="border-b border-border pb-2">
-        <div className="flex items-start justify-between gap-4 mb-1">
+        <div className="mb-2 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
               <h2 className="text-forest-300 text-sm font-mono truncate">
@@ -135,7 +135,7 @@ export function FileDetail({ file }: Props) {
       </div>
 
       {/* Two-column layout: left (summary, tags, I/O, related) + right (scores) */}
-      <div className="grid grid-cols-[1fr,320px] gap-4">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,340px)]">
         {/* Left column */}
         <div className="space-y-3 min-w-0">
           <SummaryEditor path={file.path} summary={file.summary} />
@@ -144,7 +144,7 @@ export function FileDetail({ file }: Props) {
           <RelatedFiles files={file.relatedFiles} />
         </div>
         {/* Right column */}
-        <div className="space-y-3">
+        <div className="min-w-0 space-y-3">
           <ScoreDisplay file={file} />
         </div>
       </div>

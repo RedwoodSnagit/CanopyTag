@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { readCanopy } from '../../backend/lib/canopy.js';
-import { readAgentManifest } from '../../backend/lib/agent-manifest.js';
+import { readCanopy, writeCanopy } from '../../backend/lib/canopy.js';
+import { readAgentManifest, reviewAgentManifestEntry } from '../../backend/lib/agent-manifest.js';
 import {
   handleAddComment,
   handleAddProject,
@@ -13,6 +13,7 @@ import {
   resolveAgentAuthor,
   handleStageSuggestion,
   handleUpdateProject,
+  handleUpdateTodo,
 } from '../tools/writes.js';
 
 let tmpDir: string;
@@ -55,6 +56,98 @@ function seedCanopy() {
 
 beforeEach(seedCanopy);
 afterEach(() => { try { fs.rmSync(tmpDir, { recursive: true }); } catch {} });
+
+describe('handleUpdateTodo', () => {
+  const target = { file: 'src/auth.ts', id: 'RT-001', agent_name: 'Test Model' };
+
+  function seedTodo() {
+    handleAddTodo(canopyPath, { ...target, text: 'Add tests', priority: 2, difficulty: 3, tags: ['auth'] });
+    return readCanopy(canopyPath).files[target.file].todos![0];
+  }
+
+  it('records status transitions, preserves authorship, and avoids duplicate activity on retries', () => {
+    const original = seedTodo();
+    handleUpdateTodo(canopyPath, { ...target, status: 'done', expected_status: 'open' });
+    const done = readCanopy(canopyPath).files[target.file].todos![0];
+    expect(done).toEqual({ ...original, status: 'done', completedAt: expect.any(String) });
+    expect(readAgentManifest(manifestPath).entries[1]).toMatchObject({
+      file: target.file,
+      status: 'pending',
+      author: { name: 'Test Model', role: 'agent' },
+      undo: { type: 'todo-update', todoId: target.id, before: { status: 'open' }, after: { status: 'done' } },
+    });
+    expect(handleUpdateTodo(canopyPath, { ...target, status: 'done' })).toContain('already matches');
+    expect(readAgentManifest(manifestPath).entries).toHaveLength(2);
+    expect(readCanopy(canopyPath).files[target.file].todos![0]).toEqual(done);
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'reject' }))
+      .toThrow('changed after creation');
+
+    handleUpdateTodo(canopyPath, { ...target, status: 'in_progress', expected_status: 'done' });
+    expect(readCanopy(canopyPath).files[target.file].todos![0]).toEqual({ ...original, status: 'in_progress' });
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-003', action: 'reject' });
+    expect(readCanopy(canopyPath).files[target.file].todos![0]).toEqual(done);
+  });
+
+  it('updates a scoped project TODO with a duplicate ID elsewhere and preserves its execution packet', () => {
+    const original = seedTodo();
+    const canopy = readCanopy(canopyPath);
+    const task = { ...original, acceptance: ['Pass review'], ownedPaths: [target.file] };
+    canopy.projects = {
+      'PRJ-001': {
+        id: 'PRJ-001',
+        name: 'Auth',
+        status: 'active',
+        createdAt: original.createdAt,
+        createdBy: original.createdBy,
+        todos: [task],
+      },
+    };
+    writeCanopy(canopyPath, canopy);
+
+    handleUpdateTodo(canopyPath, { id: target.id, project: 'Auth', text: 'Add review tests', difficulty: null, tags: [] });
+    const updated = readCanopy(canopyPath);
+    expect(updated.files[target.file].todos![0]).toEqual(original);
+    expect(updated.projects!['PRJ-001'].todos![0]).toEqual({
+      ...task, text: 'Add review tests', difficulty: undefined, tags: [],
+    });
+    expect(readAgentManifest(manifestPath).entries[1]).toMatchObject({ projectId: 'PRJ-001' });
+    handleUpdateTodo(canopyPath, { id: target.id, project: 'PRJ-001', priority: 1 });
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-002', action: 'reject' });
+    expect(readCanopy(canopyPath).projects!['PRJ-001'].todos![0]).toEqual({ ...task, priority: 1 });
+  });
+
+  it('rejects stale status, missing or ambiguous IDs, and locked files', () => {
+    const original = seedTodo();
+    const canopy = readCanopy(canopyPath);
+    canopy.files['src/locked.ts'].todos = [original];
+    canopy.files['src/ambiguous.ts'] = { todos: [original, { ...original }] };
+    writeCanopy(canopyPath, canopy);
+    const before = fs.readFileSync(canopyPath, 'utf-8');
+    expect(() => handleUpdateTodo(canopyPath, { id: target.id, status: 'done' })).toThrow('exactly one');
+    expect(() => handleUpdateTodo(canopyPath, { ...target, project: 'PRJ-001', status: 'done' })).toThrow('exactly one');
+    expect(() => handleUpdateTodo(canopyPath, target)).toThrow('at least one');
+    expect(() => handleUpdateTodo(canopyPath, { ...target, id: 'missing', status: 'done' })).toThrow('not found');
+    expect(() => handleUpdateTodo(canopyPath, { ...target, file: 'src/ambiguous.ts', status: 'done' })).toThrow('ambiguous');
+    expect(() => handleUpdateTodo(canopyPath, { ...target, file: 'src/locked.ts', status: 'done' })).toThrow('locked');
+    expect(() => handleUpdateTodo(canopyPath, { ...target, status: 'done', expected_status: 'deferred' })).toThrow('expected deferred');
+    expect(fs.readFileSync(canopyPath, 'utf-8')).toBe(before);
+    expect(readAgentManifest(manifestPath).entries).toHaveLength(1);
+  });
+
+  it('guards rejection after a later edit to the same field and restores metadata if activity cannot be saved', () => {
+    seedTodo();
+    handleUpdateTodo(canopyPath, { ...target, status: 'in_progress' });
+    handleUpdateTodo(canopyPath, { ...target, status: 'deferred' });
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-002', action: 'reject' }))
+      .toThrow('status changed afterward');
+
+    const before = fs.readFileSync(canopyPath, 'utf-8');
+    fs.mkdirSync(manifestPath + '.tmp');
+    expect(() => handleUpdateTodo(canopyPath, { ...target, status: 'done' })).toThrow();
+    expect(fs.readFileSync(canopyPath, 'utf-8')).toBe(before);
+    expect(readAgentManifest(manifestPath).entries).toHaveLength(3);
+  });
+});
 
 describe('handleAddComment', () => {
   it('adds a comment with dynamic agent attribution and returns the ID', () => {

@@ -86,7 +86,7 @@ function HotFilesList({
     return (
       <div className="text-forest-500 text-xs">
         <p>No activity recorded yet.</p>
-        <p className="mt-1">Install the hook: <code className="font-mono">canopytag-hook install</code></p>
+        <p className="mt-1">Install the hook with <code className="font-mono">canopytag hook install</code>.</p>
       </div>
     );
   }
@@ -212,12 +212,12 @@ export function AnalyticsView() {
   return (
     <div className="flex flex-1 overflow-hidden">
       {/* Left: file tree with heat bars enabled by default */}
-      <aside className="w-72 border-r border-border overflow-y-auto flex flex-col">
+      <aside className="hidden w-72 shrink-0 flex-col overflow-y-auto border-r border-border md:flex">
         <FileTree defaultShowHeat />
       </aside>
 
       {/* Right: analytics panel */}
-      <main className="flex-1 p-4 overflow-y-auto space-y-6">
+      <main className="min-w-0 flex-1 space-y-6 overflow-y-auto p-4">
         {!analyticsEnabled && (
           <div className="text-text-muted text-sm p-3 rounded border border-border bg-surface">
             Analytics paused. Enable in Settings to start recording agent activity.
@@ -225,9 +225,10 @@ export function AnalyticsView() {
         )}
 
         {!analytics || Object.keys(analytics.files).length === 0 ? (
-          <div className="text-forest-500 text-sm">
-            <p>No analytics data yet.</p>
-            <p className="mt-1 font-mono text-xs">canopytag-hook install</p>
+          <div className="space-y-2 rounded border border-border bg-surface p-4 text-sm text-text-secondary">
+            <h2 className="text-base font-semibold text-text-primary">No analytics data yet</h2>
+            <p>To record Claude Code activity, install the hook from this repo.</p>
+            <code className="inline-block rounded bg-canvas px-2 py-1 font-mono text-xs text-text-primary">canopytag hook install</code>
           </div>
         ) : (
           <>

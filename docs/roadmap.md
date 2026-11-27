@@ -21,12 +21,21 @@ Working now:
   boosts, prefix matching, conservative typo tolerance, composable filters, and
   visible match evidence in CLI/MCP query results
 - MCP read/write tools for agent integration
+- Scoped file and project TODO updates via `canopytag todos update` and
+  `canopytag_update_todo`, with attribution, a current-status check, and
+  guarded Activity rejection
+- Exact TODO lookup, durable TODO IDs, archive browsing and reopening, and
+  source-comment links for follow-up TODOs
+- Project task creation, status edits, and completion receipts in the UI.
+  CLI and MCP updates can append receipts with agent attribution.
+- Activity preview, guarded application, and dismissal for staged suggestions
+- Shared local locking for web and agent metadata mutations
 - Backward-compatible project execution packets: existing project TODOs may add
   typed dependencies/resources, real milestones, owned/excluded paths,
   acceptance criteria, attribution, and retained action receipts
 - Deterministic ready/blocked/claimed task projection across CLI, MCP, HTTP, and
-  the Projects tab; active claims remain local and expiring, task packets remain
-  read-only in the UI, and linked/unannotated files plus backlinks retain parity
+  the Projects tab; active claims remain local and expiring, and linked or
+  unannotated files retain backlinks
 - Bounded Project graph mode with milestone swimlanes, directed task ordering,
   selected-task resources/evidence, browser-local saved card positions, and an
   explicit no-provider structural-overlay state
@@ -76,8 +85,7 @@ Working now:
 - Treat the completed [project-pattern comparison](./design/project-pattern-comparison.md)
   as a gate: do not add a task-system, PM, catalogue, or canvas adapter until a
   separate packet proves its one-way mapping, export/restore path, privacy/API
-  boundary, attribution, review, and undo behavior. Keep task mutation out
-  until one guarded file/project contract is reviewed.
+  boundary, attribution, review, and undo behavior.
 - Dogfood active-work claims in real concurrent sessions. Keep them separate
   from heat and persistent TODO state; add Beads/task-system adapters only if a
   repeated durable coordination workflow justifies them.
@@ -97,11 +105,6 @@ Working now:
   dependency-aware agent trackers, human PM systems, and software catalogues
   without making any one of them an automatic dependency.
 - Improve Activity review ergonomics for high-speed human review of agent writes.
-- Retain completed project/task history as filterable accountability evidence;
-  any archive must use real project/task subjects rather than fabricated paths.
-- If agents need to complete or revise TODOs through MCP, add one reviewed,
-  scope-aware update contract for both file and project TODOs; do not hide TODO
-  lifecycle mutation inside whole-project array replacement.
 - Add saved table filters if real workflows repeat often enough.
 - Keep score/authority education clear in the UI so authority is understood as
   conflict precedence, not just a documentation label.

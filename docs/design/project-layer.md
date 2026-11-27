@@ -446,6 +446,8 @@ canopytag_project         full detail for one project: features, files,
                           TODOs, recent actions (read)
 canopytag_add_project     create a project (write)
 canopytag_update_project  edit fields; replace file/feature link lists (write)
+canopytag_update_todo     update one file- or project-owned TODO (write)
+canopytag_restore_todo    reopen one archived TODO on its original owner (write)
 ```
 
 Changes to existing tools:
@@ -457,10 +459,14 @@ Changes to existing tools:
 - `canopytag_query` — gains `project` filter.
 - `canopytag_context` — gains a `projects` section for file lookups.
 
-This slice creates project-owned TODOs but does not invent a project-only status
-mutation tool. CanopyTag has no general MCP TODO-update tool today; project TODO
-status changes therefore remain an intentional metadata edit until a reviewed,
-scope-aware TODO update contract is designed for both file and project owners.
+Both `canopytag_update_todo` and `canopytag todos update` require the existing
+TODO ID and exactly one owner. They patch the TODO's text, priority, difficulty,
+tags, or status. An optional expected status guards progress transitions.
+Identity, creation attribution, and project execution fields stay with the
+existing task. Activity records the changed fields so a reviewer can reject
+the update when those values still match.
+Project updates can append an attributed completion receipt. The archive
+preserves the project owner, task ID, source comment, and receipts.
 
 Project writes go through the same agent manifest review path as every other
 agent write. Rejection is guarded: if a project field changed after the
@@ -529,11 +535,11 @@ and file detail resolves project backlinks and inherited read-only tasks.
 
 Human project edits cover the existing thin card fields. Relationship removal
 requires confirmation and sends the originally loaded file/feature lists as a
-stale-write guard; deletion is deliberately not exposed. Project TODO lifecycle
-remains read-only until one reviewed scope-aware mutation contract exists for
-both file and project TODOs. RT-015 now projects computed readiness and compact,
-expandable dependency/resource/evidence packets in the existing Projects tab;
-task mutation and directed dependency visualization remain separate work.
+stale-write guard. The Projects tab displays computed readiness and expandable
+dependency, resource, and evidence packets. The Projects tab supports creating
+tasks, changing their descriptions, priorities and statuses, appending
+receipts, and archiving completed or deferred tasks. A task with incoming
+project references stays available in the project.
 
 Minimum coherent human surface:
 
@@ -685,8 +691,7 @@ not become a second source of project truth.
 9. **Directed project execution UI — implemented in RT-016.** The existing
    Graph surface now provides a packet-scoped milestone flow with directed task
    arrows, selected-task resources/evidence, browser-local layouts, and an
-   explicit no-provider structural-overlay state. A guarded task mutation
-   surface remains a separate decision.
+   explicit no-provider structural-overlay state.
 10. **Structural overlays.** Accept one provenance-bearing generated edge
     artifact without copying structural truth into authored metadata or
     substituting authored relationships for generated evidence.

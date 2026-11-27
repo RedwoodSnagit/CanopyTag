@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCanopy, writeCanopy } from '../lib/canopy.js';
-import { readAgentManifest, reviewAgentManifestEntry } from '../lib/agent-manifest.js';
-import { handleAddComment, handleAddProject, handleAnnotate, handleRenameTag, handleUpdateProject } from '../../mcp/tools/writes.js';
+import { getStagedSuggestionPreview, readAgentManifest, reviewAgentManifestEntry, writeAgentManifest } from '../lib/agent-manifest.js';
+import { handleAddComment, handleAddProject, handleAnnotate, handleRenameTag, handleStageSuggestion, handleUpdateProject } from '../../mcp/tools/writes.js';
 
 let tmpDir: string;
 let canopyPath: string;
@@ -43,6 +43,66 @@ afterEach(() => {
 });
 
 describe('reviewAgentManifestEntry', () => {
+  it('applies a staged card patch and append operations while retaining unrelated metadata and attribution', () => {
+    const file = 'src/auth.ts';
+    handleStageSuggestion(canopyPath, manifestPath, {
+      file, summary: 'Proposed summary', comment: 'Supporting evidence', todo_text: 'Follow through',
+      agent_name: 'Test Model',
+    });
+    const canopy = readCanopy(canopyPath);
+    canopy.files[file].tags = ['later-unrelated-tag'];
+    writeCanopy(canopyPath, canopy);
+
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'agree' })).toThrow('Apply or Dismiss');
+    const preview = getStagedSuggestionPreview(canopyPath, manifestPath, 'AM-001');
+    expect(preview).toMatchObject({ canApply: true, changes: [
+      { field: 'summary', before: 'Original auth module', after: 'Proposed summary' },
+      { field: 'New comment', after: 'Supporting evidence' },
+      { field: 'New TODO', after: { text: 'Follow through' } },
+    ] });
+    const entry = reviewAgentManifestEntry(canopyPath, manifestPath, {
+      id: 'AM-001', action: 'apply', token: preview.token, reviewer: { role: 'human', name: 'Reviewer' },
+    });
+    expect(entry).toMatchObject({ status: 'agreed', applied: true, reviewer: { name: 'Reviewer' } });
+    expect(readCanopy(canopyPath).files[file]).toMatchObject({
+      summary: 'Proposed summary', tags: ['later-unrelated-tag'],
+      comments: [{ text: 'Supporting evidence', author: { name: 'Test Model' } }],
+      todos: [{ text: 'Follow through', priority: 3, createdBy: { name: 'Test Model' } }],
+    });
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'apply' })).toThrow('no available');
+  });
+
+  it('blocks a stale staged patch and lets a reviewer dismiss it', () => {
+    const file = 'src/auth.ts';
+    handleStageSuggestion(canopyPath, manifestPath, { file, summary: 'Proposed summary' });
+    const canopy = readCanopy(canopyPath);
+    canopy.files[file].summary = 'Later human summary';
+    writeCanopy(canopyPath, canopy);
+    expect(getStagedSuggestionPreview(canopyPath, manifestPath, 'AM-001')).toMatchObject({ canApply: false });
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'apply' })).toThrow('changed since staging');
+    expect(reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'dismiss' }))
+      .toMatchObject({ status: 'rejected', applied: false });
+    expect(readCanopy(canopyPath).files[file].summary).toBe('Later human summary');
+  });
+
+  it('requires previewing current values for a legacy suggestion already marked agreed', () => {
+    const file = 'src/auth.ts';
+    writeAgentManifest(manifestPath, { version: 1, entries: [{
+      id: 'AM-001', file, status: 'agreed', applied: false, kind: 'suggestion', author: 'agent',
+      createdAt: '2026-04-01', proposal: { summary: 'Legacy proposal' },
+    }] });
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'apply' })).toThrow('Refresh the preview');
+    const preview = getStagedSuggestionPreview(canopyPath, manifestPath, 'AM-001');
+    const canopy = readCanopy(canopyPath);
+    canopy.files[file].summary = 'Edited after preview';
+    writeCanopy(canopyPath, canopy);
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'apply', token: preview.token }))
+      .toThrow('Refresh the preview');
+    const refreshed = getStagedSuggestionPreview(canopyPath, manifestPath, 'AM-001');
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'apply', token: refreshed.token });
+    expect(readCanopy(canopyPath).files[file].summary).toBe('Legacy proposal');
+  });
+
   it('reads agent manifests with a UTF-8 BOM', () => {
     fs.writeFileSync(manifestPath, '\uFEFF' + JSON.stringify({
       version: 1,

@@ -1,17 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { snakeToCamel, camelToSnake } from '../../shared/case-transform';
-import { nextCommentId, parseJsonFile, readCanopy, writeCanopy } from './canopy.js';
+import { nextCommentId, parseJsonFile, readCanopy, readRepoArchive, reserveCommentId, reserveTodoId, withCanopyMetadataLock, writeCanopyAndSidecar } from './canopy.js';
 import type {
   AgentManifest,
   AgentManifestEntry,
   AgentReviewAction,
   Author,
+  Canopy,
   Comment,
   FileCanopy,
   Project,
+  TodoUpdateFields,
+  StagedSuggestionPreview,
 } from '../../shared/types';
 import { resolveCanopyPath } from '../../cli/shared.js';
+import { commentFollowUps, createTodo, todoCreateSchema } from './todos.js';
 
 const EMPTY_AGENT_MANIFEST: AgentManifest = {
   version: 1,
@@ -76,6 +82,10 @@ export function readAgentManifest(filePath: string): AgentManifest {
 export function writeAgentManifest(filePath: string, manifest: AgentManifest): void {
   const snake = camelToSnake(manifest);
   atomicWrite(filePath, JSON.stringify(snake, null, 2) + '\n');
+}
+
+export function writeCanopyWithActivity(canopyPath: string, canopy: Canopy, manifestPath: string, manifest: AgentManifest): void {
+  writeCanopyAndSidecar(canopyPath, canopy, () => writeAgentManifest(manifestPath, manifest));
 }
 
 export function nextManifestEntryId(manifest: AgentManifest): string {
@@ -147,7 +157,82 @@ function sameSnapshotValue(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-function revertManifestEntry(canopyPath: string, entry: AgentManifestEntry): void {
+function proposedCard(entry: AgentManifestEntry): Partial<FileCanopy> {
+  if (!entry.proposal) return {};
+  const { fileStatus, ...rest } = entry.proposal;
+  return fileStatus === undefined ? rest : { ...rest, status: fileStatus };
+}
+
+export function snapshotSuggestedFields(canopy: Canopy, entry: AgentManifestEntry): Partial<FileCanopy> {
+  const file = entry.file && Object.hasOwn(canopy.files, entry.file) ? canopy.files[entry.file] : undefined;
+  return Object.fromEntries(Object.keys(proposedCard(entry)).map(field => [field, file?.[field as keyof FileCanopy]]));
+}
+
+function readStage(manifest: AgentManifest, id: string): AgentManifestEntry {
+  const entry = manifest.entries.find(candidate => candidate.id === id);
+  if (!entry || entry.kind !== 'suggestion' || entry.applied !== false
+    || (entry.status !== 'pending' && entry.status !== 'agreed') || !entry.file) {
+    throw new Error(`Activity entry ${id} has no available staged suggestion.`);
+  }
+  return entry;
+}
+
+function previewSuggestion(canopy: Canopy, entry: AgentManifestEntry): StagedSuggestionPreview {
+  const proposed = proposedCard(entry);
+  const current = snapshotSuggestedFields(canopy, entry);
+  const fields = Object.keys(proposed) as Array<keyof FileCanopy>;
+  const changes: StagedSuggestionPreview['changes'] = fields.map(field => ({
+    field, before: current[field], after: proposed[field],
+  }));
+  if (entry.comment?.trim()) changes.push({ field: 'New comment', before: undefined, after: entry.comment });
+  if (entry.todo) changes.push({ field: 'New TODO', before: undefined, after: entry.todo });
+
+  const file = canopy.files[entry.file!];
+  const stale = entry.stagedBase && fields.some(field => !isDeepStrictEqual(entry.stagedBase![field], current[field]));
+  let reason: string | undefined;
+  if (stale) reason = 'A proposed field changed since staging. Dismiss this suggestion and stage a fresh one.';
+  else if (file?.locked && (fields.length || entry.todo)) reason = 'This file is locked.';
+  else if (!changes.length) reason = 'This suggestion contains review notes only.';
+  const token = createHash('sha256').update(JSON.stringify([entry.id, entry.file, changes])).digest('hex');
+  return { token, changes, canApply: reason === undefined, reason };
+}
+
+export function getStagedSuggestionPreview(canopyPath: string, manifestPath: string, id: string): StagedSuggestionPreview {
+  return withCanopyMetadataLock(canopyPath, () => {
+    const entry = readStage(readAgentManifest(manifestPath), id);
+    return previewSuggestion(readCanopy(canopyPath), entry);
+  });
+}
+
+function applyStagedSuggestion(canopyPath: string, entry: AgentManifestEntry, token?: string): Canopy {
+  const canopy = readCanopy(canopyPath);
+  const preview = previewSuggestion(canopy, entry);
+  if (!preview.canApply) throw new Error(preview.reason);
+  if ((!entry.stagedBase || token !== undefined) && token !== preview.token) {
+    throw new Error('The suggestion or live values changed. Refresh the preview before applying.');
+  }
+  const filePath = entry.file!;
+  const file = ensureFileEntry(canopy, filePath);
+  const proposed = proposedCard(entry);
+  Object.assign(file, proposed);
+  if (preview.changes.some(({ field, before, after }) =>
+    ['validity', 'clarity', 'completeness', 'stability'].includes(field) && before !== after)) {
+    file.scoresReviewed = false;
+  }
+  const archive = readRepoArchive(canopyPath);
+  if (entry.comment?.trim()) {
+    (file.comments ??= []).push({
+      id: nextCommentId(canopy, archive), text: entry.comment.trim(), author: entry.author,
+      createdAt: new Date().toISOString(), type: 'note',
+    });
+  }
+  if (entry.todo) {
+    createTodo(canopy, archive, todoCreateSchema.parse({ ...entry.todo, file: filePath, priority: entry.todo.priority ?? 3 }), entry.author);
+  }
+  return canopy;
+}
+
+function revertManifestEntry(canopyPath: string, entry: AgentManifestEntry): Canopy | undefined {
   const undo = entry.undo;
   if (!undo || !entry.canReject) return;
 
@@ -176,14 +261,27 @@ function revertManifestEntry(canopyPath: string, entry: AgentManifestEntry): voi
     }
     case 'comment': {
       if (!entry.file) throw new Error(`Activity entry ${entry.id} has no file subject.`);
+      if (commentFollowUps(canopy, readRepoArchive(canopyPath), entry.file)
+        .some(row => row.item.sourceComment?.commentId === undo.commentId)) {
+        throw new Error(`Cannot reject ${entry.id}: comment ${undo.commentId} has linked TODOs.`);
+      }
       const file = ensureFileEntry(canopy, entry.file);
       const comments = file.comments ?? [];
+      reserveCommentId(canopy, undo.commentId);
       file.comments = comments.filter((comment) => comment.id !== undo.commentId);
       if (file.comments.length === 0) delete file.comments;
       pruneEmptyFileCanopy(canopy, entry.file);
       break;
     }
     case 'todo': {
+      const todos = entry.projectId
+        ? canopy.projects?.[entry.projectId]?.todos
+        : entry.file ? canopy.files[entry.file]?.todos : undefined;
+      const matches = todos?.filter(todo => todo.id === undo.todoId) ?? [];
+      if (matches.length > 1 || (matches.length === 1 && undo.todo && !isDeepStrictEqual(matches[0], undo.todo))) {
+        throw new Error(`Cannot reject ${entry.id}: TODO ${undo.todoId} changed after creation.`);
+      }
+      reserveTodoId(canopy, undo.todoId);
       if (entry.projectId) {
         const project = canopy.projects?.[entry.projectId];
         if (!project) throw new Error(`Project not found while reverting ${entry.id}: ${entry.projectId}`);
@@ -195,6 +293,30 @@ function revertManifestEntry(canopyPath: string, entry: AgentManifestEntry): voi
         file.todos = (file.todos ?? []).filter((todo) => todo.id !== undo.todoId);
         if (file.todos.length === 0) delete file.todos;
         pruneEmptyFileCanopy(canopy, entry.file);
+      }
+      break;
+    }
+    case 'todo-update': {
+      const todos = entry.projectId
+        ? canopy.projects?.[entry.projectId]?.todos
+        : entry.file ? canopy.files[entry.file]?.todos : undefined;
+      const matches = todos?.filter(todo => todo.id === undo.todoId) ?? [];
+      if (matches.length !== 1 || matches[0].createdAt !== undo.todoCreatedAt) {
+        throw new Error(`Cannot reject ${entry.id}: TODO ${undo.todoId} is missing or its identity changed.`);
+      }
+      const todo: TodoUpdateFields = matches[0];
+      const fields = new Set<keyof TodoUpdateFields>([
+        ...(Object.keys(undo.before) as Array<keyof TodoUpdateFields>),
+        ...(Object.keys(undo.after) as Array<keyof TodoUpdateFields>),
+      ]);
+      for (const field of fields) {
+        if (!sameSnapshotValue(todo[field], undo.after[field])) {
+          throw new Error(`Cannot reject ${entry.id}: TODO ${undo.todoId}.${field} changed afterward.`);
+        }
+      }
+      Object.assign(todo, undo.before);
+      for (const field of fields) {
+        if (undo.before[field] === undefined) delete todo[field];
       }
       break;
     }
@@ -246,16 +368,16 @@ function revertManifestEntry(canopyPath: string, entry: AgentManifestEntry): voi
     }
   }
 
-  writeCanopy(canopyPath, canopy);
+  return canopy;
 }
 
-function addHumanFixComment(canopyPath: string, filePath: string, note: string, reviewer: Author): Comment {
+function addHumanFixComment(canopyPath: string, filePath: string, note: string, reviewer: Author): Canopy {
   const canopy = readCanopy(canopyPath);
   const file = ensureFileEntry(canopy, filePath);
   if (!file.comments) file.comments = [];
 
   const comment: Comment = {
-    id: nextCommentId(canopy),
+    id: nextCommentId(canopy, readRepoArchive(canopyPath)),
     text: note.trim(),
     author: reviewer,
     createdAt: new Date().toISOString(),
@@ -263,14 +385,21 @@ function addHumanFixComment(canopyPath: string, filePath: string, note: string, 
   };
 
   file.comments.push(comment);
-  writeCanopy(canopyPath, canopy);
-  return comment;
+  return canopy;
 }
 
 export function reviewAgentManifestEntry(
   canopyPath: string,
   manifestPath: string,
-  params: { id: string; action: AgentReviewAction; note?: string; reviewer?: Author },
+  params: { id: string; action: AgentReviewAction; note?: string; reviewer?: Author; token?: string },
+): AgentManifestEntry {
+  return withCanopyMetadataLock(canopyPath, () => reviewEntry(canopyPath, manifestPath, params));
+}
+
+function reviewEntry(
+  canopyPath: string,
+  manifestPath: string,
+  params: { id: string; action: AgentReviewAction; note?: string; reviewer?: Author; token?: string },
 ): AgentManifestEntry {
   const manifest = readAgentManifest(manifestPath);
   const entry = manifest.entries.find((candidate) => candidate.id === params.id);
@@ -279,14 +408,27 @@ export function reviewAgentManifestEntry(
     throw new Error(`Activity entry not found: ${params.id}`);
   }
 
-  if (entry.status !== 'pending') {
+  const staged = entry.kind === 'suggestion' && entry.applied === false;
+  const stageAction = params.action === 'apply' || params.action === 'dismiss';
+  if (stageAction) readStage(manifest, entry.id);
+  else if (staged) throw new Error('Use Apply or Dismiss to review a staged suggestion.');
+  else if (entry.status !== 'pending') {
     throw new Error(`Activity entry ${params.id} is already ${entry.status}.`);
   }
 
   const reviewer = params.reviewer ?? { role: 'human' as const };
   const now = new Date().toISOString();
+  let canopy: Canopy | undefined;
 
-  if (params.action === 'fix') {
+  if (params.action === 'apply') {
+    canopy = applyStagedSuggestion(canopyPath, entry, params.token);
+    entry.status = 'agreed';
+    entry.applied = true;
+    entry.reviewNote = params.note?.trim() || undefined;
+  } else if (params.action === 'dismiss') {
+    entry.status = 'rejected';
+    entry.reviewNote = params.note?.trim() || undefined;
+  } else if (params.action === 'fix') {
     const note = params.note?.trim();
     if (!note) {
       throw new Error('Fix requires a note.');
@@ -294,20 +436,23 @@ export function reviewAgentManifestEntry(
     // File fixes retain the established visible improvement comment. Project
     // activities have no comment collection, so the review note is the audit
     // record and no unrelated file path is fabricated.
-    if (entry.file) addHumanFixComment(canopyPath, entry.file, note, reviewer);
+    if (entry.file) canopy = addHumanFixComment(canopyPath, entry.file, note, reviewer);
     entry.status = 'fixed';
     entry.reviewNote = note;
   } else if (params.action === 'reject') {
-    revertManifestEntry(canopyPath, entry);
+    canopy = revertManifestEntry(canopyPath, entry);
     entry.status = 'rejected';
     entry.reviewNote = params.note?.trim() || undefined;
-  } else {
+  } else if (params.action === 'agree') {
     entry.status = 'agreed';
     entry.reviewNote = params.note?.trim() || undefined;
+  } else {
+    throw new Error('Unknown Activity review action.');
   }
 
   entry.reviewedAt = now;
   entry.reviewer = reviewer;
-  writeAgentManifest(manifestPath, manifest);
+  if (canopy) writeCanopyWithActivity(canopyPath, canopy, manifestPath, manifest);
+  else writeAgentManifest(manifestPath, manifest);
   return entry;
 }

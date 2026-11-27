@@ -118,7 +118,7 @@ export async function projectsRoutes(app: FastifyInstance) {
     return buildProjectDetail(app, match[0], match[1]);
   });
 
-  app.post<{ Body: ProjectUpdateBody }>('/api/project', async (request, reply) => {
+  app.post<{ Body: ProjectUpdateBody }>('/api/project', { config: { metadataWrite: true } }, (request, reply) => {
     const ref = request.body.project?.trim();
     if (!ref) return sendError(reply, 400, 'Missing required field: project.');
 

@@ -1,16 +1,20 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { resolveCanopyPath } from '../../cli/shared.js';
-import { resolveAgentManifestPath } from '../../backend/lib/agent-manifest.js';
+import { resolveAgentManifestPathFromCanopyPath } from '../../backend/lib/agent-manifest.js';
+import { withCanopyMetadataLock } from '../../backend/lib/canopy.js';
 import {
   handleAddComment,
   handleAddProject,
   handleAnnotate,
   handleAddTodo,
   handleRenameTag,
+  handleRestoreTodo,
   handleStageSuggestion,
   handleUpdateProject,
+  handleUpdateTodo,
 } from './writes.js';
+import { todoCreateSchema, todoRestoreSchema, todoUpdateSchema } from '../../backend/lib/todos.js';
 
 const RELATION_TYPES = ['doc-for', 'test-of', 'implements', 'procedure-for', 'audit-of', 'update-on', 'fed-by'] as const;
 
@@ -44,6 +48,11 @@ const ownerSchema = z.union([
   }),
 ]);
 
+function withMetadataWrite(write: (canopyPath: string) => string): string {
+  const canopyPath = resolveCanopyPath();
+  return withCanopyMetadataLock(canopyPath, () => write(canopyPath));
+}
+
 export function registerWriteTools(server: McpServer): void {
   server.tool(
     'canopytag_add_comment',
@@ -57,8 +66,8 @@ export function registerWriteTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const canopyPath = resolveCanopyPath();
-        return { content: [{ type: 'text' as const, text: handleAddComment(canopyPath, params) }] };
+        const text = withMetadataWrite(canopyPath => handleAddComment(canopyPath, params));
+        return { content: [{ type: 'text' as const, text }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }
@@ -83,8 +92,8 @@ export function registerWriteTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const canopyPath = resolveCanopyPath();
-        return { content: [{ type: 'text' as const, text: handleAnnotate(canopyPath, params) }] };
+        const text = withMetadataWrite(canopyPath => handleAnnotate(canopyPath, params));
+        return { content: [{ type: 'text' as const, text }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }
@@ -94,19 +103,37 @@ export function registerWriteTools(server: McpServer): void {
   server.tool(
     'canopytag_add_todo',
     "Log Canopy-native work on exactly one file or project. Don't create TODOs for work you're about to do yourself. File TODOs are blocked on locked files.",
-    {
-      file: z.string().optional().describe('File path relative to repo root. Mutually exclusive with project.'),
-      project: z.string().optional().describe('Project ID or exact name. Mutually exclusive with file.'),
-      text: z.string().describe('TODO description'),
-      priority: z.number().min(1).max(5).describe('Priority 1-5 (P1=critical)'),
-      difficulty: z.number().min(1).max(5).optional().describe('Difficulty 1-5'),
-      tags: z.array(z.string()).optional(),
-      ...attributionFields,
-    },
+    { ...todoCreateSchema.shape, ...attributionFields },
     async (params) => {
       try {
-        const canopyPath = resolveCanopyPath();
-        return { content: [{ type: 'text' as const, text: handleAddTodo(canopyPath, params) }] };
+        const text = withMetadataWrite(canopyPath => handleAddTodo(canopyPath, params));
+        return { content: [{ type: 'text' as const, text }] };
+      } catch (e: any) {
+        return { content: [{ type: 'text' as const, text: e.message }], isError: true };
+      }
+    }
+  );
+
+  server.tool(
+    'canopytag_update_todo',
+    'Update an existing TODO by ID on exactly one file or project. Omitted fields are preserved. Supports an expected current status and records a reviewable Activity entry. File TODOs on locked files cannot be edited.',
+    { ...todoUpdateSchema.shape, ...attributionFields },
+    async (params) => {
+      try {
+        return { content: [{ type: 'text' as const, text: handleUpdateTodo(resolveCanopyPath(), params) }] };
+      } catch (e: any) {
+        return { content: [{ type: 'text' as const, text: e.message }], isError: true };
+      }
+    }
+  );
+
+  server.tool(
+    'canopytag_restore_todo',
+    'Reopen one archived TODO by exact ID and owning file or project. Preserves its original identity and evidence.',
+    todoRestoreSchema.shape,
+    async (params) => {
+      try {
+        return { content: [{ type: 'text' as const, text: handleRestoreTodo(resolveCanopyPath(), params) }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }
@@ -129,8 +156,8 @@ export function registerWriteTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const canopyPath = resolveCanopyPath();
-        return { content: [{ type: 'text' as const, text: handleAddProject(canopyPath, params) }] };
+        const text = withMetadataWrite(canopyPath => handleAddProject(canopyPath, params));
+        return { content: [{ type: 'text' as const, text }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }
@@ -139,7 +166,7 @@ export function registerWriteTools(server: McpServer): void {
 
   server.tool(
     'canopytag_update_project',
-    'Update one project. Array fields replace their current values; send [] to clear them. Add TODOs separately with canopytag_add_todo.',
+    'Update one project. Array fields replace their current values; send [] to clear them. Use canopytag_add_todo and canopytag_update_todo for project TODOs.',
     {
       project: z.string().describe('Project ID or exact name'),
       name: z.string().min(1).optional(),
@@ -153,8 +180,8 @@ export function registerWriteTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const canopyPath = resolveCanopyPath();
-        return { content: [{ type: 'text' as const, text: handleUpdateProject(canopyPath, params) }] };
+        const text = withMetadataWrite(canopyPath => handleUpdateProject(canopyPath, params));
+        return { content: [{ type: 'text' as const, text }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }
@@ -171,8 +198,8 @@ export function registerWriteTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const canopyPath = resolveCanopyPath();
-        return { content: [{ type: 'text' as const, text: handleRenameTag(canopyPath, params) }] };
+        const text = withMetadataWrite(canopyPath => handleRenameTag(canopyPath, params));
+        return { content: [{ type: 'text' as const, text }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }
@@ -208,9 +235,10 @@ export function registerWriteTools(server: McpServer): void {
     },
     async (params) => {
       try {
-        const canopyPath = resolveCanopyPath();
-        const manifestPath = resolveAgentManifestPath();
-        return { content: [{ type: 'text' as const, text: handleStageSuggestion(canopyPath, manifestPath, params) }] };
+        const text = withMetadataWrite(canopyPath =>
+          handleStageSuggestion(canopyPath, resolveAgentManifestPathFromCanopyPath(canopyPath), params)
+        );
+        return { content: [{ type: 'text' as const, text }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }

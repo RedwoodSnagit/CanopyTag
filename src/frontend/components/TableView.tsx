@@ -8,23 +8,24 @@ import {
   type SortingState,
   useReactTable,
 } from '@tanstack/react-table';
-import type { AgentManifestEntry, Author, MergedFileRecord, Priority, ProjectSummary } from '../../shared/types';
+import type { AgentManifestEntry, AgentReviewAction, Author, MergedFileRecord, Priority, ProjectSummary, StagedSuggestionPreview } from '../../shared/types';
 import { checkAuthorityHealth, normalizeAuthor } from '../../shared/types';
 import { useWorkspace } from '../stores/workspace';
 import { PRIORITY_COLORS } from '../lib/tokens';
 import { api } from '../lib/api';
-import { formatAuthorityLabel } from '../lib/authority';
+import { authorityRank, formatAuthorityLabel } from '../lib/authority';
 import { ProjectLane } from './ProjectLane';
+import { TodoArchive } from './TodoArchive';
 
 type TableMode = 'files' | 'scores' | 'todos' | 'projects' | 'activity';
 type ScoreFocus = 'all' | 'attention' | 'unreviewed' | 'underscored' | 'promotion' | 'low-stability';
-type ScoreHealthStatus = 'healthy' | 'underscored' | 'promotion-candidate' | 'unscored' | 'no-authority';
-type ManifestRecency = 'all' | '7d' | '30d' | '90d';
+type ScoreHealthStatus = 'healthy' | 'underscored' | 'promotion-candidate' | 'unscored' | 'partial' | 'no-authority';
+type ManifestRecency = 'pending' | 'all' | '7d' | '30d' | '90d';
 type SortDirection = false | 'asc' | 'desc';
 
 const TABLE_HEADER_CLASS = 'cursor-pointer select-none border-b border-border px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-text-secondary hover:text-text-primary';
-const TABLE_ROW_CLASS = 'cursor-pointer border-b border-border/60 transition-colors hover:bg-surface-hover/60';
-const TABLE_STATIC_ROW_CLASS = 'border-b border-border/60';
+const TABLE_ROW_CLASS = 'cursor-pointer border-b border-border transition-colors hover:bg-surface-hover';
+const TABLE_STATIC_ROW_CLASS = 'border-b border-border';
 const TABLE_EXPANDED_ROW_CLASS = 'bg-surface-hover/40';
 const TABLE_EMPTY_CLASS = 'mt-8 text-center text-sm text-text-muted';
 const TEXT_PRIMARY_CLASS = 'text-xs text-text-primary';
@@ -110,7 +111,6 @@ interface ScoreRow {
   reviewed: boolean;
   healthStatus: ScoreHealthStatus;
   aggregate: number;
-  average: number;
   scoreCount: number;
   validity: number | null;
   clarity: number | null;
@@ -135,16 +135,26 @@ const SCORE_FOCUS_LABELS: Record<ScoreFocus, string> = {
   all: 'All',
   attention: 'Needs Attention',
   unreviewed: 'Unreviewed',
-  underscored: 'Underscored',
-  promotion: 'Promotion',
+  underscored: 'Below band',
+  promotion: 'Above band',
   'low-stability': 'Low Stability',
 };
 
 const MANIFEST_RECENCY_LABELS: Record<ManifestRecency, string> = {
+  pending: 'Needs review',
   all: 'All',
   '7d': '7 Days',
   '30d': '30 Days',
   '90d': '90 Days',
+};
+
+const SCORE_HEALTH_LABELS: Record<ScoreHealthStatus, string> = {
+  healthy: 'Within band',
+  underscored: 'Below band',
+  'promotion-candidate': 'Above band',
+  unscored: 'Unrated',
+  partial: 'Partial ratings',
+  'no-authority': 'Authority unset',
 };
 
 const fileColumnHelper = createColumnHelper<MergedFileRecord>();
@@ -340,12 +350,18 @@ export function toManifestRow(entry: AgentManifestEntry): ManifestRow {
   };
 }
 
+function isStagedReviewAvailable(entry: AgentManifestEntry): boolean {
+  return entry.kind === 'suggestion' && entry.applied === false
+    && (entry.status === 'pending' || entry.status === 'agreed');
+}
+
 export function filterManifestRowsByRecency(
   rows: ManifestRow[],
   recency: ManifestRecency,
   now: Date = new Date(),
 ): ManifestRow[] {
   if (recency === 'all') return rows;
+  if (recency === 'pending') return rows.filter(row => row.entry.status === 'pending' || isStagedReviewAvailable(row.entry));
 
   const days = recency === '7d' ? 7 : recency === '30d' ? 30 : 90;
   const cutoff = now.getTime() - (days * 24 * 60 * 60 * 1000);
@@ -358,16 +374,12 @@ export function filterManifestRowsByRecency(
 
 function manifestRecencyCounts(rows: ManifestRow[], now: Date = new Date()): Record<ManifestRecency, number> {
   return {
+    pending: filterManifestRowsByRecency(rows, 'pending', now).length,
     all: rows.length,
     '7d': filterManifestRowsByRecency(rows, '7d', now).length,
     '30d': filterManifestRowsByRecency(rows, '30d', now).length,
     '90d': filterManifestRowsByRecency(rows, '90d', now).length,
   };
-}
-
-function formatScore(value: number | null, scale: number): string {
-  if (value == null) return '-';
-  return scale === 20 ? `${value}/20` : `${value.toFixed(1)}/5`;
 }
 
 function hasScoreMetadata(file: MergedFileRecord): boolean {
@@ -385,11 +397,12 @@ function toScoreRow(file: MergedFileRecord): ScoreRow {
   const values = [file.validity, file.clarity, file.completeness, file.stability]
     .filter((value): value is number => value != null);
   const aggregate = values.reduce((sum, value) => sum + value, 0);
-  const average = values.length > 0 ? aggregate / values.length : 0;
   const authorityHealth = file.authorityHealth ?? checkAuthorityHealth(file);
 
   let healthStatus: ScoreHealthStatus;
-  if (authorityHealth) {
+  if (values.length > 0 && values.length < 4) {
+    healthStatus = 'partial';
+  } else if (authorityHealth) {
     healthStatus = authorityHealth.status;
   } else if (file.authorityLevel) {
     healthStatus = values.length > 0 ? 'healthy' : 'unscored';
@@ -404,7 +417,6 @@ function toScoreRow(file: MergedFileRecord): ScoreRow {
     reviewed: file.scoresReviewed === true,
     healthStatus,
     aggregate,
-    average,
     scoreCount: values.length,
     validity: file.validity ?? null,
     clarity: file.clarity ?? null,
@@ -420,6 +432,7 @@ function scoreNeedsAttention(row: ScoreRow): boolean {
     !row.reviewed ||
     row.healthStatus === 'underscored' ||
     row.healthStatus === 'promotion-candidate' ||
+    row.healthStatus === 'partial' ||
     row.healthStatus === 'no-authority' ||
     (row.stability != null && row.stability <= 2)
   );
@@ -512,6 +525,7 @@ function FileTable({ data, onRowClick }: { data: MergedFileRecord[]; onRowClick:
       }),
       fileColumnHelper.accessor('authorityLevel', {
         header: 'Authority',
+        sortingFn: (a, b) => authorityRank(a.original.authorityLevel) - authorityRank(b.original.authorityLevel),
         cell: info => {
           const value = info.getValue();
           return value ? <span className={TEXT_SECONDARY_CLASS}>{authorityLabel(value)}</span> : <span className={TEXT_MUTED_CLASS}>-</span>;
@@ -663,6 +677,7 @@ function ScoreTable({ scoreRows, onRowClick }: { scoreRows: ScoreRow[]; onRowCli
       }),
       scoreColumnHelper.accessor('authority', {
         header: 'Authority',
+        sortingFn: (a, b) => authorityRank(a.original.authority) - authorityRank(b.original.authority),
         cell: info => <span className={TEXT_SECONDARY_CLASS}>{authorityLabel(info.getValue())}</span>,
       }),
       scoreColumnHelper.accessor('fileStatus', {
@@ -675,9 +690,9 @@ function ScoreTable({ scoreRows, onRowClick }: { scoreRows: ScoreRow[]; onRowCli
         },
       }),
       scoreColumnHelper.accessor('healthStatus', {
-        header: 'Health',
+        header: 'Rating check',
         cell: info => (
-          <StatusBadge label={info.getValue().replace('-', ' ')} className={scoreTone(info.getValue())} />
+          <StatusBadge label={SCORE_HEALTH_LABELS[info.getValue()]} className={scoreTone(info.getValue())} />
         ),
       }),
       scoreColumnHelper.accessor('reviewed', {
@@ -687,17 +702,11 @@ function ScoreTable({ scoreRows, onRowClick }: { scoreRows: ScoreRow[]; onRowCli
         ),
       }),
       scoreColumnHelper.accessor('aggregate', {
-        header: 'Aggregate',
+        header: 'Total',
         cell: info => {
           const row = info.row.original;
-          return <span className={MONO_PRIMARY_CLASS}>{row.scoreCount > 0 ? formatScore(info.getValue(), 20) : '-'}</span>;
-        },
-      }),
-      scoreColumnHelper.accessor('average', {
-        header: 'Average',
-        cell: info => {
-          const row = info.row.original;
-          return <span className={MONO_SECONDARY_CLASS}>{row.scoreCount > 0 ? formatScore(info.getValue(), 5) : '-'}</span>;
+          if (row.scoreCount === 4) return <span className={MONO_PRIMARY_CLASS}>{info.getValue()}/20</span>;
+          return <span className={TEXT_MUTED_CLASS}>{row.scoreCount ? `${row.scoreCount} of 4 rated` : '—'}</span>;
         },
       }),
       scoreColumnHelper.accessor('validity', {
@@ -773,7 +782,7 @@ function ScoreTable({ scoreRows, onRowClick }: { scoreRows: ScoreRow[]; onRowCli
             }`}
           >
             {SCORE_FOCUS_LABELS[value]}
-            <span className="ml-1 text-text-secondary">({counts[value]})</span>
+            <span className="ml-1">({counts[value]})</span>
           </button>
         ))}
       </div>
@@ -983,6 +992,13 @@ function TodoTable({ todoRows, onRowClick }: { todoRows: TodoRow[]; onRowClick: 
   );
 }
 
+function formatStageValue(value: unknown): string {
+  if (value == null) return '—';
+  return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+}
+
+const activityDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
 function ManifestTable({
   rows,
   loading,
@@ -996,36 +1012,54 @@ function ManifestTable({
   error: string | null;
   onRowClick: (path: string) => void;
   onRefresh: () => void;
-  onReview: (id: string, action: 'agree' | 'fix' | 'reject', note?: string) => Promise<void>;
+  onReview: (id: string, action: AgentReviewAction, note?: string, token?: string) => Promise<void>;
 }) {
   const [sorting, setSorting] = useState<SortingState>([{ id: 'createdAt', desc: true }]);
   const [globalFilter, setGlobalFilter] = useState('');
-  const [recency, setRecency] = useState<ManifestRecency>('30d');
+  const [recency, setRecency] = useState<ManifestRecency>('pending');
   const [fixingId, setFixingId] = useState<string | null>(null);
   const [fixNote, setFixNote] = useState('');
   const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [stage, setStage] = useState<{ id: string; preview?: StagedSuggestionPreview; error?: string }>();
 
   const counts = useMemo(() => manifestRecencyCounts(rows), [rows]);
   const filteredRows = useMemo(() => filterManifestRowsByRecency(rows, recency), [recency, rows]);
 
-  const handleReview = async (id: string, action: 'agree' | 'fix' | 'reject', note?: string) => {
+  const handleReview = async (id: string, action: AgentReviewAction, note?: string, token?: string) => {
     setReviewingId(id);
     try {
-      await onReview(id, action, note);
+      await onReview(id, action, note, token);
       if (action === 'fix') {
         setFixingId(null);
         setFixNote('');
       }
+      if (action === 'apply' || action === 'dismiss') setStage(undefined);
+    } catch {
+      // The parent exposes the server response above the table.
     } finally {
       setReviewingId(null);
     }
+  };
+
+  const openStage = (id: string) => {
+    setStage({ id });
+    void api.previewSuggestion(id).then(
+      preview => setStage(current => current?.id === id ? { id, preview } : current),
+      error => setStage(current => current?.id === id ? { id, error: error.message } : current),
+    );
   };
 
   const columns = useMemo(
     () => [
       manifestColumnHelper.accessor('createdAt', {
         header: 'Created',
-        cell: info => <span className={MONO_MUTED_CLASS}>{info.getValue()}</span>,
+        cell: info => {
+          const value = info.getValue();
+          const date = new Date(value);
+          return Number.isFinite(date.getTime())
+            ? <time dateTime={value} title={value} className="whitespace-nowrap text-xs text-text-secondary">{activityDate.format(date)}</time>
+            : <span className={TEXT_MUTED_CLASS}>Date unknown</span>;
+        },
       }),
       manifestColumnHelper.accessor('file', {
         header: 'Subject',
@@ -1062,6 +1096,13 @@ function ManifestTable({
         cell: ({ row }) => {
           const entry = row.original.entry;
           const isBusy = reviewingId === entry.id;
+          if (isStagedReviewAvailable(entry)) {
+            return <button type="button" disabled={isBusy}
+              className={`rounded border px-2 py-1 text-xs ${STATUS_INFO_CLASS}`}
+              onClick={event => { event.stopPropagation(); openStage(entry.id); }}>
+              Review suggestion
+            </button>;
+          }
           if (entry.status !== 'pending') {
             return (
               <span className="text-xs text-text-muted">
@@ -1134,9 +1175,6 @@ function ManifestTable({
         >
           Refresh
         </button>
-        <span className="text-xs text-text-muted">
-          Agent writes stay live immediately; this lane is the human review feed.
-        </span>
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
@@ -1151,7 +1189,7 @@ function ManifestTable({
             }`}
           >
             {MANIFEST_RECENCY_LABELS[value]}
-            <span className="ml-1 text-text-secondary">({counts[value]})</span>
+            <span className="ml-1">({counts[value]})</span>
           </button>
         ))}
       </div>
@@ -1195,6 +1233,35 @@ function ManifestTable({
                     </td>
                   ))}
                 </tr>
+                {stage?.id === row.original.id && (
+                  <tr className={TABLE_EXPANDED_ROW_CLASS}>
+                    <td colSpan={row.getVisibleCells().length} className="space-y-2 px-3 py-2 text-xs">
+                      {stage.error && <p role="alert" className="text-error">{stage.error}</p>}
+                      {!stage.error && !stage.preview && <p className="text-text-muted">Loading suggestion…</p>}
+                      {stage.preview?.changes.map(change => (
+                        <div key={change.field} className="grid gap-1 sm:grid-cols-3">
+                          <p className="font-medium text-text-primary">{change.field}</p>
+                          <p className="whitespace-pre-wrap break-words text-text-muted">Current {formatStageValue(change.before)}</p>
+                          <p className="whitespace-pre-wrap break-words text-text-primary">Proposed {formatStageValue(change.after)}</p>
+                        </div>
+                      ))}
+                      {row.original.entry.suggestedFreshness && <p className="text-text-muted">Suggested freshness {row.original.entry.suggestedFreshness}</p>}
+                      {row.original.entry.rationale && <p className="whitespace-pre-wrap text-text-secondary">{row.original.entry.rationale}</p>}
+                      {stage.preview?.reason && <p className="text-text-secondary">{stage.preview.reason}</p>}
+                      <div className="flex gap-2">
+                        <button type="button" disabled={!stage.preview?.canApply || reviewingId === stage.id}
+                          className={`rounded border px-2 py-1 disabled:opacity-50 ${STATUS_SUCCESS_CLASS}`}
+                          onClick={() => { void handleReview(stage.id, 'apply', undefined, stage.preview?.token); }}>Apply</button>
+                        <button type="button" disabled={reviewingId === stage.id}
+                          className="rounded border border-border px-2 py-1 text-text-secondary"
+                          onClick={() => { void handleReview(stage.id, 'dismiss'); }}>Dismiss</button>
+                        <button type="button" disabled={reviewingId === stage.id}
+                          className="rounded border border-border px-2 py-1 text-text-secondary"
+                          onClick={() => setStage(undefined)}>Close</button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
                 {fixingId === row.original.id && row.original.entry.status === 'pending' && (
                   <tr className="bg-surface-hover/40">
                     <td colSpan={row.getVisibleCells().length} className="px-3 py-2">
@@ -1240,7 +1307,7 @@ function ManifestTable({
         )}
         {!loading && rows.length > 0 && filteredRows.length === 0 && (
           <p className={TABLE_EMPTY_CLASS}>
-            No activity entries match the current recency window.
+            {recency === 'pending' ? 'Review queue clear. Select All to see activity history.' : 'No activity entries in this date range.'}
           </p>
         )}
         {loading && (
@@ -1266,6 +1333,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
     setViewMode,
   } = useWorkspace();
   const [tableMode, setTableMode] = useState<TableMode>(initialMode);
+  const [showArchive, setShowArchive] = useState(false);
   const [manifestEntries, setManifestEntries] = useState<AgentManifestEntry[]>([]);
   const [manifestLoading, setManifestLoading] = useState(false);
   const [manifestError, setManifestError] = useState<string | null>(null);
@@ -1349,11 +1417,11 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
     handleRowClick(row.filePath);
   };
 
-  const handleReview = async (id: string, action: 'agree' | 'fix' | 'reject', note?: string) => {
+  const handleReview = async (id: string, action: AgentReviewAction, note?: string, token?: string) => {
     setManifestError(null);
     try {
-      await api.reviewActivity(id, action, note);
-      await Promise.all([loadManifest(), loadIndex()]);
+      await api.reviewActivity(id, action, note, token);
+      await Promise.all([loadManifest(), loadIndex(), loadProjects()]);
     } catch (err: any) {
       setManifestError(err.message);
       throw err;
@@ -1362,7 +1430,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
 
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-3 flex items-center gap-2">
+      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-1.5">
         <button
           onClick={() => setTableMode('files')}
           className={`rounded px-2 py-1 text-xs transition-colors ${
@@ -1381,7 +1449,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
               : 'bg-surface text-text-muted hover:text-text-secondary'
           }`}
         >
-          Scores {scoreRows.length > 0 && <span className="ml-1 text-text-secondary">({scoreRows.length})</span>}
+          Scores {scoreRows.length > 0 && <span className="ml-1">({scoreRows.length})</span>}
         </button>
         <button
           onClick={() => setTableMode('todos')}
@@ -1391,7 +1459,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
               : 'bg-surface text-text-muted hover:text-text-secondary'
           }`}
         >
-          TODOs {todoRows.length > 0 && <span className="ml-1 text-text-secondary">({openTodoCount})</span>}
+          TODOs {todoRows.length > 0 && <span className="ml-1">({openTodoCount})</span>}
         </button>
         <button
           onClick={() => setTableMode('projects')}
@@ -1402,7 +1470,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
           }`}
         >
           Projects {projects.some(item => item.project.status !== 'done') && (
-            <span className="ml-1 text-text-secondary">({projects.filter(item => item.project.status !== 'done').length})</span>
+            <span className="ml-1">({projects.filter(item => item.project.status !== 'done').length})</span>
           )}
         </button>
         <button
@@ -1413,7 +1481,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
               : 'bg-surface text-text-muted hover:text-text-secondary'
           }`}
         >
-          Activity {manifestRows.length > 0 && <span className="ml-1 text-text-secondary">({manifestRows.length})</span>}
+          Activity {manifestRows.length > 0 && <span className="ml-1">({manifestRows.length})</span>}
         </button>
       </div>
 
@@ -1422,7 +1490,16 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
       ) : tableMode === 'scores' ? (
         <ScoreTable scoreRows={scoreRows} onRowClick={handleRowClick} />
       ) : tableMode === 'todos' ? (
-        <TodoTable todoRows={todoRows} onRowClick={handleTodoRowClick} />
+        <>
+          <div className="mb-2 flex">
+            <button type="button" aria-pressed={showArchive} onClick={() => setShowArchive(value => !value)}
+              className="rounded border border-border px-2 py-1 text-xs text-text-secondary hover:border-accent hover:text-text-primary">
+              {showArchive ? 'Back to TODOs' : 'Archived TODOs'}
+            </button>
+          </div>
+          {showArchive ? <TodoArchive onRestored={() => Promise.all([loadIndex(), loadProjects()])} />
+            : <TodoTable todoRows={todoRows} onRowClick={handleTodoRowClick} />}
+        </>
       ) : tableMode === 'projects' ? (
         <ProjectLane
           projects={projects}

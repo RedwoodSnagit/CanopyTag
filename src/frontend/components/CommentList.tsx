@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { Comment, Author } from '../../shared/types';
+import { useEffect, useState } from 'react';
+import type { Comment, Author, TodoRecord } from '../../shared/types';
 import { normalizeAuthor } from '../../shared/types';
 import { api } from '../lib/api';
 import { useWorkspace } from '../stores/workspace';
@@ -32,8 +32,49 @@ export function CommentList({ path, comments }: Props) {
   const [text, setText] = useState('');
   const [commentType, setCommentType] = useState<string>('note');
   const [confidence, setConfidence] = useState<number | ''>('');
+  const [followUps, setFollowUps] = useState<TodoRecord[]>([]);
+  const [followingId, setFollowingId] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
   const refreshSelectedFile = useWorkspace(s => s.refreshSelectedFile);
   const currentAuthor = useWorkspace(s => s.profile?.currentAuthor ?? { role: 'human' as const });
+  const projects = useWorkspace(s => s.projects);
+  const loadProjects = useWorkspace(s => s.loadProjects);
+  const openProject = useWorkspace(s => s.openProject);
+  const selectFile = useWorkspace(s => s.selectFile);
+
+  useEffect(() => {
+    let cancelled = false;
+    setFollowUps([]);
+    if (comments.length) {
+      void api.fetchCommentFollowUps(path).then(
+        rows => { if (!cancelled) setFollowUps(rows); },
+        error => { if (!cancelled) setError(error.message); },
+      );
+    }
+    return () => { cancelled = true; };
+  }, [path, comments]);
+
+  const createFollowUp = async (comment: Comment, text: string, project: string) => {
+    if (!text || !comment.id) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const todo = { text, priority: 3, sourceComment: { file: path, id: comment.id, createdAt: comment.createdAt } };
+      if (project) {
+        await api.addProjectTodo(project, todo);
+        await loadProjects();
+      } else {
+        await api.addTodo(path, todo);
+      }
+      setFollowingId(undefined);
+      await refreshSelectedFile();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleAdd = async () => {
     const trimmed = text.trim();
@@ -51,8 +92,12 @@ export function CommentList({ path, comments }: Props) {
   };
 
   const handleDelete = async (commentId: string) => {
-    await api.deleteComment(path, commentId);
-    await refreshSelectedFile();
+    try {
+      await api.deleteComment(path, commentId);
+      await refreshSelectedFile();
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    }
   };
 
   const handleArchive = async (commentId: string) => {
@@ -72,12 +117,15 @@ export function CommentList({ path, comments }: Props) {
       <label className="text-text-primary text-sm uppercase tracking-wider block mb-1">
         Comments {comments.length > 0 && <span className="text-text-muted">({comments.length})</span>}
       </label>
+      {error && <p role="alert" className="mb-2 text-xs text-error">{error}</p>}
 
       {comments.length > 0 && (
         <ul className="space-y-2 mb-2">
           {comments.map((comment, i) => {
             const role = authorRole(comment.author);
             const label = authorLabel(comment.author);
+            const linked = followUps.filter(({ item }) =>
+              item.sourceComment?.commentId === comment.id && item.sourceComment?.createdAt === comment.createdAt);
             return (
               <li key={`${comment.createdAt}-${i}`} className="bg-surface rounded p-2 group">
                 <div className="flex items-center justify-between mb-1">
@@ -113,16 +161,51 @@ export function CommentList({ path, comments }: Props) {
                         <path d="M10 12h4" />
                       </svg>
                     </button>
-                    <button
+                    {!linked.length && <button
                       onClick={() => handleDelete(comment.id!)}
                       className="text-forest-700 hover:text-error text-xs"
                       aria-label="Delete comment"
                     >
                       &times;
-                    </button>
+                    </button>}
                   </div>
                 </div>
                 <p className="text-sm text-text-primary whitespace-pre-wrap">{comment.text}</p>
+                {!!linked.length && <ul className="mt-2 space-y-1">
+                  {linked.map(({ item, filePath, projectId, archivedAt }) => {
+                    const label = `${item.id} · ${item.text} · ${item.status.replace('_', ' ')}${archivedAt ? ' · archived' : ''}`;
+                    return <li key={`${filePath ?? projectId}-${item.id}`} className="text-xs text-text-secondary">
+                      {archivedAt || filePath === path ? label : <button type="button" className="text-left text-accent hover:underline"
+                        onClick={() => { if (projectId) openProject(projectId); else if (filePath) void selectFile(filePath); }}>{label}</button>}
+                    </li>;
+                  })}
+                </ul>}
+                {comment.id && (comment.type === 'finding' || comment.type === 'bug' || comment.type === 'improvement') && (
+                  followingId === comment.id ? (
+                    <form className="mt-2 space-y-2" onSubmit={event => {
+                      event.preventDefault();
+                      const data = new FormData(event.currentTarget);
+                      void createFollowUp(comment, String(data.get('task') ?? '').trim(), String(data.get('project') ?? ''));
+                    }}>
+                      <label className="block text-xs text-text-secondary">Follow-up<textarea name="task" rows={2} required
+                        className="block w-full rounded border border-border bg-canvas px-2 py-1 text-sm text-text-primary" /></label>
+                      <label className="block text-xs text-text-secondary">Owner <select name="project"
+                        className="rounded border border-border bg-canvas px-2 py-1 text-xs">
+                        <option value="">This file</option>
+                        {projects.filter(({ project }) => project.status !== 'done').map(({ project }) =>
+                          <option key={project.id} value={project.id}>{project.name}</option>)}
+                      </select></label>
+                      <div className="flex gap-2">
+                        <button type="submit" disabled={busy} className="rounded bg-accent px-2 py-1 text-xs text-on-accent">Create TODO</button>
+                        <button type="button" disabled={busy} onClick={() => setFollowingId(undefined)} className="px-2 py-1 text-xs text-text-secondary">Cancel</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button type="button" disabled={busy} className="mt-2 text-xs text-accent hover:underline" onClick={() => {
+                      setError(undefined); setFollowingId(comment.id); void loadProjects();
+                    }}>Add follow-up TODO</button>
+                  )
+                )}
               </li>
             );
           })}

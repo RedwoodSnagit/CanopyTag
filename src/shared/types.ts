@@ -158,6 +158,13 @@ export interface Todo {
   createdAt: string;             // ISO-8601 UTC
   completedAt?: string;          // ISO-8601 UTC, set when status → done
   createdBy: Author;
+  sourceComment?: TodoCommentRef;
+}
+
+export interface TodoCommentRef {
+  file: string;
+  commentId: string;
+  createdAt: string;
 }
 
 // Project-owned TODOs may opt into this richer execution packet. File TODOs
@@ -471,6 +478,8 @@ export interface Canopy {
   features: Record<string, Feature>;
   projects?: Record<string, Project>;
   scopeSets?: Record<string, ScopeSet>;
+  todoIdHighWater?: number;
+  commentIdHighWater?: number;
 }
 
 // ---- Settings and archive ----
@@ -480,11 +489,20 @@ export interface CanopySettings {
   analyticsEnabled?: boolean;
 }
 
-export interface ArchivedItem {
+interface ArchiveRecord {
   archivedAt: string;
-  filePath: string;
-  kind: 'todo' | 'comment';
-  item: Todo | Comment;
+}
+
+export type ArchivedTodo = ArchiveRecord & { kind: 'todo'; item: Task } & (
+  { filePath: string; projectId?: never } | { projectId: string; filePath?: never }
+);
+export type ArchivedItem = ArchivedTodo | (ArchiveRecord & { kind: 'comment'; filePath: string; item: Comment });
+
+export interface TodoRecord {
+  item: Task;
+  filePath?: string;
+  projectId?: string;
+  archivedAt?: string;
 }
 
 export interface CanopyArchive {
@@ -695,7 +713,7 @@ export type AgentManifestEntryKind =
   | 'suggestion'
   | 'project-create'
   | 'project-update';
-export type AgentReviewAction = 'agree' | 'fix' | 'reject';
+export type AgentReviewAction = 'agree' | 'fix' | 'reject' | 'apply' | 'dismiss';
 export type SuggestedFreshness = FreshnessStatus | 'stale';
 
 export interface AgentManifestTodoDraft {
@@ -737,6 +755,18 @@ export interface AgentManifestTodoUndo {
   todo: Todo;
 }
 
+export type TodoUpdateFields = Partial<Pick<Todo,
+  'text' | 'priority' | 'difficulty' | 'status' | 'tags' | 'completedAt'
+> & Pick<Task, 'receipts'>>;
+
+export interface AgentManifestTodoUpdateUndo {
+  type: 'todo-update';
+  todoId: string;
+  todoCreatedAt: string;
+  before: TodoUpdateFields;
+  after: TodoUpdateFields;
+}
+
 export interface AgentManifestRenameTagUndo {
   type: 'rename-tag';
   oldTag: string;
@@ -769,6 +799,7 @@ export type AgentManifestUndo =
   | AgentManifestAnnotateUndo
   | AgentManifestCommentUndo
   | AgentManifestTodoUndo
+  | AgentManifestTodoUpdateUndo
   | AgentManifestRenameTagUndo
   | AgentManifestSuggestionUndo
   | AgentManifestProjectCreateUndo
@@ -793,6 +824,7 @@ export interface AgentManifestEntry {
   reviewNote?: string;
   undo?: AgentManifestUndo;
   proposal?: AgentManifestProposal;
+  stagedBase?: Partial<FileCanopy>;
   suggestedFreshness?: SuggestedFreshness;
   comment?: string;
   todo?: AgentManifestTodoDraft;
@@ -803,6 +835,13 @@ export interface AgentManifestEntry {
 export interface AgentManifest {
   version: number;
   entries: AgentManifestEntry[];
+}
+
+export interface StagedSuggestionPreview {
+  token: string;
+  changes: Array<{ field: string; before: unknown; after: unknown }>;
+  canApply: boolean;
+  reason?: string;
 }
 
 // ---- API response types ----

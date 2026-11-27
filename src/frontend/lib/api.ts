@@ -1,6 +1,7 @@
 import type {
   AgentManifestEntry,
   AgentReviewAction,
+  ArchivedTodo,
   Author,
   CanopyProfile,
   CanopyAnalytics,
@@ -10,15 +11,20 @@ import type {
   ProjectDetail,
   ProjectStatus,
   ProjectSummary,
+  StagedSuggestionPreview,
   Todo,
+  TodoRecord,
+  TodoStatus,
   TreeNode,
 } from '../../shared/types';
 
 const BASE = '/api';
+type SourceComment = { file: string; id: string; createdAt?: string };
 
 async function apiError(res: Response): Promise<Error> {
   try {
-    const body = await res.json() as { error?: string };
+    const body = await res.json() as { error?: string; statusCode?: number; message?: string };
+    if (body.statusCode && body.message) return new Error(body.message);
     if (body.error) return new Error(body.error);
   } catch {
     // Fall back to the HTTP status when a route did not return structured JSON.
@@ -76,28 +82,46 @@ export const api = {
   updateFileMeta: (path: string, data: Partial<{
     title: string;
     summary: string;
-    validity: number;
-    clarity: number;
-    completeness: number;
-    stability: number;
+    validity: number | null;
+    clarity: number | null;
+    completeness: number | null;
+    stability: number | null;
     scoresReviewed: boolean;
     tags: string[];
     featureId: string;
-    authorityLevel: string;
+    authorityLevel: string | null;
     status: string;
     ioMetadata: import('../../shared/types').IoMetadata | undefined;
     relatedFiles: (string | import('../../shared/types').FileRelation)[];
     reviewAnnotations: boolean;
   }>) => post<MergedFileRecord>('/file/meta', { path, ...data }),
 
-  addTodo: (path: string, todo: { text: string; priority: number; tags?: string[]; createdBy?: Author; difficulty?: number }) =>
+  addTodo: (path: string, todo: { text: string; priority: number; tags?: string[]; createdBy?: Author; difficulty?: number; sourceComment?: SourceComment }) =>
     post<Todo>('/todo', { path, ...todo }),
 
-  updateTodo: (path: string, todoId: string, updates: { status?: string; text?: string; priority?: number; tags?: string[]; difficulty?: number }) =>
+  updateTodo: (path: string, todoId: string, updates: { status?: TodoStatus; expectedStatus?: TodoStatus; text?: string; priority?: number; tags?: string[]; difficulty?: number }) =>
     post<Todo>('/todo', { path, id: todoId, ...updates }),
 
   deleteTodo: (path: string, todoId: string) =>
     del<{ success: boolean }>('/todo', { path, todoId }),
+
+  addProjectTodo: (project: string, todo: { text: string; priority: number; sourceComment?: SourceComment }) =>
+    post<Todo>('/todo', { project, ...todo }),
+
+  updateProjectTodo: (project: string, id: string, changes: { status?: TodoStatus; expectedStatus: TodoStatus; receipt?: string; text?: string; priority?: number }) =>
+    post<Todo>('/todo', { project, id, ...changes }),
+
+  archiveProjectTodo: (project: string, itemId: string) =>
+    post<{ ok: boolean }>('/archive', { project, kind: 'todo', itemId }),
+
+  fetchArchivedTodos: (params: { id?: string; file?: string; project?: string; limit?: string; offset?: string } = {}) =>
+    get<{ entries: ArchivedTodo[]; total: number }>(`/archive/todos?${new URLSearchParams(params)}`),
+
+  restoreTodo: (id: string, scope: { file?: string; project?: string; archived_at?: string }) =>
+    post<Todo>('/archive/todos/restore', { id, ...scope }),
+
+  fetchCommentFollowUps: (file: string) =>
+    get<TodoRecord[]>(`/comment/follow-ups?file=${encodeURIComponent(file)}`),
 
   addComment: (path: string, comment: { text: string; author?: Author; type?: string; confidence?: number }) =>
     post<Comment>('/comment', { path, ...comment }),
@@ -152,8 +176,10 @@ export const api = {
 
   fetchManifest: () => get<AgentManifestEntry[]>('/manifest'),
   fetchActivity: () => get<AgentManifestEntry[]>('/activity'),
-  reviewActivity: (id: string, action: AgentReviewAction, note?: string) =>
-    post<AgentManifestEntry>('/activity/review', { id, action, note }),
+  previewSuggestion: (id: string) =>
+    get<StagedSuggestionPreview>(`/activity/preview?id=${encodeURIComponent(id)}`),
+  reviewActivity: (id: string, action: AgentReviewAction, note?: string, token?: string) =>
+    post<AgentManifestEntry>('/activity/review', { id, action, note, token }),
 
   browse: (path?: string) =>
     get<{ path: string; parent: string; dirs: string[]; isGitRepo: boolean; hasCanopytag: boolean }>(
