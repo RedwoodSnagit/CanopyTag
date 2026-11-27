@@ -458,6 +458,30 @@ describe('project writes', () => {
     expect(manifest.entries.every(entry => entry.file === undefined)).toBe(true);
     expect(manifest.entries.every(entry => entry.projectId === 'PRJ-001')).toBe(true);
   });
+
+  it('writes, amends, clears, and rejects the hand-written state line', () => {
+    handleAddProject(canopyPath, { name: 'Rollup', agent_name: 'Test Model' });
+    const stateLine = () => readCanopy(canopyPath).projects!['PRJ-001'].stateLine;
+    const update = (state_line: { outcome?: string; health?: 'on_track' | 'at_risk' | 'waiting_on_human' } | null) =>
+      handleUpdateProject(canopyPath, { project: 'PRJ-001', state_line, agent_name: 'Test Model' });
+
+    expect(() => update({ outcome: 'Ship it' })).toThrow('needs an outcome and a health');
+    expect(stateLine()).toBeUndefined();
+
+    update({ outcome: 'Ship the rollup', health: 'on_track' });
+    expect(stateLine()).toMatchObject({
+      outcome: 'Ship the rollup', health: 'on_track', updatedBy: { role: 'agent', name: 'Test Model' },
+    });
+    expect(fs.readFileSync(canopyPath, 'utf-8')).toContain('"state_line"');
+
+    update({ health: 'at_risk' });
+    expect(stateLine()).toMatchObject({ outcome: 'Ship the rollup', health: 'at_risk' });
+
+    update(null);
+    expect(stateLine()).toBeUndefined();
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-004', action: 'reject' });
+    expect(stateLine()).toMatchObject({ outcome: 'Ship the rollup', health: 'at_risk' });
+  });
 });
 
 describe('resolveAgentAuthor', () => {

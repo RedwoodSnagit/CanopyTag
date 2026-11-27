@@ -16,6 +16,7 @@
  *   canopytag todos [options]
  *   canopytag comments [options]
  *   canopytag projects [project] [options]
+ *   canopytag status [project] [options]   # rollup for a status update
  *   canopytag health [options]
  *   canopytag doctor [options]
  *   canopytag work <subcommand> [options]
@@ -47,6 +48,7 @@ const COMMANDS = {
   todos:     join(cliDir, 'todos.ts'),
   comments:  join(cliDir, 'comments.ts'),
   projects:  join(cliDir, 'projects.ts'),
+  status:    join(cliDir, 'status.ts'),
   health:    join(cliDir, 'health.ts'),
   doctor:    join(cliDir, 'doctor.ts'),
   work:      join(cliDir, 'work.ts'),
@@ -70,7 +72,8 @@ Commands:
   tags        Browse tags and report tag hygiene
   todos       List, create, or update file and project TODOs
   comments    Review existing file comments newest-first with bounded filters
-  projects    List, inspect, or create multi-file work contexts
+  projects    List, inspect, create, or update multi-file work contexts
+  status      Per-project rollup: state line, landed, in flight, needs a human, next
   health      Authority vs quality mismatch detection
   doctor      Deterministic metadata and maintenance checks
   work        Claim, query, renew, and release local active work

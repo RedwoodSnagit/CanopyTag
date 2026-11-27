@@ -11,8 +11,8 @@ import { readActiveWork, resolveActiveWorkPath } from '../backend/lib/active-wor
 import { readAgentManifest, resolveAgentManifestPath } from '../backend/lib/agent-manifest.js';
 import { readCanopy, withCanopyMetadataLock } from '../backend/lib/canopy.js';
 import { countTaskReadiness, resolveProjectTaskReadiness } from '../shared/project-tasks.js';
-import type { AgentManifest, Author, Canopy, Project, WorkClaim } from '../shared/types.js';
-import { normalizeAuthor } from '../shared/types.js';
+import type { AgentManifest, Author, Canopy, Project, ProjectHealth, WorkClaim } from '../shared/types.js';
+import { normalizeAuthor, PROJECT_HEALTH } from '../shared/types.js';
 import { CORE_OPTIONS, resolveCanopyPath, resolveRepoRoot, truncate } from './shared.js';
 
 export interface ProjectRow {
@@ -29,7 +29,11 @@ export interface ProjectRow {
   milestones: number;
 }
 
-function formatAuthor(author: Author): string {
+export const HEALTH_LABELS: Record<ProjectHealth, string> = {
+  on_track: 'On track', at_risk: 'At risk', waiting_on_human: 'Waiting on a human',
+};
+
+export function formatAuthor(author: Author): string {
   const signature = normalizeAuthor(author);
   return signature.name ? `${signature.role}:${signature.name}` : signature.role;
 }
@@ -129,6 +133,9 @@ export function buildProjectDetail(
     `${project.id} — ${project.name}`,
     `Status: ${project.status}`,
   ];
+  if (project.stateLine) {
+    lines.push(`State: ${HEALTH_LABELS[project.stateLine.health] ?? project.stateLine.health}. ${project.stateLine.outcome} (${project.stateLine.updatedAt.slice(0, 10)})`);
+  }
   if (project.description) lines.push(`Why: ${project.description}`);
   if (project.owners?.length) lines.push(`Owners: ${project.owners.map(formatAuthor).join(', ')}`);
   if (project.featureIds?.length) lines.push(`Features: ${project.featureIds.join(', ')}`);
@@ -236,7 +243,7 @@ function run(): void {
   });
 
   if (values.help) {
-    console.log(`canopytag projects [project] — list projects or show one project\n\nCreate one project: canopytag projects add --help\n\nOptions:\n  -r, --repo <path>       Repo root (default: cwd)\n      --status <status>    active, paused, or done\n  -n, --limit <count>     Max list results (default: 20)\n  -a, --all               Include completed projects\n  -h, --help              Show this help`);
+    console.log(`canopytag projects [project] — list projects or show one project\n\nCreate one project: canopytag projects add --help\nUpdate one project or its state line: canopytag projects update <project> --help\nRoll projects up for a status update: canopytag status --help\n\nOptions:\n  -r, --repo <path>       Repo root (default: cwd)\n      --status <status>    active, paused, or done\n  -n, --limit <count>     Max list results (default: 20)\n  -a, --all               Include completed projects\n  -h, --help              Show this help`);
     return;
   }
 
@@ -338,10 +345,88 @@ Add the project's work with: canopytag todos add --project <id> --text <text>`);
   })));
 }
 
+async function runUpdate(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      ...CORE_OPTIONS,
+      state: { type: 'string' },
+      health: { type: 'string' },
+      'clear-state': { type: 'boolean' },
+      name: { type: 'string' },
+      description: { type: 'string' },
+      status: { type: 'string' },
+      owner: { type: 'string', multiple: true },
+      feature: { type: 'string', multiple: true },
+      file: { type: 'string', multiple: true },
+      question: { type: 'string', multiple: true },
+      'agent-name': { type: 'string' },
+      'agent-session': { type: 'string' },
+    },
+  });
+  if (values.help) {
+    console.log(`Usage: canopytag projects update <project> [options]
+
+  --state <outcome>           The outcome the project is driving at, in one line
+  --health <health>           ${PROJECT_HEALTH.join(', ')}
+  --clear-state               Remove the state line
+  --name <name>               Rename the project
+  --description <text>        Why this work exists
+  --status <status>           active, paused, or done
+  --owner <role[:name]>       Replace owners (repeatable)
+  --feature <id>              Replace feature IDs (repeatable)
+  --file <path>               Replace files (repeatable)
+  --question <text>           Replace open questions (repeatable)
+  --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
+  --agent-session <id>        Optional session identifier
+  --repo, -r <path>           Target repo (or REPO_ROOT)
+
+The state line leads canopytag status. --state or --health alone keeps the
+other part; every write refreshes its date, so restating it records a check.`);
+    return;
+  }
+
+  if (positionals.length !== 1) throw new Error('Provide one project ID or name. See canopytag projects update --help.');
+  if (values['clear-state'] && (values.state !== undefined || values.health !== undefined)) {
+    throw new Error('Use --state/--health or --clear-state, not both.');
+  }
+  const status = values.status as Project['status'] | undefined;
+  if (status && !['active', 'paused', 'done'].includes(status)) {
+    throw new Error('Invalid status: must be active, paused, or done');
+  }
+  if (values.health !== undefined && !(PROJECT_HEALTH as readonly string[]).includes(values.health)) {
+    throw new Error(`Health must be one of ${PROJECT_HEALTH.join(', ')}, not "${values.health}".`);
+  }
+  const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
+  if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
+
+  const stateLine = values['clear-state'] ? null
+    : values.state !== undefined || values.health !== undefined
+      ? { outcome: values.state, health: values.health as ProjectHealth | undefined }
+      : undefined;
+  const { handleUpdateProject } = await import('../mcp/tools/writes.js');
+  const canopyPath = resolveCanopyPath(values.repo);
+  console.log(withCanopyMetadataLock(canopyPath, () => handleUpdateProject(canopyPath, {
+    project: positionals[0],
+    state_line: stateLine,
+    name: values.name,
+    description: values.description,
+    status,
+    owners: values.owner?.map(parseOwner),
+    feature_ids: values.feature,
+    files: values.file,
+    open_questions: values.question,
+    agent_name: agentName,
+    agent_session: values['agent-session'],
+  })));
+}
+
 const isDirectRun = process.argv[1]?.endsWith('projects.ts') || process.argv[1]?.endsWith('projects.js');
 if (isDirectRun) {
-  if (process.argv[2] === 'add') {
-    runAdd(process.argv.slice(3)).catch(error => {
+  const sub = process.argv[2] === 'add' ? runAdd : process.argv[2] === 'update' ? runUpdate : undefined;
+  if (sub) {
+    sub(process.argv.slice(3)).catch(error => {
       console.error(error instanceof Error ? error.message : String(error));
       process.exitCode = 1;
     });

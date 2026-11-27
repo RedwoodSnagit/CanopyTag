@@ -98,6 +98,7 @@ canopytag context path/from/search.ts another/path.md
 canopytag compare path/from/search.ts another/path.md
 canopytag query --feature feature-id --detail 4
 canopytag projects
+canopytag status
 canopytag context --project PRJ-001
 canopytag work check path/to/edit
 canopytag work claim --path path/to/edit --summary "Bounded purpose" --owner codex --session thread-id
@@ -125,6 +126,8 @@ Use:
   that advance a TODO carry `Tracks: <TODO-id> · <PRJ-id>`. Record the TODO's
   lane and acceptance with `todos update --owner/--acceptance`, link its pull
   request with `todos update --pr`, and close it with a receipt when it lands.
+  `canopytag status` gives the rollup for a status update; keep the project's
+  state line current with `projects update --state --health`.
 
 ## MCP And Hooks
 

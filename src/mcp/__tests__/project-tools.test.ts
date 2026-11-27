@@ -14,6 +14,7 @@ describe('project MCP surface', () => {
     expect(names).toEqual(expect.arrayContaining([
       'canopytag_projects',
       'canopytag_project',
+      'canopytag_status',
       'canopytag_query',
       'canopytag_context',
       'canopytag_todos',

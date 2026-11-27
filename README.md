@@ -270,6 +270,9 @@ canopytag context --project PRJ-001      # multi-file project context
 canopytag projects                       # active project contexts
 canopytag projects PRJ-001               # intent/readiness/dependencies/resources/receipts
 canopytag projects add --name "Token refresh" --agent-name "<model>"   # new project
+canopytag projects update PRJ-001 --state "Ships before beta" --health on_track --agent-name "<model>"
+canopytag status                         # per-project rollup: state, landed, in flight, needs a human, next
+canopytag status PRJ-001 --prs prs.json --format markdown   # join gh pr list JSON via Tracks lines
 canopytag query --project PRJ-001 --detail 3
 
 canopytag compare docs/spec.md src/api.ts # authority, quality, review, trust order
@@ -415,6 +418,7 @@ or to a client settings file that supports `mcpServers`:
 | `canopytag_todos` | List TODOs, look up exact IDs, browse archives, and find linked follow-ups |
 | `canopytag_projects` | List project contexts with ready/blocked/claimed task counts |
 | `canopytag_project` | Inspect one project's tasks, dependencies, milestones, resources, receipts, files, and activity |
+| `canopytag_status` | Roll projects up for a status update: state line, landed, in flight, needs a human, next ready |
 | `canopytag_health` | Authority/quality mismatches and lifecycle attention |
 | `canopytag_doctor` | Broken paths, ID collisions, review drift, orphans, portability, and pending review |
 | `canopytag_tags` | Browse tag usage and run soft tag hygiene checks |

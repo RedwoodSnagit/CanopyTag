@@ -374,11 +374,27 @@ export interface Feature {
 // not model boards, sprints, estimates, or nested project-management state.
 export type ProjectStatus = 'active' | 'paused' | 'done';
 
+export const PROJECT_HEALTH = ['on_track', 'at_risk', 'waiting_on_human'] as const;
+export type ProjectHealth = (typeof PROJECT_HEALTH)[number];
+
+/**
+ * The one hand-written line a status rollup leads with: the outcome the
+ * project is driving at and whether it is on track. Everything else in a
+ * rollup is generated, so this is the only judgment it carries.
+ */
+export interface ProjectStateLine {
+  outcome: string;
+  health: ProjectHealth;
+  updatedAt: string;
+  updatedBy: Author;
+}
+
 export interface Project {
   id: string;
   name: string;
   description?: string;
   status: ProjectStatus;
+  stateLine?: ProjectStateLine;
   owners?: Author[];
   featureIds?: string[];
   files?: string[];

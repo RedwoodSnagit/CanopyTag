@@ -15,6 +15,7 @@ import {
   handleUpdateTodo,
 } from './writes.js';
 import { todoCreateSchema, todoRestoreSchema, todoUpdateSchema } from '../../backend/lib/todos.js';
+import { PROJECT_HEALTH } from '../../shared/types.js';
 
 const RELATION_TYPES = ['doc-for', 'test-of', 'implements', 'procedure-for', 'audit-of', 'update-on', 'fed-by'] as const;
 
@@ -176,6 +177,11 @@ export function registerWriteTools(server: McpServer): void {
       feature_ids: z.array(z.string()).optional().describe('Replacement feature ID list'),
       files: z.array(z.string()).optional().describe('Replacement repo-relative file list'),
       open_questions: z.array(z.string()).optional().describe('Replacement open-question list'),
+      state_line: z.object({
+        outcome: z.string().trim().min(1).optional().describe('The outcome the project is driving at, in one line'),
+        health: z.enum(PROJECT_HEALTH).optional(),
+      }).nullable().optional().describe(
+        'The hand-written line canopytag_status leads with. Omitted parts keep their current value; every write refreshes its date. null clears it.'),
       ...attributionFields,
     },
     async (params) => {

@@ -31,7 +31,7 @@ import type {
   TaskDependencyType,
 } from '../shared/types.js';
 import {
-  checkFreshness, isUnattributedAgent, normalizeRelation, TODO_STATUSES,
+  checkFreshness, isUnattributedAgent, normalizeRelation, PROJECT_HEALTH, TODO_STATUSES,
   RESOURCE_KINDS as RESOURCE_KIND_VALUES, RESOURCE_ROLES as RESOURCE_ROLE_VALUES,
   TASK_DEPENDENCY_TYPES as TASK_DEPENDENCY_TYPE_VALUES,
 } from '../shared/types.js';
@@ -580,6 +580,18 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
     if (rawProject.createdBy === undefined ||
         (typeof rawProject.createdBy !== 'string' && !isRecord(rawProject.createdBy))) {
       add({ severity: 'error', code: 'invalid-project-created-by', path: projectKey, message: 'Project created_by must be an author signature.' });
+    }
+    if (rawProject.stateLine !== undefined) {
+      const line = rawProject.stateLine as unknown;
+      if (!isRecord(line)
+        || typeof line.outcome !== 'string' || line.outcome.trim().length === 0
+        || !(PROJECT_HEALTH as readonly string[]).includes(String(line.health))
+        || typeof line.updatedAt !== 'string') {
+        add({
+          severity: 'error', code: 'invalid-project-state-line', path: projectKey,
+          message: `Project state_line needs an outcome, a health (${PROJECT_HEALTH.join(', ')}) and updated_at.`,
+        });
+      }
     }
     if (rawProject.status === 'done' && typeof rawProject.completedAt !== 'string') {
       add({

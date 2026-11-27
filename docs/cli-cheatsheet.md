@@ -286,6 +286,55 @@ persisted as a second truth. File context inherits project tasks read-only and
 nothing is copied onto the file card. Projects are not boards, schedulers, or
 autonomous dispatch systems.
 
+## Give A Status Update
+
+```bash
+canopytag projects update PRJ-001 --state "Token refresh ships before the beta" --health on_track --agent-name "<model>"
+canopytag status
+canopytag status PRJ-001 --since 14d --format markdown
+gh pr list --state all --limit 100 --json number,title,state,isDraft,url,body,mergedAt > prs.json
+canopytag status --prs prs.json
+```
+
+`status` rolls each active project up for a status update. It leads with the
+project's state line, the one hand-written part: the outcome the project is
+driving at, and whether it is `on_track`, `at_risk` or `waiting_on_human`.
+`--state` or `--health` alone keeps the other part, and every write refreshes
+the line's date, so restating it records that someone checked. `--clear-state`
+removes it.
+
+Four generated lists follow, and each open TODO appears in one of them:
+
+- **Landed since** (default 7 days; `--since 14d`, `2w` or a date): TODOs
+  completed in the window, and merged pull requests that track the project.
+- **Needs a human:** TODOs with open questions or a `decision` tag, TODOs in a
+  human lane, and TODOs whose human reviewer has an open pull request waiting.
+- **In flight:** TODOs in progress, claimed (by owned path, or a claim summary
+  that names the TODO ID), or with an open or draft pull request.
+- **Next ready:** unblocked TODOs by priority. `idea` and `held` TODOs never
+  appear here; held work gets its own list.
+
+`--prs` reads `gh pr list` JSON (or `-` for stdin). A pull request joins a TODO
+through the TODO's `--pr` receipts or a `Tracks:` line in its body; a `Tracks:`
+line naming only the project lists the pull request on its own. Without the
+list, receipt links still show, with no state. Use `--format markdown` to
+paste a rollup into a status note or prompt, or `--format json` for scripts.
+MCP equivalent: `canopytag_status`.
+
+### Tags For Work That Is Not Ready
+
+Three TODO tags mark items that are not ready work:
+
+- `decision`: waiting on a human's choice. `status` lists it under needs a
+  human. Prefer writing the question itself with `--question`, which also
+  blocks readiness.
+- `idea`: backlog worth keeping. `status` counts it but never offers it as next.
+- `held`: blocked by a hold outside the project, such as a release freeze.
+  `status` lists it under held.
+
+Keep these words for that meaning; a TODO about decision records can use a
+different topic tag.
+
 ## Coordinate Concurrent Edits
 
 ```bash

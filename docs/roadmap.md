@@ -13,7 +13,7 @@ Working now:
 - Visible per-repo `canopytag/` metadata folder
 - CLI: `init`, `stats`, `ls`, `query`, `context`, `compare`, `projects`, `todos`,
   `comments`, `health`, `doctor`, `work`, `analytics`, `coverage`, `mcp`, `hook`,
-  and `publish-check`
+  `publish-check`, and `status`
 - CLI creation of projects and file or project TODOs (`projects add`,
   `todos add`), with the same lock, attribution and Activity entries as the
   MCP tools, so agents without the MCP server can plan work
@@ -25,6 +25,11 @@ Working now:
   risks, validated against the project before the write
 - Pull request links: a `Tracks: <TODO-id> · <PRJ-id>` line in PR bodies and
   commits, `todos update --pr` receipts, and linked PRs in `todos --id`
+- `status`: a read-only per-project rollup (CLI and `canopytag_status`) that
+  leads with a hand-written state line (`projects update --state --health`)
+  and generates landed, in flight, needs a human and next ready lists from
+  TODOs, receipts, local claims and an optional `gh pr list` export; the
+  `decision`, `idea` and `held` tags keep non-ready work out of next
 - Read-only recent-comments lookup in CLI/MCP with date, author, role, type,
   text, file, and feature filters. It preserves existing comment identity and
   attribution and adds no resolution state; comments remain attributed findings,

@@ -18,8 +18,10 @@ import type {
   Comment,
   FileCanopy,
   Project,
+  ProjectHealth,
+  ProjectStateLine,
 } from '../../shared/types.js';
-import { UNATTRIBUTED_AGENT_NAME, isUnattributedAgentName } from '../../shared/types.js';
+import { PROJECT_HEALTH, UNATTRIBUTED_AGENT_NAME, isUnattributedAgentName } from '../../shared/types.js';
 import { collectTags, levenshtein, normalizeSeparators } from './tags.js';
 
 export interface AgentAttributionParams {
@@ -134,10 +136,24 @@ export function handleUpdateProject(canopyPath: string, params: {
   feature_ids?: string[];
   files?: string[];
   open_questions?: string[];
+  state_line?: { outcome?: string; health?: ProjectHealth } | null;
 } & AgentAttributionParams): string {
   const author = resolveAgentAuthor(params);
   const canopy = readCanopy(canopyPath);
   const [projectKey, project] = resolveProject(canopy, params.project);
+  // Validate before any field changes, so a bad state line leaves the project untouched.
+  let stateLine: ProjectStateLine | undefined;
+  if (params.state_line) {
+    const outcome = params.state_line.outcome?.trim() || project.stateLine?.outcome;
+    const health = params.state_line.health ?? project.stateLine?.health;
+    if (!outcome || !health) {
+      throw new Error(`A state line needs an outcome and a health (${PROJECT_HEALTH.join(', ')}).`);
+    }
+    if (!(PROJECT_HEALTH as readonly string[]).includes(health)) {
+      throw new Error(`Health must be one of ${PROJECT_HEALTH.join(', ')}, not "${health}".`);
+    }
+    stateLine = { outcome, health, updatedAt: new Date().toISOString(), updatedBy: author };
+  }
   const before: Partial<Project> = {};
   const changed: Array<keyof Project> = [];
 
@@ -162,6 +178,8 @@ export function handleUpdateProject(canopyPath: string, params: {
   if (params.feature_ids !== undefined) replace('featureIds', params.feature_ids.length ? params.feature_ids : undefined);
   if (params.files !== undefined) replace('files', params.files.length ? params.files : undefined);
   if (params.open_questions !== undefined) replace('openQuestions', params.open_questions.length ? params.open_questions : undefined);
+  // Restating an unchanged line still refreshes its date: "still on track" is news.
+  if (params.state_line !== undefined) replace('stateLine', stateLine);
   if (params.status !== undefined && params.status !== project.status) {
     replace('status', params.status);
     replace('completedAt', params.status === 'done' ? new Date().toISOString() : undefined);
