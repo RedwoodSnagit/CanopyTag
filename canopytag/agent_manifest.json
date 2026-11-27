@@ -1788,6 +1788,206 @@
           }
         }
       }
+    },
+    {
+      "id": "AM-044",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T05:39:23.721Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-022 (acceptance, owners)",
+      "fields": [
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Make the execution-packet fields writable by agents: owners (the delegate lane), whyNow, acceptance, dependencies, milestoneId and resources. `projects` and `doctor` read them, but no CLI or MCP tool writes them, so a lane on a TODO can only be set by hand-editing JSON.",
+        "priority": 2,
+        "difficulty": 3,
+        "tags": [
+          "project-context",
+          "cli",
+          "mcp"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-022",
+        "todo_created_at": "2026-11-26T21:59:24.085Z",
+        "before": {},
+        "after": {
+          "acceptance": [
+            "Agents write owners, whyNow, acceptance, dependencies, milestoneId and resources through the CLI and MCP",
+            "A write that doctor would reject is refused before it lands"
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-045",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T05:39:24.410Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-023 (acceptance, owners)",
+      "fields": [
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Carry the task ID into pull requests: document a `Tracks: <TODO-id> · <PRJ-id>` line for pull request bodies and claim purposes, show linked pull requests in `todos --id`, and add `--pr <number|url>` to `todos update` so closing a TODO at merge is one command with the pull request as its receipt.",
+        "priority": 2,
+        "difficulty": 2,
+        "tags": [
+          "github",
+          "receipts",
+          "dogfood"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-023",
+        "todo_created_at": "2026-11-26T21:59:24.111Z",
+        "before": {},
+        "after": {
+          "acceptance": [
+            "The Tracks line is documented for pull request bodies, commits and claim purposes",
+            "todos update --pr links a pull request with a receipt, and todos --id lists linked pull requests"
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-046",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T06:01:15.122Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-022 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Make the execution-packet fields writable by agents: owners (the delegate lane), whyNow, acceptance, dependencies, milestoneId and resources. `projects` and `doctor` read them, but no CLI or MCP tool writes them, so a lane on a TODO can only be set by hand-editing JSON.",
+        "priority": 2,
+        "difficulty": 3,
+        "tags": [
+          "project-context",
+          "cli",
+          "mcp"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-022",
+        "todo_created_at": "2026-11-26T21:59:24.085Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-11-27T06:01:15.122Z",
+          "receipts": [
+            {
+              "id": "AR-RT022-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed in 8eba064: todos update and canopytag_update_todo set or clear every packet field (lanes, why-now, acceptance, dependencies, milestone, paths, resources, risks), checked as doctor checks them. Full suite 487/487.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T06:01:15.122Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-047",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T06:01:15.857Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-023 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Carry the task ID into pull requests: document a `Tracks: <TODO-id> · <PRJ-id>` line for pull request bodies and claim purposes, show linked pull requests in `todos --id`, and add `--pr <number|url>` to `todos update` so closing a TODO at merge is one command with the pull request as its receipt.",
+        "priority": 2,
+        "difficulty": 2,
+        "tags": [
+          "github",
+          "receipts",
+          "dogfood"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-023",
+        "todo_created_at": "2026-11-26T21:59:24.111Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-11-27T06:01:15.857Z",
+          "receipts": [
+            {
+              "id": "AR-RT023-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed in 8eba064: pull_request resource kind, todos update --pr receipts with normalized refs, linked PRs in todos --id, and the Tracks line documented in README, cheatsheet and AGENTS.md. Full suite 487/487.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T06:01:15.857Z"
+            }
+          ]
+        }
+      }
     }
   ]
 }
