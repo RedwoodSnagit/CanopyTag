@@ -1637,6 +1637,157 @@
           "text": "Claims across Git worktrees and TODO links: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID. Today `work claim --todo-id` resolves only file TODOs; a project TODO such as RT-019 is rejected as not found."
         }
       }
+    },
+    {
+      "id": "AM-041",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T05:00:49.907Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-021 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "CLI parity for creating work: `canopytag projects add` and `canopytag todos add --project <id> | --file <path>`, matching canopytag_add_project and canopytag_add_todo. Today the CLI can only update and restore, so an agent without the MCP server cannot log or plan work at all.",
+        "priority": 1,
+        "difficulty": 2,
+        "tags": [
+          "cli",
+          "dogfood"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-021",
+        "todo_created_at": "2026-11-26T21:59:24.055Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-11-27T05:00:49.907Z",
+          "receipts": [
+            {
+              "id": "AR-RT021-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed in 01f32f4: projects add and todos add with the MCP tools' lock, attribution and Activity entries; 7 CLI tests. Full suite 479/479.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T05:00:49.907Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-042",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T05:00:50.887Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-020 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Add a private-term check for publishing: a Git-ignored local term list, so the terms themselves never enter the public repository, and a script that scans the outgoing diff and canopytag/ metadata for them before a push. Needed because this public repository dogfoods work that is planned alongside private ones.",
+        "priority": 1,
+        "difficulty": 2,
+        "tags": [
+          "privacy",
+          "release",
+          "dogfood"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-020",
+        "todo_created_at": "2026-11-26T21:59:24.025Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-11-27T05:00:50.887Z",
+          "receipts": [
+            {
+              "id": "AR-RT020-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed in 7ec4eba: canopytag publish-check (per-commit, message, working tree, --tree audit; local ignored term list; exit 1 on hits; init pre-ignores the list). Run on this repo before the push: clean.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T05:00:50.887Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-043",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T05:00:52.123Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-030",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "publish-check allowlist: a --tree audit flags names that are public on purpose (an author name in LICENSE, a generic default path in code), so a broad term has to come off the list. Allow exact phrases or paths to be marked public in the same local list.",
+        "priority": 4,
+        "tags": [
+          "idea",
+          "privacy"
+        ]
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-030",
+        "todo": {
+          "id": "RT-030",
+          "text": "publish-check allowlist: a --tree audit flags names that are public on purpose (an author name in LICENSE, a generic default path in code), so a broad term has to come off the list. Allow exact phrases or paths to be marked public in the same local list.",
+          "priority": 4,
+          "tags": [
+            "idea",
+            "privacy"
+          ],
+          "status": "open",
+          "created_at": "2026-11-27T05:00:52.123Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
     }
   ]
 }
