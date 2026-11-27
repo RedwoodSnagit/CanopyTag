@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseOwner } from '../projects';
+import { applyClears, buildTodoHistory, parseDependency, parseResource } from '../todos';
+import { readCanopy, readRepoArchive } from '../../backend/lib/canopy';
 
 const tsxCli = path.join(import.meta.dirname, '..', '..', '..', 'node_modules', 'tsx', 'dist', 'cli.mjs');
 const cliDir = path.join(import.meta.dirname, '..');
@@ -80,9 +82,86 @@ describe('creating work from the CLI', { timeout: 30_000 }, () => {
   });
 });
 
+// One update process carries every packet flag; the parsers and clear rules
+// are covered in process below, so this file adds little subprocess load.
+describe('updating a project TODO packet from the CLI', { timeout: 30_000 }, () => {
+  const seed = { role: 'agent', name: 'Seed' };
+  const todo = (id: string, extra = {}) => ({
+    id, text: `Task ${id}`, priority: 3, status: 'open', created_at: '2026-04-01T00:00:00Z', created_by: seed, ...extra,
+  });
+  const agent = ['--agent-name', 'Test Model 1'];
+
+  beforeEach(() => {
+    const stored = canopy();
+    stored.projects = {
+      'PRJ-001': {
+        id: 'PRJ-001', name: 'Demo work', status: 'active', created_at: '2026-04-01T00:00:00Z', created_by: seed,
+        todos: [todo('RT-001'), todo('RT-002', { reviewers: ['human'] })],
+      },
+    };
+    fs.writeFileSync(path.join(repoRoot, 'canopytag', 'canopy.json'), JSON.stringify(stored));
+  });
+
+  it('writes lanes, acceptance, edges, resources and a pull request link, and clears a list', () => {
+    const update = cli('todos', [
+      'update', 'RT-002', '--project', 'PRJ-001', '--owner', 'agent:codex', '--clear', 'reviewers',
+      '--why-now', 'Unblocks the rollup', '--acceptance', 'Shows lanes', '--acceptance', 'Shows PRs',
+      '--dependency', 'depends_on:RT-001:needs the list: first', '--owned-path', 'src/',
+      '--resource', 'test:validates:src/a.test.ts', '--pr', 'https://github.com/acme/app/pull/5', ...agent,
+    ]);
+    expect(update.stderr).toBe('');
+    expect(update.status).toBe(0);
+    const stored = canopy().projects['PRJ-001'].todos[1];
+    expect(stored).toMatchObject({
+      owners: [{ role: 'agent', name: 'codex' }],
+      why_now: 'Unblocks the rollup',
+      acceptance: ['Shows lanes', 'Shows PRs'],
+      dependencies: [{ type: 'depends_on', task_id: 'RT-001', reason: 'needs the list: first' }],
+      owned_paths: ['src/'],
+      resources: [{ kind: 'test', role: 'validates', ref: 'src/a.test.ts' }],
+    });
+    expect(stored).not.toHaveProperty('reviewers');
+    expect(stored.receipts[0].resources).toEqual([{ kind: 'pull_request', role: 'implements', ref: 'acme/app#5' }]);
+
+    const canopyPath = path.join(repoRoot, 'canopytag', 'canopy.json');
+    expect(buildTodoHistory(readCanopy(canopyPath), readRepoArchive(canopyPath), { id: 'RT-002' }))
+      .toContain('Pull requests: acme/app#5');
+  });
+
+  it('explains a malformed flag and writes nothing', () => {
+    const before = JSON.stringify(canopy());
+    const attempt = cli('todos', ['update', 'RT-002', '--project', 'PRJ-001', '--dependency', 'after:RT-001', ...agent]);
+    expect(attempt.status).toBe(1);
+    expect(attempt.stderr).toContain('Dependency must be');
+    expect(JSON.stringify(canopy())).toBe(before);
+  });
+});
+
 describe('parseOwner', () => {
   it('accepts bare roles and role:name', () => {
     expect(parseOwner('agent')).toBe('agent');
     expect(parseOwner('agent:codex')).toEqual({ role: 'agent', name: 'codex' });
+  });
+});
+
+describe('packet flag parsers', () => {
+  it('keeps colons in reasons and refs', () => {
+    expect(parseDependency('blocks:RT-002:waits: on review')).toEqual({ type: 'blocks', task_id: 'RT-002', reason: 'waits: on review' });
+    expect(parseDependency('related:RT-003')).toEqual({ type: 'related', task_id: 'RT-003' });
+    expect(parseResource('documentation:reference:https://example.com/a:b'))
+      .toEqual({ kind: 'documentation', role: 'reference', ref: 'https://example.com/a:b' });
+  });
+
+  it('refuses malformed edges and resources', () => {
+    expect(() => parseDependency('after:RT-001')).toThrow('Dependency must be');
+    expect(() => parseDependency('blocks:')).toThrow('Dependency must be');
+    expect(() => parseResource('test:validates')).toThrow('Resource must be');
+    expect(() => parseResource('pr:implements:#5')).toThrow('Resource must be');
+  });
+
+  it('clears text fields to null and lists to [], refusing unknown names and conflicts', () => {
+    expect(applyClears({ tags: undefined }, ['why-now', 'tags'])).toEqual({ tags: [], why_now: null });
+    expect(() => applyClears({}, ['constructor'])).toThrow('Cannot clear');
+    expect(() => applyClears({ acceptance: ['x'] }, ['acceptance'])).toThrow('conflicts');
   });
 });

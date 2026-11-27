@@ -166,6 +166,52 @@ completion time. Moving away from `done` clears it. Updates appear in Activity
 with their author and can be rejected while the edited values still match.
 The optional `receipt` records an attributed evidence summary on a project TODO.
 
+Project TODOs also carry an execution packet: why the work matters now, who
+should carry and review it, what counts as done, what it depends on, and which
+paths it may touch.
+
+```bash
+canopytag todos update RT-002 --project PRJ-001 --owner agent:codex --reviewer human \
+  --why-now "Refresh failures log users out" --acceptance "401 retries once" --acceptance "Tests cover expiry" \
+  --dependency depends_on:RT-001 --owned-path src/auth/ --resource test:validates:src/auth/token.test.ts \
+  --agent-name "<model>"
+canopytag todos update RT-002 --project PRJ-001 --clear reviewers --agent-name "<model>"
+```
+
+Each list flag replaces the whole list, so repeat it for every item you want
+kept. `--clear <field>` empties one field. In MCP, send the snake_case field
+(`why_now`, `owners`, `open_questions`, ...); a list replaces the current one,
+and `[]` or `null` clears it. An owner or reviewer is a lane (`human`, `agent`,
+or `agent:<name>`); session IDs belong in claims and receipts, not on the TODO.
+Dependencies must name another TODO in the same project and cannot form a
+blocking cycle. A milestone must exist in the project, and paths must be
+repo-relative. File TODOs keep the lightweight fields.
+
+### Link Work To Pull Requests
+
+A pull request that advances a TODO opens its body with a `Tracks:` line naming
+the TODO and its project from this repo's `canopytag/canopy.json`. Commit
+messages and work-claim purposes can carry the same line:
+
+```text
+Tracks: RT-002 · PRJ-001
+```
+
+Name the project alone when the work has no TODO. IDs are per repository, so
+qualify one from elsewhere, as in "CanopyTag PRJ-002". When the pull request
+opens or merges, record it on the TODO:
+
+```bash
+canopytag todos update RT-002 --project PRJ-001 --pr 42 --agent-name "<model>"
+canopytag todos update RT-002 --project PRJ-001 --status done --pr 42 --receipt "PR #42 merged" --agent-name "<model>"
+canopytag todos --id RT-002
+```
+
+`--pr` (`pr` in MCP) takes `42`, `#42`, `owner/repo#42` or a GitHub pull
+request URL, and stores `#42` for this repository's own pull requests. It
+appends a receipt that links the pull request; repeating the same link adds
+nothing. `todos --id` lists the pull requests a TODO links.
+
 For staged suggestions, open **Review suggestion** in Activity to compare the
 current and proposed values. **Apply** writes the proposed change after a stale
 check. **Dismiss** closes the proposal and keeps it in the review history.

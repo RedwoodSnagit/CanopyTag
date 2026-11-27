@@ -15,16 +15,18 @@
 
 import { parseArgs } from 'node:util';
 import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
-import { todoCreateSchema, todoRecords, todoUpdateSchema } from '../backend/lib/todos.js';
+import { linkedPullRequests, todoCreateSchema, todoRecords, todoUpdateSchema } from '../backend/lib/todos.js';
 import type { Canopy, CanopyArchive, FileCanopy, Priority } from '../shared/types.js';
-import { isInactiveTodoStatus, TODO_STATUSES } from '../shared/types.js';
+import {
+  isInactiveTodoStatus, RESOURCE_KINDS, RESOURCE_ROLES, TASK_DEPENDENCY_TYPES, TODO_STATUSES,
+} from '../shared/types.js';
 import {
   resolveCanopyPath, resolveRepoRoot, truncate,
   CORE_OPTIONS, FILTER_OPTIONS, LIST_OPTIONS,
   parseBaseFilters, filterFiles, needsGitDates, fetchGitDates,
   type FileFilters,
 } from './shared.js';
-import { findProject } from './projects.js';
+import { findProject, parseOwner } from './projects.js';
 
 export interface TodoRow {
   id: string;
@@ -237,8 +239,10 @@ export function buildTodoHistory(
   if (!rows.length) return 'No TODOs match.';
   const lines = entries.map(({ item, filePath, projectId, archivedAt }) => {
     const source = item.sourceComment ? `\n  Source comment ${item.sourceComment.file}#${item.sourceComment.commentId}` : '';
+    const prs = linkedPullRequests(item);
+    const linked = prs.length ? `\n  Pull requests: ${prs.join(', ')}` : '';
     const history = archivedAt ? ` [archived ${archivedAt}]` : '';
-    return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${source}`;
+    return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${source}${linked}`;
   });
   if (opts.id && rows.length > 1) lines.push(`\n${rows.length} matches for ${opts.id}. Use the owning scope to disambiguate.`);
   if (omitted) lines.push(`\n${omitted} more TODOs. Use --limit ${rows.length} to see all.`);
@@ -343,6 +347,48 @@ Options:
   }
 }
 
+/** `--clear` names, mapped to the update_todo field each one empties. */
+const CLEAR_FIELDS = {
+  'why-now': 'why_now', milestone: 'milestone_id', owners: 'owners', reviewers: 'reviewers',
+  acceptance: 'acceptance', dependencies: 'dependencies', questions: 'open_questions',
+  'owned-paths': 'owned_paths', 'excluded-paths': 'excluded_paths', resources: 'resources',
+  risks: 'residual_risks', tags: 'tags',
+} as const;
+
+/** Sets each named field to its cleared value: null for text fields, [] for lists. */
+export function applyClears<T extends Record<string, unknown>>(input: T, names: string[]): T {
+  const result: Record<string, unknown> = { ...input };
+  for (const name of names) {
+    if (!Object.hasOwn(CLEAR_FIELDS, name)) {
+      throw new Error(`Cannot clear "${name}". Clear one of: ${Object.keys(CLEAR_FIELDS).join(', ')}.`);
+    }
+    const field = CLEAR_FIELDS[name as keyof typeof CLEAR_FIELDS];
+    if (input[field] !== undefined) throw new Error(`--clear ${name} conflicts with the flag that sets it.`);
+    result[field] = field === 'why_now' || field === 'milestone_id' ? null : [];
+  }
+  return result as T;
+}
+
+/** Parses `type:task-id[:reason]` into a dependency edge. */
+export function parseDependency(value: string) {
+  const [type, taskId, ...reason] = value.split(':');
+  if (!(TASK_DEPENDENCY_TYPES as readonly string[]).includes(type) || !taskId?.trim()) {
+    throw new Error(`Dependency must be type:task-id[:reason] with type ${TASK_DEPENDENCY_TYPES.join(', ')}, not "${value}".`);
+  }
+  const why = reason.join(':').trim();
+  return { type, task_id: taskId.trim(), ...(why ? { reason: why } : {}) };
+}
+
+/** Parses `kind:role:ref`; the ref keeps any further colons, as in a URL. */
+export function parseResource(value: string) {
+  const [kind, role, ...rest] = value.split(':');
+  const ref = rest.join(':').trim();
+  if (!(RESOURCE_KINDS as readonly string[]).includes(kind) || !(RESOURCE_ROLES as readonly string[]).includes(role) || !ref) {
+    throw new Error(`Resource must be kind:role:ref, with kind ${RESOURCE_KINDS.join(', ')} and role ${RESOURCE_ROLES.join(', ')}, not "${value}".`);
+  }
+  return { kind, role, ref };
+}
+
 async function runUpdate(args: string[]): Promise<void> {
   const { values, positionals } = parseArgs({
     args,
@@ -354,11 +400,24 @@ async function runUpdate(args: string[]): Promise<void> {
       status: { type: 'string' },
       'expected-status': { type: 'string' },
       receipt: { type: 'string' },
+      pr: { type: 'string' },
       text: { type: 'string' },
       priority: { type: 'string' },
       difficulty: { type: 'string' },
       tag: { type: 'string', multiple: true },
       'clear-tags': { type: 'boolean' },
+      'why-now': { type: 'string' },
+      milestone: { type: 'string' },
+      owner: { type: 'string', multiple: true },
+      reviewer: { type: 'string', multiple: true },
+      acceptance: { type: 'string', multiple: true },
+      dependency: { type: 'string', multiple: true },
+      question: { type: 'string', multiple: true },
+      'owned-path': { type: 'string', multiple: true },
+      'excluded-path': { type: 'string', multiple: true },
+      resource: { type: 'string', multiple: true },
+      risk: { type: 'string', multiple: true },
+      clear: { type: 'string', multiple: true },
       'agent-name': { type: 'string' },
       'agent-session': { type: 'string' },
     },
@@ -373,7 +432,26 @@ async function runUpdate(args: string[]): Promise<void> {
   --difficulty <1-5|none>     Set or clear difficulty
   --tag <tag>                 Replace TODO tags (repeat for each tag)
   --clear-tags                Clear TODO tags
-  --receipt <summary>        Append a project TODO evidence receipt
+
+Project TODOs only:
+  --receipt <summary>         Append an evidence receipt
+  --pr <ref>                  Link a pull request (#123, owner/repo#123, or its URL) with a receipt;
+                              add --receipt to word its summary
+  --why-now <text>            Why this work matters now
+  --milestone <id>            A milestone in the same project
+  --owner <lane>              Who should carry it: human, agent, or role:name (repeat)
+  --reviewer <lane>           Who should review it (repeat)
+  --acceptance <text>         One acceptance criterion (repeat)
+  --dependency <edge>         type:task-id[:reason]; type is ${TASK_DEPENDENCY_TYPES.join(', ')} (repeat)
+  --question <text>           A decision the work still needs (repeat)
+  --owned-path <path>         A path this work may edit (repeat)
+  --excluded-path <path>      A path this work must leave alone (repeat)
+  --resource <ref>            kind:role:ref, such as test:validates:src/a.test.ts (repeat)
+  --risk <text>               A risk the work leaves behind (repeat)
+  --clear <field>             Clear a field: ${Object.keys(CLEAR_FIELDS).join(', ')} (repeat)
+
+Each list flag replaces the whole list, so pass every item to keep.
+
   --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
   --agent-session <id>        Optional session identifier
   --repo, -r <path>           Target repo (or REPO_ROOT)`);
@@ -386,7 +464,7 @@ async function runUpdate(args: string[]): Promise<void> {
   if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
 
   const { handleUpdateTodo } = await import('../mcp/tools/writes.js');
-  const params = todoUpdateSchema.parse({
+  const input = {
     id: positionals[0],
     file: values.file,
     project: values.project,
@@ -396,9 +474,23 @@ async function runUpdate(args: string[]): Promise<void> {
     priority: values.priority === undefined ? undefined : Number(values.priority),
     difficulty: values.difficulty === 'none' ? null
       : values.difficulty === undefined ? undefined : Number(values.difficulty),
-    tags: values['clear-tags'] ? [] : values.tag,
+    tags: values.tag,
     receipt: values.receipt,
-  });
+    pr: values.pr,
+    why_now: values['why-now'],
+    milestone_id: values.milestone,
+    owners: values.owner?.map(parseOwner),
+    reviewers: values.reviewer?.map(parseOwner),
+    acceptance: values.acceptance,
+    dependencies: values.dependency?.map(parseDependency),
+    open_questions: values.question,
+    owned_paths: values['owned-path'],
+    excluded_paths: values['excluded-path'],
+    resources: values.resource?.map(parseResource),
+    residual_risks: values.risk,
+  };
+  const clears = [...(values.clear ?? []), ...(values['clear-tags'] ? ['tags'] : [])];
+  const params = todoUpdateSchema.parse(applyClears(input, clears));
   console.log(handleUpdateTodo(resolveCanopyPath(values.repo), {
     ...params,
     agent_name: agentName,

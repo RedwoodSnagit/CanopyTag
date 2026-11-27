@@ -149,6 +149,119 @@ describe('handleUpdateTodo', () => {
   });
 });
 
+describe('project TODO execution packets', () => {
+  const author = { role: 'agent' as const, name: 'Seed' };
+  const task = (id: string) => ({ id, text: `Task ${id}`, priority: 3 as const, status: 'open' as const, createdAt: '2026-04-01T00:00:00Z', createdBy: author });
+  const project = () => readCanopy(canopyPath).projects!['PRJ-001'];
+  const second = { id: 'RT-002', project: 'PRJ-001', agent_name: 'Test Model' };
+
+  beforeEach(() => {
+    const canopy = readCanopy(canopyPath);
+    canopy.files['src/auth.ts'].todos = [task('RT-009')];
+    canopy.projects = {
+      'PRJ-001': {
+        id: 'PRJ-001', name: 'Auth', status: 'active', createdAt: '2026-04-01T00:00:00Z', createdBy: author,
+        milestones: [{ id: 'M1', name: 'First cut' }],
+        todos: [task('RT-001'), task('RT-002')],
+      },
+    };
+    writeCanopy(canopyPath, canopy);
+  });
+
+  it('writes, clears, and rejects packet fields through Activity', () => {
+    handleUpdateTodo(canopyPath, {
+      ...second,
+      why_now: 'Refresh failures log users out',
+      milestone_id: 'M1',
+      acceptance: ['Retries once', 'Tests cover expiry'],
+      dependencies: [{ type: 'depends_on', task_id: 'RT-001', reason: 'Needs the client' }],
+      owners: [{ role: 'agent', name: 'codex' }],
+      reviewers: ['human'],
+      open_questions: ['Which timeout?'],
+      owned_paths: ['src\\auth.ts'],
+      excluded_paths: ['docs/'],
+      resources: [
+        { kind: 'test', role: 'validates', ref: 'src/auth.test.ts' },
+        { kind: 'pull_request', role: 'implements', ref: 'https://github.com/acme/app/pull/7' },
+      ],
+      residual_risks: ['Clock skew untested'],
+    });
+    const written = project().todos![1];
+    expect(written).toMatchObject({
+      whyNow: 'Refresh failures log users out',
+      milestoneId: 'M1',
+      acceptance: ['Retries once', 'Tests cover expiry'],
+      dependencies: [{ type: 'depends_on', taskId: 'RT-001', reason: 'Needs the client' }],
+      owners: [{ role: 'agent', name: 'codex' }],
+      reviewers: ['human'],
+      openQuestions: ['Which timeout?'],
+      ownedPaths: ['src/auth.ts'],
+      excludedPaths: ['docs/'],
+      resources: [
+        { kind: 'test', role: 'validates', ref: 'src/auth.test.ts' },
+        { kind: 'pull_request', role: 'implements', ref: 'acme/app#7' },
+      ],
+      residualRisks: ['Clock skew untested'],
+    });
+    const onDisk = fs.readFileSync(canopyPath, 'utf-8');
+    expect(onDisk).toContain('"why_now"');
+    expect(onDisk).toContain('"task_id"');
+    expect(readAgentManifest(manifestPath).entries[0].fields).toEqual(expect.arrayContaining(['todos.whyNow', 'todos.dependencies']));
+
+    handleUpdateTodo(canopyPath, { ...second, why_now: null, acceptance: [], owners: [] });
+    const cleared = project().todos![1];
+    expect(cleared).not.toHaveProperty('whyNow');
+    expect(cleared).not.toHaveProperty('acceptance');
+    expect(cleared).not.toHaveProperty('owners');
+    expect(cleared.reviewers).toEqual(['human']);
+
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-002', action: 'reject' });
+    expect(project().todos![1]).toEqual(written);
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'reject' });
+    expect(project().todos![1]).toEqual(task('RT-002'));
+  });
+
+  it('refuses packet values that doctor would reject, leaving the file untouched', () => {
+    handleUpdateTodo(canopyPath, { ...second, dependencies: [{ type: 'depends_on', task_id: 'RT-001' }] });
+    const before = fs.readFileSync(canopyPath, 'utf-8');
+    const update = (fields: Record<string, unknown>) => () => handleUpdateTodo(canopyPath, { ...second, ...fields } as never);
+
+    expect(() => handleUpdateTodo(canopyPath, { file: 'src/auth.ts', id: 'RT-009', agent_name: 'Test Model', acceptance: ['x'] }))
+      .toThrow('project TODOs only');
+    expect(() => handleUpdateTodo(canopyPath, { file: 'src/auth.ts', id: 'RT-009', agent_name: 'Test Model', receipt: 'x' }))
+      .toThrow('project TODOs only');
+    expect(update({ dependencies: [{ type: 'blocks', task_id: 'RT-404' }] })).toThrow('not a TODO in project PRJ-001');
+    expect(update({ dependencies: [{ type: 'related', task_id: 'RT-002' }] })).toThrow('cannot depend on itself');
+    expect(update({ dependencies: [{ type: 'related', task_id: 'RT-001' }, { type: 'related', task_id: 'RT-001' }] }))
+      .toThrow('listed twice');
+    expect(update({ id: 'RT-001', dependencies: [{ type: 'depends_on', task_id: 'RT-002' }] })).toThrow('blocking cycle');
+    expect(update({ milestone_id: 'M9' })).toThrow('Milestone M9');
+    expect(update({ owned_paths: ['../outside'] })).toThrow('parent-directory traversal');
+    expect(update({ excluded_paths: ['C:\\Users\\x'] })).toThrow('absolute path');
+    expect(update({ resources: [{ kind: 'file', role: 'input', ref: '/etc/hosts' }] })).toThrow('absolute path');
+    expect(update({ owners: [{ role: 'agent', name: 'codex', session: 'run-1' }] })).toThrow();
+    expect(update({ pr: 'not a ref' })).toThrow('must not contain spaces');
+    expect(fs.readFileSync(canopyPath, 'utf-8')).toBe(before);
+    // A related edge is not a blocking cycle.
+    expect(update({ id: 'RT-001', dependencies: [{ type: 'related', task_id: 'RT-002' }] })).not.toThrow();
+  });
+
+  it('links pull requests with receipts and records each link once', () => {
+    handleUpdateTodo(canopyPath, { ...second, pr: '#12' });
+    expect(project().todos![1].receipts).toEqual([expect.objectContaining({
+      id: 'AR-RT002-001', kind: 'change', outcome: 'recorded', summary: 'Linked pull request #12',
+      resources: [{ kind: 'pull_request', role: 'implements', ref: '#12' }],
+    })]);
+    expect(handleUpdateTodo(canopyPath, { ...second, pr: '12' })).toContain('already matches');
+
+    handleUpdateTodo(canopyPath, { ...second, status: 'done', pr: '12', receipt: 'PR #12 merged' });
+    const done = project().todos![1];
+    expect(done.status).toBe('done');
+    expect(done.receipts!.map(receipt => receipt.summary)).toEqual(['Linked pull request #12', 'PR #12 merged']);
+    expect(done.receipts![1].resources).toEqual([{ kind: 'pull_request', role: 'implements', ref: '#12' }]);
+  });
+});
+
 describe('handleAddComment', () => {
   it('adds a comment with dynamic agent attribution and returns the ID', () => {
     const result = handleAddComment(canopyPath, {

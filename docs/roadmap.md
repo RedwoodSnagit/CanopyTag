@@ -19,6 +19,12 @@ Working now:
   MCP tools, so agents without the MCP server can plan work
 - `publish-check`: scans each unpushed commit, its message and uncommitted
   changes for terms from a local, Git-ignored list before a push
+- Project TODO execution packets are writable through `todos update` and
+  `canopytag_update_todo`: owner and reviewer lanes, why-now, acceptance,
+  dependencies, milestone, owned and excluded paths, resources and residual
+  risks, validated against the project before the write
+- Pull request links: a `Tracks: <TODO-id> · <PRJ-id>` line in PR bodies and
+  commits, `todos update --pr` receipts, and linked PRs in `todos --id`
 - Read-only recent-comments lookup in CLI/MCP with date, author, role, type,
   text, file, and feature filters. It preserves existing comment identity and
   attribution and adds no resolution state; comments remain attributed findings,

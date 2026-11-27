@@ -175,7 +175,8 @@ export interface TodoCommentRef {
 // Project-owned TODOs may opt into this richer execution packet. File TODOs
 // remain the lightweight Todo contract, and every existing project TODO is a
 // valid Task because all project-only fields are additive.
-export type TaskDependencyType = 'blocks' | 'depends_on' | 'parent_child' | 'related';
+export const TASK_DEPENDENCY_TYPES = ['blocks', 'depends_on', 'parent_child', 'related'] as const;
+export type TaskDependencyType = (typeof TASK_DEPENDENCY_TYPES)[number];
 
 export interface TaskDependency {
   type: TaskDependencyType;
@@ -183,26 +184,18 @@ export interface TaskDependency {
   reason?: string;
 }
 
-export type ResourceKind =
-  | 'file'
-  | 'component'
-  | 'documentation'
-  | 'tool'
-  | 'procedure'
-  | 'dataset'
-  | 'artifact'
-  | 'command'
-  | 'test'
-  | 'output';
+// A pull_request ref is "#123" for this repository's own PRs, or
+// "owner/repo#123" for another repository's.
+export const RESOURCE_KINDS = [
+  'file', 'component', 'documentation', 'tool', 'procedure', 'dataset', 'artifact', 'command', 'test', 'output',
+  'pull_request',
+] as const;
+export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 
-export type ResourceRole =
-  | 'implements'
-  | 'governs'
-  | 'use_for'
-  | 'input'
-  | 'validates'
-  | 'must_produce'
-  | 'reference';
+export const RESOURCE_ROLES = [
+  'implements', 'governs', 'use_for', 'input', 'validates', 'must_produce', 'reference',
+] as const;
+export type ResourceRole = (typeof RESOURCE_ROLES)[number];
 
 export interface ResourceRef {
   kind: ResourceKind;
@@ -760,9 +753,16 @@ export interface AgentManifestTodoUndo {
   todo: Todo;
 }
 
+/** Project-only execution packet fields that update_todo can replace or clear. */
+export const TASK_PACKET_FIELDS = [
+  'whyNow', 'acceptance', 'dependencies', 'milestoneId', 'owners', 'reviewers', 'openQuestions',
+  'ownedPaths', 'excludedPaths', 'resources', 'residualRisks',
+] as const;
+export type TaskPacketField = (typeof TASK_PACKET_FIELDS)[number];
+
 export type TodoUpdateFields = Partial<Pick<Todo,
   'text' | 'priority' | 'difficulty' | 'status' | 'tags' | 'completedAt'
-> & Pick<Task, 'receipts'>>;
+> & Pick<Task, 'receipts' | TaskPacketField>>;
 
 export interface AgentManifestTodoUpdateUndo {
   type: 'todo-update';

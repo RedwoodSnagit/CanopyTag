@@ -14,6 +14,7 @@ import { readAgentManifest, resolveAgentManifestPathFromCanopyPath } from '../ba
 import { readCanopy } from '../backend/lib/canopy.js';
 import { getLastModifiedBatch } from '../backend/lib/git-info.js';
 import { findProjectTaskDependencyCycles } from '../shared/project-tasks.js';
+import { unsafeRepoPathReason as unsafePathReason } from '../shared/repo-paths.js';
 import type {
   ActionReceiptKind,
   ActionReceiptOutcome,
@@ -29,7 +30,11 @@ import type {
   Task,
   TaskDependencyType,
 } from '../shared/types.js';
-import { checkFreshness, isUnattributedAgent, normalizeRelation, TODO_STATUSES } from '../shared/types.js';
+import {
+  checkFreshness, isUnattributedAgent, normalizeRelation, TODO_STATUSES,
+  RESOURCE_KINDS as RESOURCE_KIND_VALUES, RESOURCE_ROLES as RESOURCE_ROLE_VALUES,
+  TASK_DEPENDENCY_TYPES as TASK_DEPENDENCY_TYPE_VALUES,
+} from '../shared/types.js';
 import { discoverTrackedFiles } from './coverage.js';
 import {
   resolveCanopyPath,
@@ -93,13 +98,9 @@ const SCOPE_MEMBER_ROLES = new Set<ScopeMemberRole>([
   'component', 'entrypoint', 'canonical_document', 'test', 'resource',
 ]);
 const TASK_STATUSES = new Set<string>(TODO_STATUSES);
-const TASK_DEPENDENCY_TYPES = new Set<TaskDependencyType>(['blocks', 'depends_on', 'parent_child', 'related']);
-const RESOURCE_KINDS = new Set<ResourceKind>([
-  'file', 'component', 'documentation', 'tool', 'procedure', 'dataset', 'artifact', 'command', 'test', 'output',
-]);
-const RESOURCE_ROLES = new Set<ResourceRole>([
-  'implements', 'governs', 'use_for', 'input', 'validates', 'must_produce', 'reference',
-]);
+const TASK_DEPENDENCY_TYPES = new Set<TaskDependencyType>(TASK_DEPENDENCY_TYPE_VALUES);
+const RESOURCE_KINDS = new Set<ResourceKind>(RESOURCE_KIND_VALUES);
+const RESOURCE_ROLES = new Set<ResourceRole>(RESOURCE_ROLE_VALUES);
 const RECEIPT_KINDS = new Set<ActionReceiptKind>(['change', 'commit', 'validation', 'output', 'review', 'decision']);
 const RECEIPT_OUTCOMES = new Set<ActionReceiptOutcome>(['recorded', 'passed', 'failed', 'accepted', 'rejected']);
 const RICH_TASK_FIELDS = [
@@ -109,20 +110,6 @@ const RICH_TASK_FIELDS = [
 
 function normalizeRepoPath(value: string): string {
   return value.replace(/\\/g, '/');
-}
-
-function unsafePathReason(value: string): string | undefined {
-  const normalized = normalizeRepoPath(value);
-  if (path.posix.isAbsolute(normalized) || path.win32.isAbsolute(value)) {
-    return 'absolute path';
-  }
-  if (normalized.split('/').includes('..')) {
-    return 'parent-directory traversal';
-  }
-  if (normalized.length === 0 || normalized === '.') {
-    return 'empty or repository-root path';
-  }
-  return undefined;
 }
 
 function clampIssueLimit(value?: number): number {

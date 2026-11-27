@@ -282,6 +282,8 @@ canopytag todos --archive                # browse archived file and project TODO
 canopytag todos restore RT-001 --file src/lib/api.ts
 canopytag todos add --project PRJ-001 --text "Retry on 401" --agent-name "<model>"
 canopytag todos update RT-001 --project PRJ-001 --status in_progress --agent-name "<model>"
+canopytag todos update RT-001 --project PRJ-001 --owner agent:codex --acceptance "Retries once" --agent-name "<model>"
+canopytag todos update RT-001 --project PRJ-001 --pr 42 --agent-name "<model>"   # link a pull request
 canopytag comments --feature auth --type finding # recent comments in a feature
 
 canopytag tags                           # browse tag usage
@@ -423,7 +425,7 @@ or to a client settings file that supports `mcpServers`:
 | `canopytag_annotate` | Update file metadata |
 | `canopytag_add_comment` | Add observations, even on locked files |
 | `canopytag_add_todo` | Create a TODO with an optional link to its source comment |
-| `canopytag_update_todo` | Edit a TODO or append a project receipt through Activity-reviewed writes |
+| `canopytag_update_todo` | Edit a TODO, its project execution packet (owners, acceptance, dependencies, paths, resources), receipts, or linked pull requests through Activity-reviewed writes |
 | `canopytag_restore_todo` | Reopen an archived TODO in its original file or project |
 | `canopytag_add_project` | Create a reviewable project context |
 | `canopytag_update_project` | Replace selected project fields through reviewed writes |

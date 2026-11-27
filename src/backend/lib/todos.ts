@@ -1,7 +1,14 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import type { ActionReceipt, ArchivedTodo, Author, Canopy, CanopyArchive, Project, Task, TodoCommentRef, TodoRecord, TodoUpdateFields } from '../../shared/types.js';
-import { isInactiveTodoStatus, TODO_STATUSES } from '../../shared/types.js';
+import type {
+  ActionReceipt, ArchivedTodo, Author, Canopy, CanopyArchive, Project, ResourceRef, Task, TaskPacketField,
+  TodoCommentRef, TodoRecord, TodoUpdateFields,
+} from '../../shared/types.js';
+import {
+  isInactiveTodoStatus, RESOURCE_KINDS, RESOURCE_ROLES, TASK_DEPENDENCY_TYPES, TODO_STATUSES,
+} from '../../shared/types.js';
+import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
+import { unsafeRepoPathReason } from '../../shared/repo-paths.js';
 import { nextTodoId, reserveTodoId } from './canopy.js';
 
 const scopeSchema = {
@@ -23,6 +30,15 @@ export const todoCreateSchema = z.object({
     .describe('Existing file comment that prompted this TODO'),
 });
 
+// A lane says who should carry the work. Session IDs belong in claims and
+// receipts, which record who actually did.
+const laneSchema = z.union([
+  z.enum(['human', 'agent']),
+  z.object({ role: z.enum(['human', 'agent']), name: textSchema.optional() }).strict(),
+]);
+const textList = z.array(textSchema);
+const PACKET_ONLY = 'Project TODO only. Replaces the list; send [] to clear.';
+
 export const todoUpdateSchema = z.object({
   ...scopeSchema,
   id: textSchema.describe('Existing TODO ID'),
@@ -33,7 +49,61 @@ export const todoUpdateSchema = z.object({
   difficulty: rating.nullable().optional().describe('Difficulty 1-5, or null to clear'),
   tags: tags.optional().describe('Replacement TODO tags. Send [] to clear.'),
   receipt: textSchema.optional().describe('Project TODO only. Append a short summary of completed work or evidence.'),
+  pr: textSchema.optional().describe(
+    'Project TODO only. Link a pull request ("#123", "owner/repo#123", or its URL) with a receipt. Combine with receipt to word the summary.'),
+  why_now: textSchema.nullable().optional().describe('Project TODO only. Why this work matters now, or null to clear.'),
+  milestone_id: textSchema.nullable().optional().describe('Project TODO only. A milestone ID in the same project, or null to clear.'),
+  acceptance: textList.optional().describe(`Acceptance criteria. ${PACKET_ONLY}`),
+  dependencies: z.array(z.object({
+    type: z.enum(TASK_DEPENDENCY_TYPES),
+    task_id: textSchema.describe('Another TODO in the same project'),
+    reason: textSchema.optional(),
+  })).optional().describe(`Typed edges to other TODOs in the project. ${PACKET_ONLY}`),
+  owners: z.array(laneSchema).optional().describe(`Lanes that should carry the work, such as {role:"agent",name:"codex"}. ${PACKET_ONLY}`),
+  reviewers: z.array(laneSchema).optional().describe(`Lanes that should review the work. ${PACKET_ONLY}`),
+  open_questions: textList.optional().describe(`Decisions the work still needs. ${PACKET_ONLY}`),
+  owned_paths: textList.optional().describe(`Repo-relative paths this work may edit. ${PACKET_ONLY}`),
+  excluded_paths: textList.optional().describe(`Repo-relative paths this work must leave alone. ${PACKET_ONLY}`),
+  resources: z.array(z.object({
+    kind: z.enum(RESOURCE_KINDS),
+    role: z.enum(RESOURCE_ROLES),
+    ref: textSchema,
+    label: textSchema.optional(),
+  })).optional().describe(`Files, tools, tests, outputs, or pull requests the work uses or produces. ${PACKET_ONLY}`),
+  residual_risks: textList.optional().describe(`Known risks the work leaves behind. ${PACKET_ONLY}`),
 });
+
+type TodoUpdateParams = z.output<typeof todoUpdateSchema>;
+
+/** The snake_case input field that sets each packet field. */
+const PACKET_INPUTS: Record<TaskPacketField, keyof TodoUpdateParams> = {
+  whyNow: 'why_now', acceptance: 'acceptance', dependencies: 'dependencies', milestoneId: 'milestone_id',
+  owners: 'owners', reviewers: 'reviewers', openQuestions: 'open_questions', ownedPaths: 'owned_paths',
+  excludedPaths: 'excluded_paths', resources: 'resources', residualRisks: 'residual_risks',
+};
+
+/**
+ * Canonical form for a pull request reference, so receipts written by
+ * different agents join on the same string: "#123" for this repository,
+ * "owner/repo#123" for another. Other forges' references pass through.
+ */
+export function normalizePullRequestRef(value: string): string {
+  const ref = value.trim();
+  if (/^#?\d+$/.test(ref)) return `#${ref.replace(/^#/, '')}`;
+  const url = /^https?:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)(?:[/?#].*)?$/i.exec(ref);
+  if (url) return `${url[1]}/${url[2]}#${url[3]}`;
+  if (/\s/.test(ref)) throw new TodoError(`Pull request reference "${value}" must not contain spaces.`);
+  return ref;
+}
+
+/** Pull requests a project TODO links, from its resources and receipts, in first-seen order. */
+export function linkedPullRequests(todo: Task): string[] {
+  const refs = [
+    ...(todo.resources ?? []),
+    ...(todo.receipts ?? []).flatMap(receipt => receipt.resources ?? []),
+  ].filter(resource => resource.kind === 'pull_request').map(resource => resource.ref);
+  return [...new Set(refs)];
+}
 
 export const todoRestoreSchema = z.object({
   ...scopeSchema, id: textSchema,
@@ -92,7 +162,66 @@ export function createTodo(canopy: Canopy, archive: CanopyArchive, params: z.out
   return { owner, todo };
 }
 
-export function updateTodo(canopy: Canopy, params: z.output<typeof todoUpdateSchema>, author: Author) {
+function safePaths(values: string[], field: string): string[] {
+  return values.map(value => {
+    const problem = unsafeRepoPathReason(value);
+    if (problem) throw new TodoError(`${field} "${value}" is an unsafe ${problem}; use a repo-relative path.`);
+    return value.replace(/\\/g, '/');
+  });
+}
+
+/**
+ * The execution packet part of a project TODO update. An empty list or null
+ * clears a field (its patch value is undefined), and every reference is
+ * checked here so a write cannot leave work that doctor would reject.
+ */
+function packetPatch(projectId: string, project: Project, todo: Task, params: TodoUpdateParams): TodoUpdateFields {
+  const patch: TodoUpdateFields = {};
+  const list = <T>(values: T[]) => values.length ? values : undefined;
+  if (params.why_now !== undefined) patch.whyNow = params.why_now ?? undefined;
+  if (params.milestone_id !== undefined) {
+    if (params.milestone_id !== null && !project.milestones?.some(milestone => milestone.id === params.milestone_id)) {
+      throw new TodoError(`Milestone ${params.milestone_id} is not defined in project ${projectId}.`, 404);
+    }
+    patch.milestoneId = params.milestone_id ?? undefined;
+  }
+  if (params.acceptance !== undefined) patch.acceptance = list(params.acceptance);
+  if (params.owners !== undefined) patch.owners = list(params.owners);
+  if (params.reviewers !== undefined) patch.reviewers = list(params.reviewers);
+  if (params.open_questions !== undefined) patch.openQuestions = list(params.open_questions);
+  if (params.residual_risks !== undefined) patch.residualRisks = list(params.residual_risks);
+  if (params.owned_paths !== undefined) patch.ownedPaths = list(safePaths(params.owned_paths, 'Owned path'));
+  if (params.excluded_paths !== undefined) patch.excludedPaths = list(safePaths(params.excluded_paths, 'Excluded path'));
+  if (params.resources !== undefined) {
+    patch.resources = list(params.resources.map(({ kind, role, ref, label }): ResourceRef => {
+      const stored = kind === 'pull_request' ? normalizePullRequestRef(ref)
+        : ['file', 'component', 'documentation'].includes(kind) ? safePaths([ref], `${kind} resource`)[0] : ref;
+      return label ? { kind, role, ref: stored, label } : { kind, role, ref: stored };
+    }));
+  }
+  if (params.dependencies !== undefined) {
+    const seen = new Set<string>();
+    const dependencies = params.dependencies.map(({ type, task_id, reason }) => {
+      if (task_id === todo.id) throw new TodoError(`TODO ${todo.id} cannot depend on itself.`);
+      if (!project.todos?.some(task => task.id === task_id)) {
+        throw new TodoError(`Task ${task_id} is not a TODO in project ${projectId}.`, 404);
+      }
+      const key = `${type}\u0000${task_id}`;
+      if (seen.has(key)) throw new TodoError(`Dependency ${type} ${task_id} is listed twice.`);
+      seen.add(key);
+      return reason ? { type, taskId: task_id, reason } : { type, taskId: task_id };
+    });
+    const proposed = (project.todos ?? []).map(task => task === todo ? { ...task, dependencies } : task);
+    const cycle = findProjectTaskDependencyCycles(proposed).find(ids => ids.includes(todo.id));
+    if (cycle) {
+      throw new TodoError(`These dependencies would make a blocking cycle: ${[...cycle, cycle[0]].join(' -> ')}.`, 409);
+    }
+    patch.dependencies = list(dependencies);
+  }
+  return patch;
+}
+
+export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Author) {
   const owner = todoOwner(canopy, params);
   const matches = (owner.record?.todos ?? []).filter(todo => todo.id === params.id);
   if (matches.length !== 1) {
@@ -102,6 +231,12 @@ export function updateTodo(canopy: Canopy, params: z.output<typeof todoUpdateSch
   const [todo]: Task[] = matches;
   if (params.expected_status !== undefined && todo.status !== params.expected_status) {
     throw new TodoError(`TODO ${todo.id} in ${owner.label} has status ${todo.status}; expected ${params.expected_status}.`, 409);
+  }
+
+  const packetInputs = Object.values(PACKET_INPUTS).filter(input => params[input] !== undefined);
+  const projectOnly = [...packetInputs, ...(['receipt', 'pr'] as const).filter(input => params[input] !== undefined)];
+  if (!owner.projectId && projectOnly.length) {
+    throw new TodoError(`${projectOnly.join(', ')}: available for project TODOs only. File TODOs keep the lightweight fields.`);
   }
 
   const now = new Date().toISOString();
@@ -114,20 +249,33 @@ export function updateTodo(canopy: Canopy, params: z.output<typeof todoUpdateSch
     patch.status = params.status;
     patch.completedAt = params.status === 'done' ? now : undefined;
   }
-  if (params.receipt !== undefined) {
-    if (!owner.projectId) throw new TodoError('Receipts are available for project TODOs.');
-    if (!(todo.receipts ?? []).some(receipt => receipt.summary === params.receipt && isDeepStrictEqual(receipt.actor, author))) {
-      const used = new Set((todo.receipts ?? []).map(receipt => receipt.id));
+  if (owner.projectId) Object.assign(patch, packetPatch(owner.projectId, owner.record as Project, todo, params));
+
+  const prRef = params.pr === undefined ? undefined : normalizePullRequestRef(params.pr);
+  const summary = params.receipt ?? (prRef && `Linked pull request ${prRef}`);
+  if (summary !== undefined) {
+    const receipts = todo.receipts ?? [];
+    const linksPr = (receipt: ActionReceipt) =>
+      !prRef || (receipt.resources ?? []).some(resource => resource.kind === 'pull_request' && resource.ref === prRef);
+    // Repeating a write records nothing new: the same summary from the same
+    // actor, or a bare --pr for a PR the TODO already links.
+    const duplicate = params.receipt === undefined
+      ? linkedPullRequests(todo).includes(prRef!)
+      : receipts.some(receipt => receipt.summary === params.receipt && isDeepStrictEqual(receipt.actor, author) && linksPr(receipt));
+    if (!duplicate) {
+      const used = new Set(receipts.map(receipt => receipt.id));
       const receiptId = (number: number) => `AR-${todo.id.replaceAll('-', '')}-${String(number).padStart(3, '0')}`;
       let number = 1;
       while (used.has(receiptId(number))) number += 1;
       const receipt: ActionReceipt = {
-        id: receiptId(number), kind: 'change', outcome: 'recorded', summary: params.receipt, actor: author, recordedAt: now,
+        id: receiptId(number), kind: 'change', outcome: 'recorded', summary, actor: author, recordedAt: now,
       };
-      patch.receipts = [...(todo.receipts ?? []), receipt];
+      if (prRef) receipt.resources = [{ kind: 'pull_request', role: 'implements', ref: prRef }];
+      patch.receipts = [...receipts, receipt];
     }
   }
-  if ([params.text, params.priority, params.difficulty, params.tags, params.status, params.receipt].every(value => value === undefined)) {
+  if (!projectOnly.length
+    && [params.text, params.priority, params.difficulty, params.tags, params.status].every(value => value === undefined)) {
     throw new TodoError('Provide at least one TODO field to update.');
   }
 

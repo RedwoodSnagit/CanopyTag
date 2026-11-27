@@ -201,6 +201,7 @@ export function buildProjectDetail(
         lines.push('    Receipts:');
         for (const receipt of todo.receipts) {
           lines.push(`      - ${receipt.id} ${receipt.kind}/${receipt.outcome} ${receipt.recordedAt} by ${formatAuthor(receipt.actor)} — ${receipt.summary}`);
+          for (const resource of receipt.resources ?? []) lines.push(`        ${resource.role} ${resource.kind}: ${resource.ref}`);
           if (receipt.residualRisk) lines.push(`        Residual risk: ${receipt.residualRisk}`);
         }
       }

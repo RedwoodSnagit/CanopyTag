@@ -120,6 +120,11 @@ Use:
   narrow, attributed comment on the real file. State the observation or
   suggested correction; a comment is not approval, a score, or a release
   decision.
+- Work on this checkout is planned as projects and TODOs in
+  `canopytag/canopy.json` (`canopytag projects`). Commits and pull requests
+  that advance a TODO carry `Tracks: <TODO-id> · <PRJ-id>`. Record the TODO's
+  lane and acceptance with `todos update --owner/--acceptance`, link its pull
+  request with `todos update --pr`, and close it with a receipt when it lands.
 
 ## MCP And Hooks
 
@@ -183,3 +188,6 @@ promotion workflows exist, agents should stage proposed lifecycle changes in
   artifacts.
 - Run `npm run build` and `npm test -- --run` for code changes.
 - Run `npm pack --dry-run --json` when changing packaging or root files.
+- Run `canopytag publish-check` before pushing. This repository is public, and
+  private names reach it more often through authored metadata (comments,
+  findings, receipts) than through code.
