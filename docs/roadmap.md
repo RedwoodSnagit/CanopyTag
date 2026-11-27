@@ -12,7 +12,13 @@ Working now:
 - Web UI with Explorer, Table, Projects, Graph, Analytics, and Activity views
 - Visible per-repo `canopytag/` metadata folder
 - CLI: `init`, `stats`, `ls`, `query`, `context`, `compare`, `projects`, `todos`,
-  `comments`, `health`, `doctor`, `work`, `analytics`, `coverage`, `mcp`, and `hook`
+  `comments`, `health`, `doctor`, `work`, `analytics`, `coverage`, `mcp`, `hook`,
+  and `publish-check`
+- CLI creation of projects and file or project TODOs (`projects add`,
+  `todos add`), with the same lock, attribution and Activity entries as the
+  MCP tools, so agents without the MCP server can plan work
+- `publish-check`: scans each unpushed commit, its message and uncommitted
+  changes for terms from a local, Git-ignored list before a push
 - Read-only recent-comments lookup in CLI/MCP with date, author, role, type,
   text, file, and feature filters. It preserves existing comment identity and
   attribution and adds no resolution state; comments remain attributed findings,

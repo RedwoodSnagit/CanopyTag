@@ -16,7 +16,8 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { withCanopyMetadataLock, writeCanopy, writeSettings } from '../backend/lib/canopy.js';
 import { emptyAgentManifest, resolveAgentManifestPath, writeAgentManifest } from '../backend/lib/agent-manifest.js';
-import { ensureProfileIgnored, readOrCreateProfile, resolveProfilePath } from '../backend/lib/profile.js';
+import { ensureLocalFileIgnored, ensureProfileIgnored, readOrCreateProfile, resolveProfilePath } from '../backend/lib/profile.js';
+import { DEFAULT_TERMS_FILE } from './publish-check.js';
 import { resolveRepoRoot, resolveCanopyPath, CORE_OPTIONS } from './shared.js';
 import type { Canopy } from '../shared/types.js';
 
@@ -57,11 +58,18 @@ if (!fs.existsSync(canopyDir)) {
   fs.mkdirSync(canopyDir, { recursive: true });
 }
 
+// Ignore the publish-check term list before it exists: the riskiest moment is
+// creating the file and committing everything before the check ever runs.
+function ensureTermListIgnored(): void {
+  ensureLocalFileIgnored(repoRoot, path.join(repoRoot, DEFAULT_TERMS_FILE), '# CanopyTag private-term list (never publish)');
+}
+
 withCanopyMetadataLock(canopyJsonPath, () => {
   // Check if already initialized.
   if (fs.existsSync(canopyJsonPath)) {
     const stat = fs.statSync(canopyJsonPath);
     ensureProfileIgnored(repoRoot, profilePath);
+    ensureTermListIgnored();
     readOrCreateProfile(profilePath, repoRoot);
     process.stdout.write(`Already initialized: ${canopyDir}\n`);
     process.stdout.write(`  canopy.json    ${(stat.size / 1024).toFixed(1)} KB\n`);
@@ -96,6 +104,7 @@ withCanopyMetadataLock(canopyJsonPath, () => {
   // Write local human profile and ignore it. This is intentionally not shared
   // project metadata; it prevents cloned repos from inheriting another user.
   ensureProfileIgnored(repoRoot, profilePath);
+  ensureTermListIgnored();
   readOrCreateProfile(profilePath, repoRoot);
 
   // Print result

@@ -23,6 +23,7 @@
  *   canopytag mcp [options]          # write project-local .mcp.json
  *   canopytag serve [options]        # start the backend JSON API (not the web UI)
  *   canopytag hook install           # install analytics hook
+ *   canopytag publish-check [options] # scan unpushed work for private terms
  */
 
 import { fileURLToPath } from 'node:url';
@@ -53,6 +54,7 @@ const COMMANDS = {
   mcp:       join(cliDir, 'mcp.ts'),
   coverage:  join(cliDir, 'coverage.ts'),
   hook:      join(cliDir, 'hook.ts'),
+  'publish-check': join(cliDir, 'publish-check.ts'),
   serve:     join(__dirname, '..', 'src', 'backend', 'server.ts'),
 };
 
@@ -77,6 +79,7 @@ Commands:
   mcp         Write or preview a project-local .mcp.json entry
   serve       Start the backend JSON API (does not serve the web UI)
   hook        Install/manage the analytics hook
+  publish-check  Scan unpushed commits and changes for private terms
 
 Run \`canopytag <command> --help\` for command-specific options.
 Global: --repo <path> or REPO_ROOT env to target a specific repo.

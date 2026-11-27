@@ -298,6 +298,7 @@ canopytag coverage                       # authored scopes + neutral repo invent
 canopytag coverage --scope production_candidate  # one scope's gaps/proposals
 canopytag mcp --repo /path/to/repo       # write project-local MCP config
 canopytag hook install                   # install Claude Code analytics hook
+canopytag publish-check                  # private terms in unpushed commits/changes
 ```
 
 Every command accepts `--help`. Most commands accept `--repo <path>`.

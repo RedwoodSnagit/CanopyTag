@@ -24,7 +24,9 @@ intended to be reviewable project knowledge:
   `canopy.json`.
 
 Treat these like documentation. If the repo is public, review them before
-committing or publishing.
+committing or publishing. Authored text is where private names usually slip
+in: a comment or finding that cites a path in another repository. Run
+`canopytag publish-check` before a push.
 
 Generated artifacts deserve a separate sharing decision. Small reproducible
 JSON evidence can be committed when collaborators benefit from the same view;
@@ -69,6 +71,9 @@ activity-feed undo; retain the original keyed metadata in version control.
 These files are local operating state and should not be committed:
 
 - `canopytag/profile.local.json` - local human identity for UI attribution.
+- `canopytag/private-terms.local.txt` - private names that must not reach a
+  public repository, read by `canopytag publish-check`. `init` and the check
+  itself keep it ignored; a tracked list is refused.
 - `canopytag/.analytics.json` - local agent read/edit/search heat.
 - `canopytag/.active_work.json` - local, expiring advisory work claims for
   concurrent agents or humans. Claims may link to shared TODO IDs, but the claim

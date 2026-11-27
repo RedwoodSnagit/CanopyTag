@@ -51,6 +51,7 @@ describe('canopytag init', () => {
 
     const ignore = fs.readFileSync(path.join(TEST_DIR, '.gitignore'), 'utf-8');
     expect(ignore).toContain('canopytag/profile.local.json');
+    expect(ignore).toContain('canopytag/private-terms.local.txt');
 
     expect(output).toContain('Initialized');
   });

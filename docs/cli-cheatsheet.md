@@ -281,3 +281,19 @@ For public repos, review or keep local the generated `.mcp.json` and
 `.claude/settings.json`; both may contain absolute paths from your machine. See
 [repo-local data hygiene](./repo-local-data.md) for the shared vs local file
 boundary.
+
+## Check Before Publishing
+
+```bash
+canopytag publish-check                     # commits ahead of upstream + working tree
+canopytag publish-check --base origin/main  # explicit base
+canopytag publish-check --tree              # audit every tracked file
+```
+
+Keep private names in `canopytag/private-terms.local.txt`: one term per line,
+case-insensitive, `/pattern/` for a regular expression, `#` for comments. The
+check keeps a list inside the repository out of Git and refuses a tracked one.
+Set `CANOPYTAG_PRIVATE_TERMS` to share one list across several repositories.
+Each outgoing commit is scanned on its own, because a term added and later
+removed is still in published history. Exit status 1 means hits, so the
+command works as a pre-push hook.
