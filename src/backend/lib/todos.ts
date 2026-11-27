@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { ActionReceipt, ArchivedTodo, Author, Canopy, CanopyArchive, Project, Task, TodoCommentRef, TodoRecord, TodoUpdateFields } from '../../shared/types.js';
+import { isInactiveTodoStatus, TODO_STATUSES } from '../../shared/types.js';
 import { nextTodoId, reserveTodoId } from './canopy.js';
 
 const scopeSchema = {
@@ -8,7 +9,7 @@ const scopeSchema = {
   project: z.string().trim().min(1).optional().describe('Project ID or exact name. Mutually exclusive with file.'),
 };
 const textSchema = z.string().trim().min(1);
-const statusSchema = z.enum(['open', 'in_progress', 'done', 'deferred']);
+const statusSchema = z.enum(TODO_STATUSES);
 const rating = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]);
 const tags = z.array(textSchema);
 
@@ -158,7 +159,7 @@ export function archiveTodo(canopy: Canopy, archive: CanopyArchive, params: z.ou
   const matches = todos.filter(todo => todo.id === params.id);
   if (matches.length !== 1) throw new TodoError(`TODO ${params.id} is missing or ambiguous in ${owner.label}.`, matches.length ? 409 : 404);
   const [todo] = matches;
-  if (todo.status !== 'done' && todo.status !== 'deferred') throw new TodoError('Finish or defer this TODO before archiving.');
+  if (!isInactiveTodoStatus(todo.status)) throw new TodoError('Finish, defer, or dismiss this TODO before archiving.');
   if (owner.projectId && todos.some(task => task !== todo && (task as Task).dependencies?.some(edge => edge.taskId === todo.id))) {
     throw new TodoError('This TODO is referenced by another project task. Keep it in the project to preserve dependencies.', 409);
   }

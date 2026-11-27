@@ -646,7 +646,7 @@ function taskReadiness(task: Task, byTaskId: Map<string, TaskReadiness>): TaskRe
 }
 
 function preferredProjectTaskId(detail: ProjectDetail): string | null {
-  const taskOrder: TaskReadinessState[] = ['in_progress', 'claimed', 'ready', 'blocked', 'deferred', 'done'];
+  const taskOrder: TaskReadinessState[] = ['in_progress', 'claimed', 'ready', 'blocked', 'deferred', 'done', 'dismissed'];
   const byTaskId = new Map(detail.taskReadiness.map(item => [item.taskId, item]));
   const tasks = detail.project.todos ?? [];
   for (const state of taskOrder) {
@@ -931,7 +931,8 @@ function projectStateColor(state: TaskReadinessState): string {
     case 'claimed': return 'var(--color-p2)';
     case 'in_progress': return 'var(--color-closeness-3)';
     case 'done': return 'var(--color-text-muted)';
-    case 'deferred': return 'var(--color-border)';
+    case 'deferred':
+    case 'dismissed': return 'var(--color-border)';
     default: return 'var(--color-border)';
   }
 }

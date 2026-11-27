@@ -477,8 +477,7 @@ function FileTable({ data, onRowClick }: { data: MergedFileRecord[]; onRowClick:
         id: 'expand',
         header: '',
         cell: ({ row }) => {
-          const count = row.original.todos.length;
-          if (count === 0) return <span className="w-4" />;
+          if (!row.original.todos.some(todo => todo.status !== 'dismissed')) return <span className="w-4" />;
           return (
             <button
               onClick={(event) => {
@@ -615,7 +614,7 @@ function FileTable({ data, onRowClick }: { data: MergedFileRecord[]; onRowClick:
                     </td>
                   ))}
                 </tr>
-                {expanded[row.original.path] && row.original.todos.map(todo => (
+                {expanded[row.original.path] && row.original.todos.filter(todo => todo.status !== 'dismissed').map(todo => (
                   <tr key={`${row.id}-${todo.id}`} className={TABLE_EXPANDED_ROW_CLASS}>
                     <td className="px-2 py-1" />
                     <td colSpan={2} className="px-2 py-1">
@@ -1334,6 +1333,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
   } = useWorkspace();
   const [tableMode, setTableMode] = useState<TableMode>(initialMode);
   const [showArchive, setShowArchive] = useState(false);
+  const [showDismissed, setShowDismissed] = useState(false);
   const [manifestEntries, setManifestEntries] = useState<AgentManifestEntry[]>([]);
   const [manifestLoading, setManifestLoading] = useState(false);
   const [manifestError, setManifestError] = useState<string | null>(null);
@@ -1393,6 +1393,11 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
     return buildTodoRows(index, projects);
   }, [index, projects]);
 
+  const visibleTodoRows = useMemo(
+    () => showDismissed ? todoRows : todoRows.filter(row => row.status !== 'dismissed'),
+    [showDismissed, todoRows]
+  );
+  const hasDismissed = todoRows.some(row => row.status === 'dismissed');
   const openTodoCount = useMemo(
     () => countOpenTodoRows(todoRows),
     [todoRows]
@@ -1491,14 +1496,20 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
         <ScoreTable scoreRows={scoreRows} onRowClick={handleRowClick} />
       ) : tableMode === 'todos' ? (
         <>
-          <div className="mb-2 flex">
+          <div className="mb-2 flex gap-2">
             <button type="button" aria-pressed={showArchive} onClick={() => setShowArchive(value => !value)}
               className="rounded border border-border px-2 py-1 text-xs text-text-secondary hover:border-accent hover:text-text-primary">
               {showArchive ? 'Back to TODOs' : 'Archived TODOs'}
             </button>
+            {!showArchive && hasDismissed && (
+              <button type="button" aria-pressed={showDismissed} onClick={() => setShowDismissed(value => !value)}
+                className="rounded border border-border px-2 py-1 text-xs text-text-secondary hover:border-accent hover:text-text-primary">
+                {showDismissed ? 'Hide dismissed' : 'Show dismissed'}
+              </button>
+            )}
           </div>
           {showArchive ? <TodoArchive onRestored={() => Promise.all([loadIndex(), loadProjects()])} />
-            : <TodoTable todoRows={todoRows} onRowClick={handleTodoRowClick} />}
+            : <TodoTable todoRows={visibleTodoRows} onRowClick={handleTodoRowClick} />}
         </>
       ) : tableMode === 'projects' ? (
         <ProjectLane

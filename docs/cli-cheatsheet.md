@@ -113,7 +113,13 @@ canopytag analytics --days 7
 
 `todos` is the aggregate of Canopy-native file and project TODOs. It labels the
 owning scope and does not claim to scan every Markdown backlog or inline source
-marker.
+marker. The default list shows open and in-progress work. Use `--all` to include
+done, deferred, and dismissed TODOs that are still in the index.
+
+Use `deferred` when the TODO should come back later. Use `dismissed` when you
+have decided to drop it. In the web UI, **Show dismissed** reveals those items.
+Reopen a live item by setting its status to `open`. To keep it in the archive
+instead, choose **Archive** in the UI and use the normal archive restore flow.
 
 Look up an exact ID to get full text and every owning scope, including archived
 matches. Use `--archive` for the history list, or `--source-file` and
@@ -138,6 +144,7 @@ Update an existing TODO by ID and its owning file or project.
 ```bash
 canopytag todos update RT-001 --file src/auth/token.ts --expected-status open --status in_progress --agent-name "<model>"
 canopytag todos update RT-002 --project PRJ-001 --status done --agent-name "<model>"
+canopytag todos update RT-003 --file src/auth/token.ts --status dismissed --agent-name "<model>"
 canopytag todos update RT-002 --project PRJ-001 --receipt "Integration checks passed" --agent-name "<model>"
 canopytag todos update --help
 ```

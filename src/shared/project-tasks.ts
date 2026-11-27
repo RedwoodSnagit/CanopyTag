@@ -176,7 +176,7 @@ export function resolveProjectTaskReadiness(
 
     const taskBlockers = blockers.get(task.id) ?? [];
     let state: TaskReadinessState;
-    if (task.status === 'done' || task.status === 'deferred' || task.status === 'in_progress') {
+    if (task.status === 'done' || task.status === 'deferred' || task.status === 'dismissed' || task.status === 'in_progress') {
       state = task.status;
     } else if (taskBlockers.some(blocker => blocker.kind !== 'claim')) {
       state = 'blocked';

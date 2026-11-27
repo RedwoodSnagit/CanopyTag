@@ -9,7 +9,7 @@ import type {
   TaskReadinessState,
   Todo,
 } from '../../shared/types';
-import { normalizeAuthor } from '../../shared/types';
+import { isInactiveTodoStatus, normalizeAuthor } from '../../shared/types';
 import { api } from '../lib/api';
 import { PRIORITY_COLORS } from '../lib/tokens';
 
@@ -45,6 +45,7 @@ const READINESS_CLASSES: Record<TaskReadinessState, string> = {
   in_progress: 'border-accent/50 bg-accent/10 text-accent',
   done: 'border-[var(--color-status-neutral-border)] bg-[var(--color-status-neutral-bg)] text-[var(--color-status-neutral-text)]',
   deferred: 'border-[var(--color-status-neutral-border)] bg-[var(--color-status-neutral-bg)] text-[var(--color-status-neutral-text)]',
+  dismissed: 'border-[var(--color-status-neutral-border)] bg-[var(--color-status-neutral-bg)] text-[var(--color-status-neutral-text)]',
 };
 
 function isOpenTodo(todo: Todo): boolean {
@@ -114,7 +115,9 @@ function CountCard({ label, value }: { label: string; value: number }) {
 export function projectTaskCompletionLabel(project: Project, openTodoCount: number): string | null {
   if (project.status === 'done') return 'Project complete';
   if (project.status === 'active' && (project.todos?.length ?? 0) > 0 && openTodoCount === 0) {
-    return 'All recorded tasks complete · awaiting next decision';
+    return project.todos?.every(todo => todo.status === 'done')
+      ? 'All recorded tasks complete · awaiting next decision'
+      : 'No open tasks · awaiting next decision';
   }
   return null;
 }
@@ -153,17 +156,19 @@ export function ProjectTaskList({
   readiness: TaskReadiness[];
   renderActions?: (task: Task) => React.ReactNode;
 }) {
+  const [showDismissed, setShowDismissed] = useState(false);
+  const dismissedCount = tasks.filter(task => task.status === 'dismissed').length;
   const readinessByTask = new Map(readiness.map(item => [item.taskId, item]));
-  const sorted = [...tasks].sort((a, b) => {
+  const sorted = tasks.filter(task => showDismissed || task.status !== 'dismissed').sort((a, b) => {
     if (isOpenTodo(a) !== isOpenTodo(b)) return isOpenTodo(a) ? -1 : 1;
     return a.priority - b.priority || a.id.localeCompare(b.id);
   });
 
-  if (sorted.length === 0) {
+  if (tasks.length === 0) {
     return <p className="rounded border border-dashed border-border p-3 text-sm text-text-muted">No project-owned tasks.</p>;
   }
 
-  return (
+  const list = (
     <ul className="space-y-2">
       {sorted.map(task => {
         const resolved = readinessByTask.get(task.id);
@@ -230,6 +235,18 @@ export function ProjectTaskList({
       })}
     </ul>
   );
+
+  return (
+    <>
+      {dismissedCount > 0 && (
+        <button type="button" aria-pressed={showDismissed} onClick={() => setShowDismissed(value => !value)}
+          className="mb-2 text-xs text-text-secondary hover:text-text-primary">
+          {showDismissed ? 'Hide dismissed' : 'Show dismissed'} ({dismissedCount})
+        </button>
+      )}
+      {sorted.length ? list : <p className="text-sm text-text-muted">No visible project tasks.</p>}
+    </>
+  );
 }
 
 function ProjectTaskEditor({ project, task, onSaved }: { project: string; task?: Task; onSaved: () => Promise<void> }) {
@@ -260,7 +277,7 @@ function ProjectTaskEditor({ project, task, onSaved }: { project: string; task?:
           <button type="button" disabled={busy} className={buttonClass} onClick={() => { setError(undefined); setEditing(true); }}>
             {task ? 'Edit task' : 'Add task'}
           </button>
-          {task && (task.status === 'done' || task.status === 'deferred') && (
+          {task && isInactiveTodoStatus(task.status) && (
             <button type="button" disabled={busy} className={buttonClass} onClick={() => {
               void save(() => api.archiveProjectTodo(project, task.id));
             }}>Archive</button>
@@ -298,6 +315,7 @@ function ProjectTaskEditor({ project, task, onSaved }: { project: string; task?:
             {task && <label className="text-xs text-text-secondary">Status<select name="status" className={inputClass} defaultValue={task.status}>
               <option value="open">Open</option><option value="in_progress">In progress</option>
               <option value="done">Done</option><option value="deferred">Deferred</option>
+              <option value="dismissed">Dismissed</option>
             </select></label>}
           </div>
           {task && <label className="block text-xs text-text-secondary">Completion receipt<textarea name="receipt" rows={2} className={inputClass} placeholder="What changed or how it was verified" /></label>}

@@ -68,9 +68,20 @@ describe('ProjectLane helpers', () => {
 
   it('makes an active project with no open recorded work visibly await a human decision', () => {
     const project = summary('PRJ-004', 'active').project;
-    expect(projectTaskCompletionLabel(project, 0)).toBe('All recorded tasks complete · awaiting next decision');
+    const completed = { ...project, todos: project.todos!.map(todo => ({ ...todo, status: 'done' as const })) };
+    expect(projectTaskCompletionLabel(completed, 0)).toBe('All recorded tasks complete · awaiting next decision');
     expect(projectTaskCompletionLabel(project, 1)).toBeNull();
     expect(projectTaskCompletionLabel({ ...project, status: 'done' }, 1)).toBe('Project complete');
+  });
+
+  it('keeps dismissed tasks recoverable without presenting them as complete or active', () => {
+    const project = summary('PRJ-004', 'active').project;
+    const task = { ...project.todos![0], status: 'dismissed' as const, text: 'Retained proposal' };
+    const html = renderToStaticMarkup(<ProjectTaskList tasks={[task]} readiness={[]} />);
+
+    expect(projectTaskCompletionLabel({ ...project, todos: [task] }, 0)).toBe('No open tasks · awaiting next decision');
+    expect(html).toContain('Show dismissed');
+    expect(html).not.toContain(task.text);
   });
 
   it('renders compact rich task packets with readiness, resources, and receipts', () => {

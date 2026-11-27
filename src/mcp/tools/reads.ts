@@ -261,7 +261,7 @@ export function registerReadTools(server: McpServer): void {
       format: z.enum(['text', 'json']).optional(),
       priority: z.number().min(1).max(5).optional().describe('Max priority level (e.g. 2 = P1+P2)'),
       limit: z.number().int().positive().optional().describe('Max list results. Exact IDs return every match.'),
-      all: z.boolean().optional().describe('Include done/deferred'),
+      all: z.boolean().optional().describe('Include done, deferred, and dismissed TODOs'),
     },
     async (params) => {
       try {

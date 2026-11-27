@@ -29,7 +29,7 @@ import type {
   Task,
   TaskDependencyType,
 } from '../shared/types.js';
-import { checkFreshness, isUnattributedAgent, normalizeRelation } from '../shared/types.js';
+import { checkFreshness, isUnattributedAgent, normalizeRelation, TODO_STATUSES } from '../shared/types.js';
 import { discoverTrackedFiles } from './coverage.js';
 import {
   resolveCanopyPath,
@@ -92,7 +92,7 @@ const SCOPE_SUBJECT_KINDS = new Set<ScopeSubjectKind>(['file', 'directory']);
 const SCOPE_MEMBER_ROLES = new Set<ScopeMemberRole>([
   'component', 'entrypoint', 'canonical_document', 'test', 'resource',
 ]);
-const TASK_STATUSES = new Set(['open', 'in_progress', 'done', 'deferred']);
+const TASK_STATUSES = new Set<string>(TODO_STATUSES);
 const TASK_DEPENDENCY_TYPES = new Set<TaskDependencyType>(['blocks', 'depends_on', 'parent_child', 'related']);
 const RESOURCE_KINDS = new Set<ResourceKind>([
   'file', 'component', 'documentation', 'tool', 'procedure', 'dataset', 'artifact', 'command', 'test', 'output',

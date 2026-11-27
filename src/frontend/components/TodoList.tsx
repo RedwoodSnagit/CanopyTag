@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Todo, Priority, TodoStatus } from '../../shared/types';
+import { isInactiveTodoStatus } from '../../shared/types';
 import { api } from '../lib/api';
 import { useWorkspace } from '../stores/workspace';
 import { PRIORITY_COLORS } from '../lib/tokens';
@@ -33,16 +34,16 @@ export function TodoList({ path, todos }: Props) {
   const [priority, setPriority] = useState<Priority>(3);
   const [difficulty, setDifficulty] = useState<number | ''>('');
   const [tagInput, setTagInput] = useState('');
+  const [showDismissed, setShowDismissed] = useState(false);
   const [pendingTags, setPendingTags] = useState<string[]>([]);
   const [error, setError] = useState<string>();
   const refreshSelectedFile = useWorkspace(s => s.refreshSelectedFile);
   const currentAuthor = useWorkspace(s => s.profile?.currentAuthor ?? { role: 'human' as const });
 
-  const handleToggle = async (todo: Todo) => {
-    const newStatus: TodoStatus = todo.status === 'done' ? 'open' : 'done';
+  const changeStatus = async (todo: Todo, status: TodoStatus) => {
     setError(undefined);
     try {
-      await api.updateTodo(path, todo.id, { status: newStatus, expectedStatus: todo.status });
+      await api.updateTodo(path, todo.id, { status, expectedStatus: todo.status });
       await refreshSelectedFile();
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error));
@@ -108,7 +109,8 @@ export function TodoList({ path, todos }: Props) {
     setPendingTags(pendingTags.filter(t => t !== tag));
   };
 
-  const sortedTodos = [...todos].sort((a, b) => {
+  const dismissedCount = todos.filter(todo => todo.status === 'dismissed').length;
+  const sortedTodos = todos.filter(todo => showDismissed || todo.status !== 'dismissed').sort((a, b) => {
     // Active items first, then deferred/done history, then by priority.
     const aOpen = a.status === 'open' || a.status === 'in_progress';
     const bOpen = b.status === 'open' || b.status === 'in_progress';
@@ -122,21 +124,30 @@ export function TodoList({ path, todos }: Props) {
         TODOs {todos.length > 0 && <span className="text-text-muted">({todos.filter(t => t.status === 'open' || t.status === 'in_progress').length} open)</span>}
       </label>
       {error && <p role="alert" className="text-xs text-error">{error}</p>}
+      {dismissedCount > 0 && (
+        <button type="button" aria-pressed={showDismissed} onClick={() => setShowDismissed(value => !value)}
+          className="mb-2 text-xs text-text-secondary hover:text-text-primary">
+          {showDismissed ? 'Hide dismissed' : 'Show dismissed'} ({dismissedCount})
+        </button>
+      )}
 
       {sortedTodos.length > 0 && (
         <ul className="space-y-1 mb-2">
           {sortedTodos.map(todo => (
             <li key={todo.id} className="flex items-start gap-2 group">
-              <input
-                type="checkbox"
-                checked={todo.status === 'done'}
-                onChange={() => handleToggle(todo)}
-                className="accent-forest-500 w-4 h-4 cursor-pointer mt-0.5"
-              />
+              {todo.status !== 'dismissed' && (
+                <input
+                  type="checkbox"
+                  checked={todo.status === 'done'}
+                  onChange={() => { void changeStatus(todo, todo.status === 'done' ? 'open' : 'done'); }}
+                  className="accent-forest-500 w-4 h-4 cursor-pointer mt-0.5"
+                />
+              )}
               <div className="flex-1 min-w-0">
                 <span className={`text-sm ${todo.status === 'done' ? 'line-through text-forest-600' : 'text-forest-200'}`}>
                   {todo.text}
                 </span>
+                {todo.status === 'dismissed' && <span className="ml-2 text-xs text-text-muted">Dismissed</span>}
                 {todo.sourceComment && <p className="text-xs text-text-muted">{todo.sourceComment.file}#{todo.sourceComment.commentId}</p>}
                 {todo.tags && todo.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1 mt-1">
@@ -152,7 +163,14 @@ export function TodoList({ path, todos }: Props) {
                   D{todo.difficulty}
                 </span>
               )}
-              {(todo.status === 'done' || todo.status === 'deferred') && (
+              {todo.status === 'dismissed' ? (
+                <button type="button" onClick={() => { void changeStatus(todo, 'open'); }}
+                  className="text-xs text-text-muted hover:text-text-primary">Reopen</button>
+              ) : todo.status !== 'done' && (
+                <button type="button" onClick={() => { void changeStatus(todo, 'dismissed'); }}
+                  className="text-xs text-text-muted hover:text-text-primary">Dismiss</button>
+              )}
+              {isInactiveTodoStatus(todo.status) && (
                 <button type="button" onClick={() => { void handleArchive(todo.id); }}
                   className="text-xs text-text-muted hover:text-text-primary">Archive</button>
               )}

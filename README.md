@@ -300,6 +300,11 @@ canopytag hook install                   # install Claude Code analytics hook
 
 Every command accepts `--help`. Most commands accept `--repo <path>`.
 
+Use **Deferred** for TODOs you plan to revisit and **Dismissed** for work
+you've decided to set aside. Dismissed file and project TODOs are hidden by
+default. Use **Show dismissed** in the web UI or `canopytag todos --all` to
+find and reopen them. They can also be archived and restored.
+
 ### Meaningful Coverage
 
 Whole-repository annotation percentage is an inventory statistic, not a product

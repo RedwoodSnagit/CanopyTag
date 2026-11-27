@@ -4,7 +4,12 @@
 // stable data, not structural keys.
 
 export type Priority = 1 | 2 | 3 | 4 | 5;
-export type TodoStatus = 'open' | 'in_progress' | 'done' | 'deferred';
+export const TODO_STATUSES = ['open', 'in_progress', 'done', 'deferred', 'dismissed'] as const;
+export type TodoStatus = (typeof TODO_STATUSES)[number];
+
+export function isInactiveTodoStatus(status: TodoStatus): boolean {
+  return status === 'done' || status === 'deferred' || status === 'dismissed';
+}
 export type FileStatus = 'active' | 'draft' | 'deprecated' | 'experimental' | 'superseded' | 'archived';
 export type AuthorityLevel = 'idea' | 'blueprint' | 'guideline' | 'specification' | 'standard';
 export type AuthorRole = 'human' | 'agent';
@@ -243,7 +248,7 @@ export interface Milestone {
   completedAt?: string;
 }
 
-export type TaskReadinessState = 'ready' | 'blocked' | 'claimed' | 'in_progress' | 'done' | 'deferred';
+export type TaskReadinessState = 'ready' | 'blocked' | 'claimed' | Exclude<TodoStatus, 'open'>;
 export type TaskReadinessBlockerKind = 'dependency' | 'decision' | 'claim' | 'invalid';
 
 export interface TaskReadinessBlocker {

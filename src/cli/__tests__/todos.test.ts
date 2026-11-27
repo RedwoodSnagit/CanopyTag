@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildTodoHistory, collectTodos } from '../todos';
-import { createTodo, archiveTodo, commentFollowUps, restoreTodo, updateTodo } from '../../backend/lib/todos';
+import { createTodo, archiveTodo, commentFollowUps, restoreTodo, todoUpdateSchema, updateTodo } from '../../backend/lib/todos';
 import { filterFiles } from '../shared';
 import type { Canopy } from '../../shared/types';
 
@@ -79,6 +79,37 @@ const TEST_CANOPY: Canopy = {
 };
 
 describe('TODO history and evidence', () => {
+  it.each(['file', 'project'] as const)('dismisses, archives and reopens a %s TODO', (scope) => {
+    const canopy = structuredClone(TEST_CANOPY);
+    const author = { role: 'human' as const, name: 'Reviewer' };
+    const project = { id: 'PRJ-001', name: 'Auth', status: 'active' as const, createdAt: '2026-03-20', createdBy: author };
+    canopy.projects = { [project.id]: project };
+    const owner = scope === 'file' ? { file: 'src/main.ts' } : { project: project.id };
+    const archive = { version: 1, items: [] };
+    const { todo } = createTodo(canopy, archive, { ...owner, text: 'Old proposal', priority: 2 }, author);
+    const { id } = todo;
+    const dismiss = () => updateTodo(canopy, todoUpdateSchema.parse({
+      ...owner, id, status: 'dismissed', expected_status: 'open',
+    }), author);
+
+    dismiss();
+    expect(todo).toMatchObject({ id, status: 'dismissed', createdBy: author });
+    expect(todo.completedAt).toBeUndefined();
+    expect(collectTodos(canopy).some(row => row.id === id)).toBe(false);
+    expect(collectTodos(canopy, { all: true })).toContainEqual(expect.objectContaining({ id, status: 'dismissed' }));
+    expect(buildTodoHistory(canopy, archive, { id })).toContain('dismissed');
+
+    updateTodo(canopy, todoUpdateSchema.parse({ ...owner, id, status: 'open', expected_status: 'dismissed' }), author);
+    expect(collectTodos(canopy)).toContainEqual(expect.objectContaining({ id, status: 'open' }));
+
+    dismiss();
+    expect(archiveTodo(canopy, archive, { ...owner, id }).item.status).toBe('dismissed');
+    expect(buildTodoHistory(canopy, archive, { id, archive: true })).toContain('dismissed');
+    expect(restoreTodo(canopy, archive, { ...owner, id }).todo)
+      .toMatchObject({ id, status: 'open', text: 'Old proposal', createdBy: author });
+  });
+
+
   it('finds every owner for a legacy duplicate and returns complete archived records', () => {
     const canopy = structuredClone(TEST_CANOPY);
     const path = 'src/workflows/a/very/long/path/to/a/source/file.ts';

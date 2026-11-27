@@ -51,6 +51,22 @@ describe('project task readiness', () => {
     expect(countTaskReadiness(readiness)).toEqual({ ready: 1, blocked: 1, claimed: 0 });
   });
 
+  it('keeps a dismissed task out of ready work without completing its dependency', () => {
+    const tasks = [
+      baseTask('RT-001', 'dismissed'),
+      { ...baseTask('RT-002'), dependencies: [{ type: 'depends_on' as const, taskId: 'RT-001' }] },
+    ];
+
+    const readiness = resolveProjectTaskReadiness(project(tasks));
+    expect(readiness[0]).toMatchObject({ taskId: 'RT-001', state: 'dismissed' });
+    expect(readiness[1]).toMatchObject({
+      taskId: 'RT-002',
+      state: 'blocked',
+      blockers: [{ kind: 'dependency', ref: 'RT-001', message: 'Depends on RT-001, which is dismissed.' }],
+    });
+    expect(countTaskReadiness(readiness)).toEqual({ ready: 0, blocked: 1, claimed: 0 });
+  });
+
   it('interprets blocks in the declared direction and surfaces missing decisions', () => {
     const tasks = [
       { ...baseTask('RT-001'), dependencies: [{ type: 'blocks' as const, taskId: 'RT-002' }] },

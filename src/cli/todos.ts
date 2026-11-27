@@ -7,7 +7,7 @@
  *   canopytag todos --tag release-blocker     # scoped to tag
  *   canopytag todos --feature core            # scoped to feature
  *   canopytag todos --priority 2              # P1 and P2 only
- *   canopytag todos --all                     # include done/deferred
+ *   canopytag todos --all                     # include inactive TODOs
  *   canopytag todos --repo /path/to/repo      # specify repo root
  *   canopytag todos update <id> --help       # update one existing TODO
  */
@@ -16,6 +16,7 @@ import { parseArgs } from 'node:util';
 import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
 import { todoRecords, todoUpdateSchema } from '../backend/lib/todos.js';
 import type { Canopy, CanopyArchive, FileCanopy, Priority } from '../shared/types.js';
+import { isInactiveTodoStatus, TODO_STATUSES } from '../shared/types.js';
 import {
   resolveCanopyPath, resolveRepoRoot, truncate,
   CORE_OPTIONS, FILTER_OPTIONS, LIST_OPTIONS,
@@ -57,7 +58,7 @@ export function collectTodos(canopy: Canopy, filters: TodoFilters = {}, fileEntr
     // No feature filter here — handled by filterFiles upstream
 
     for (const todo of fc.todos) {
-      if (!filters.all && (todo.status === 'done' || todo.status === 'deferred')) continue;
+      if (!filters.all && isInactiveTodoStatus(todo.status)) continue;
       if (filters.maxPriority && todo.priority > filters.maxPriority) continue;
 
       // Tag filter: match TODO tags OR file tags (unique OR logic for todos command)
@@ -99,7 +100,7 @@ export function collectTodos(canopy: Canopy, filters: TodoFilters = {}, fileEntr
       if (filters.project && projectKey !== filters.project && project.id !== filters.project) continue;
       if (filters.feature && !(project.featureIds ?? []).includes(filters.feature)) continue;
       for (const todo of project.todos ?? []) {
-        if (!filters.all && (todo.status === 'done' || todo.status === 'deferred')) continue;
+        if (!filters.all && isInactiveTodoStatus(todo.status)) continue;
         if (filters.maxPriority && todo.priority > filters.maxPriority) continue;
         if (filters.tag && !(todo.tags ?? []).some(tag => tag.toLowerCase() === filters.tag!.toLowerCase())) continue;
 
@@ -285,7 +286,7 @@ Options:
       --git-before <date>       Source file git-modified on or before ISO date
   -p, --priority <1-5>    Show up to this priority (e.g. 2 = P1+P2)
   -n, --limit <count>     Max results (default: 20)
-  -a, --all               Include done/deferred TODOs
+  -a, --all               Include done, deferred, and dismissed TODOs
   -h, --help              Show this help`);
     return;
   }
@@ -363,7 +364,7 @@ async function runUpdate(args: string[]): Promise<void> {
   if (values.help) {
     console.log(`Usage: canopytag todos update <id> (--file <path> | --project <id-or-name>) [options]
 
-  --status <status>           open, in_progress, done, or deferred
+  --status <status>           ${TODO_STATUSES.join(', ')}
   --expected-status <status>  Require this current status
   --text <text>               Replace the description
   --priority <1-5>            Set priority

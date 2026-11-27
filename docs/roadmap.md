@@ -23,7 +23,7 @@ Working now:
 - MCP read/write tools for agent integration
 - Scoped file and project TODO updates via `canopytag todos update` and
   `canopytag_update_todo`, with attribution, a current-status check, and
-  guarded Activity rejection
+  guarded Activity rejection. Dismissed TODOs are excluded from active lists and can be reopened or archived.
 - Exact TODO lookup, durable TODO IDs, archive browsing and reopening, and
   source-comment links for follow-up TODOs
 - Project task creation, status edits, and completion receipts in the UI.
