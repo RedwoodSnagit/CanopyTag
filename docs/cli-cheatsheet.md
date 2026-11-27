@@ -139,6 +139,15 @@ its original ID, source link, and receipts. Pass
 Use `--archived-at` or MCP `archived_at` to select among older entries that
 share an ID and owner.
 
+Create a TODO on exactly one file or project. Use it for work you are
+logging for later or for someone else, not for a step you are about to take.
+
+```bash
+canopytag todos add --project PRJ-001 --text "Retry the refresh on 401" --priority 2 --tag auth --agent-name "<model>"
+canopytag todos add --file src/auth/token.ts --text "Explain the clock-skew margin" --agent-name "<model>"
+canopytag todos add --file src/auth/token.ts --text "Follow up" --source-file src/auth/token.ts --source-comment RC-001 --agent-name "<model>"
+```
+
 Update an existing TODO by ID and its owning file or project.
 
 ```bash
@@ -219,6 +228,7 @@ canopytag projects
 canopytag projects PRJ-001
 canopytag query --project PRJ-001 --detail 3
 canopytag context --project PRJ-001
+canopytag projects add --name "Token refresh" --description "Why it exists" --owner human:<name> --file src/auth/token.ts --agent-name "<model>"
 ```
 
 A project packet explains why the work exists, which features and files it

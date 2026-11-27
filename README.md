@@ -269,6 +269,7 @@ canopytag context --project PRJ-001      # multi-file project context
 
 canopytag projects                       # active project contexts
 canopytag projects PRJ-001               # intent/readiness/dependencies/resources/receipts
+canopytag projects add --name "Token refresh" --agent-name "<model>"   # new project
 canopytag query --project PRJ-001 --detail 3
 
 canopytag compare docs/spec.md src/api.ts # authority, quality, review, trust order
@@ -279,6 +280,7 @@ canopytag todos --project PRJ-001        # project-owned TODOs only
 canopytag todos --id RT-001              # exact owners and full text, including archived matches
 canopytag todos --archive                # browse archived file and project TODOs
 canopytag todos restore RT-001 --file src/lib/api.ts
+canopytag todos add --project PRJ-001 --text "Retry on 401" --agent-name "<model>"
 canopytag todos update RT-001 --project PRJ-001 --status in_progress --agent-name "<model>"
 canopytag comments --feature auth --type finding # recent comments in a feature
 

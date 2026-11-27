@@ -9,7 +9,7 @@
 import { parseArgs } from 'node:util';
 import { readActiveWork, resolveActiveWorkPath } from '../backend/lib/active-work.js';
 import { readAgentManifest, resolveAgentManifestPath } from '../backend/lib/agent-manifest.js';
-import { readCanopy } from '../backend/lib/canopy.js';
+import { readCanopy, withCanopyMetadataLock } from '../backend/lib/canopy.js';
 import { countTaskReadiness, resolveProjectTaskReadiness } from '../shared/project-tasks.js';
 import type { AgentManifest, Author, Canopy, Project, WorkClaim } from '../shared/types.js';
 import { normalizeAuthor } from '../shared/types.js';
@@ -235,7 +235,7 @@ function run(): void {
   });
 
   if (values.help) {
-    console.log(`canopytag projects [project] — list projects or show one project\n\nOptions:\n  -r, --repo <path>       Repo root (default: cwd)\n      --status <status>    active, paused, or done\n  -n, --limit <count>     Max list results (default: 20)\n  -a, --all               Include completed projects\n  -h, --help              Show this help`);
+    console.log(`canopytag projects [project] — list projects or show one project\n\nCreate one project: canopytag projects add --help\n\nOptions:\n  -r, --repo <path>       Repo root (default: cwd)\n      --status <status>    active, paused, or done\n  -n, --limit <count>     Max list results (default: 20)\n  -a, --all               Include completed projects\n  -h, --help              Show this help`);
     return;
   }
 
@@ -263,5 +263,88 @@ function run(): void {
   }
 }
 
+/** Parses `human`, `agent`, or `role:name` into a project owner. */
+export function parseOwner(value: string): Author {
+  const [role, ...rest] = value.split(':');
+  const name = rest.join(':').trim();
+  if (role !== 'human' && role !== 'agent') {
+    throw new Error(`Owner must be human, agent, human:<name> or agent:<name>, not "${value}".`);
+  }
+  return name ? { role, name } : role;
+}
+
+async function runAdd(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      ...CORE_OPTIONS,
+      name: { type: 'string' },
+      id: { type: 'string' },
+      description: { type: 'string' },
+      status: { type: 'string' },
+      owner: { type: 'string', multiple: true },
+      feature: { type: 'string', multiple: true },
+      file: { type: 'string', multiple: true },
+      question: { type: 'string', multiple: true },
+      'agent-name': { type: 'string' },
+      'agent-session': { type: 'string' },
+    },
+  });
+  if (values.help) {
+    console.log(`Usage: canopytag projects add --name <name> [options]
+
+  --name <name>               Project name (required, unique)
+  --id <PRJ-nnn>              Explicit ID; generated when omitted
+  --description <text>        Why this work exists and what outcome it advances
+  --status <status>           active (default), paused, or done
+  --owner <role[:name]>       human, agent, human:<name> or agent:<name> (repeatable)
+  --feature <id>              Feature ID (repeatable)
+  --file <path>               Repo-relative file the project involves (repeatable)
+  --question <text>           Open question (repeatable)
+  --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
+  --agent-session <id>        Optional session identifier
+  --repo, -r <path>           Target repo (or REPO_ROOT)
+
+Add the project's work with: canopytag todos add --project <id> --text <text>`);
+    return;
+  }
+
+  if (positionals.length) throw new Error('projects add takes no positional arguments. Pass the name with --name.');
+  const name = values.name;
+  if (!name?.trim()) throw new Error('Provide --name.');
+  const status = values.status as Project['status'] | undefined;
+  if (status && !['active', 'paused', 'done'].includes(status)) {
+    throw new Error('Invalid status: must be active, paused, or done');
+  }
+  const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
+  if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
+
+  const owners = values.owner?.map(parseOwner);
+  const { handleAddProject } = await import('../mcp/tools/writes.js');
+  const canopyPath = resolveCanopyPath(values.repo);
+  console.log(withCanopyMetadataLock(canopyPath, () => handleAddProject(canopyPath, {
+    id: values.id,
+    name,
+    description: values.description,
+    status,
+    owners,
+    feature_ids: values.feature,
+    files: values.file,
+    open_questions: values.question,
+    agent_name: agentName,
+    agent_session: values['agent-session'],
+  })));
+}
+
 const isDirectRun = process.argv[1]?.endsWith('projects.ts') || process.argv[1]?.endsWith('projects.js');
-if (isDirectRun) run();
+if (isDirectRun) {
+  if (process.argv[2] === 'add') {
+    runAdd(process.argv.slice(3)).catch(error => {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+    });
+  } else {
+    run();
+  }
+}

@@ -9,12 +9,13 @@
  *   canopytag todos --priority 2              # P1 and P2 only
  *   canopytag todos --all                     # include inactive TODOs
  *   canopytag todos --repo /path/to/repo      # specify repo root
+ *   canopytag todos add --help                # create one TODO on a file or project
  *   canopytag todos update <id> --help       # update one existing TODO
  */
 
 import { parseArgs } from 'node:util';
 import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
-import { todoRecords, todoUpdateSchema } from '../backend/lib/todos.js';
+import { todoCreateSchema, todoRecords, todoUpdateSchema } from '../backend/lib/todos.js';
 import type { Canopy, CanopyArchive, FileCanopy, Priority } from '../shared/types.js';
 import { isInactiveTodoStatus, TODO_STATUSES } from '../shared/types.js';
 import {
@@ -263,6 +264,7 @@ function run() {
   if (values.help) {
     console.log(`canopytag todos — flat view of Canopy-native file and project TODOs
 
+Create one TODO: canopytag todos add --help
 Update one TODO: canopytag todos update <id> --help
 Reopen one TODO: canopytag todos restore <id> --help
 
@@ -404,6 +406,69 @@ async function runUpdate(args: string[]): Promise<void> {
   }));
 }
 
+async function runAdd(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      ...CORE_OPTIONS,
+      file: { type: 'string' },
+      project: { type: 'string' },
+      text: { type: 'string' },
+      priority: { type: 'string' },
+      difficulty: { type: 'string' },
+      tag: { type: 'string', multiple: true },
+      'source-file': { type: 'string' },
+      'source-comment': { type: 'string' },
+      'agent-name': { type: 'string' },
+      'agent-session': { type: 'string' },
+    },
+  });
+  if (values.help) {
+    console.log(`Usage: canopytag todos add (--file <path> | --project <id-or-name>) --text <text> [options]
+
+  --text <text>               What needs doing, and why (required)
+  --priority <1-5>            1 is highest (default 3)
+  --difficulty <1-5>          Optional difficulty
+  --tag <tag>                 TODO tag (repeat for each tag)
+  --source-file <path>        File holding the comment that prompted this TODO
+  --source-comment <id>       That comment's ID (use with --source-file)
+  --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
+  --agent-session <id>        Optional session identifier
+  --repo, -r <path>           Target repo (or REPO_ROOT)
+
+Log work for later or for someone else. Prints the new TODO ID.`);
+    return;
+  }
+
+  if (positionals.length) throw new Error('todos add takes no positional arguments. Pass the description with --text.');
+  if (Boolean(values['source-file']) !== Boolean(values['source-comment'])) {
+    throw new Error('Use --source-file and --source-comment together.');
+  }
+  const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
+  if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
+
+  const params = todoCreateSchema.parse({
+    file: values.file,
+    project: values.project,
+    text: values.text,
+    priority: values.priority === undefined ? 3 : Number(values.priority),
+    difficulty: values.difficulty === undefined ? undefined : Number(values.difficulty),
+    tags: values.tag,
+    source_comment: values['source-file']
+      ? { file: values['source-file'], id: values['source-comment'] }
+      : undefined,
+  });
+  const { handleAddTodo } = await import('../mcp/tools/writes.js');
+  const canopyPath = resolveCanopyPath(values.repo);
+  // Same lock and attribution as the MCP tool, so CLI and MCP writes interleave safely.
+  console.log(withCanopyMetadataLock(canopyPath, () => handleAddTodo(canopyPath, {
+    ...params,
+    agent_name: agentName,
+    agent_session: values['agent-session'],
+  })));
+}
+
 async function runRestore(args: string[]): Promise<void> {
   const { values, positionals } = parseArgs({
     args,
@@ -425,7 +490,8 @@ async function runRestore(args: string[]): Promise<void> {
 const isDirectRun = process.argv[1]?.endsWith('todos.ts') || process.argv[1]?.endsWith('todos.js');
 if (isDirectRun) {
   try {
-    if (process.argv[2] === 'update') await runUpdate(process.argv.slice(3));
+    if (process.argv[2] === 'add') await runAdd(process.argv.slice(3));
+    else if (process.argv[2] === 'update') await runUpdate(process.argv.slice(3));
     else if (process.argv[2] === 'restore') await runRestore(process.argv.slice(3));
     else run();
   } catch (error) {

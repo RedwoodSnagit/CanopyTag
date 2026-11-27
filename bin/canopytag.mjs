@@ -66,9 +66,9 @@ Commands:
   context     Compact context block for files or features
   compare     Compare authority, quality, review status, and trust order
   tags        Browse tags and report tag hygiene
-  todos       List TODOs or update an existing file or project TODO
+  todos       List, create, or update file and project TODOs
   comments    Review existing file comments newest-first with bounded filters
-  projects    List projects or inspect one multi-file work context
+  projects    List, inspect, or create multi-file work contexts
   health      Authority vs quality mismatch detection
   doctor      Deterministic metadata and maintenance checks
   work        Claim, query, renew, and release local active work
