@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repo_root": "",
-  "last_modified_at": "2026-11-27T06:01:15.864Z",
+  "last_modified_at": "2026-11-27T07:00:43.663Z",
   "agent_notes": [
     {
       "text": "Self-hosting canopy.json created (TODO 5h). Agent-scored — all scores need human review. Relation graph covers CLI→schema, routes→canopy.ts, and docs→docs links. Run `canopytag health` to see what needs attention.",
@@ -4460,12 +4460,32 @@
             "status",
             "project-context"
           ],
-          "status": "open",
+          "status": "done",
           "created_at": "2026-11-26T21:59:24.139Z",
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "completed_at": "2026-11-27T07:00:42.893Z",
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "AR-RT024-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed in 66cbf52: canopytag status and canopytag_status roll each project up (state line, landed, in flight, needs a human, next ready) from TODOs, receipts, claims and an optional gh pr list export joined on Tracks lines; projects update writes the state line. Tried read-only on another repository's tracking data: drafts joined by Tracks, decision items under needs a human.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T07:00:42.893Z"
+            }
+          ]
         },
         {
           "id": "RT-025",
@@ -4476,12 +4496,32 @@
             "tags",
             "status"
           ],
-          "status": "open",
+          "status": "done",
           "created_at": "2026-11-26T21:59:24.166Z",
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "completed_at": "2026-11-27T07:00:43.658Z",
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "AR-RT025-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed in 66cbf52: decision, idea and held documented in the cheatsheet; status lists decision under needs a human, held on its own, and keeps idea and held out of next. RT-027's topic tag decision renamed so it does not read as waiting on a human.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T07:00:43.658Z"
+            }
+          ]
         },
         {
           "id": "RT-026",
@@ -4506,7 +4546,7 @@
           "difficulty": 3,
           "tags": [
             "receipts",
-            "decision"
+            "human-answers"
           ],
           "status": "open",
           "created_at": "2026-11-26T21:59:24.224Z",
@@ -4562,7 +4602,16 @@
             "name": "Claude Opus 5.5"
           }
         }
-      ]
+      ],
+      "state_line": {
+        "outcome": "Any agent can follow a TODO from its pull request to a per-project status line; RT-019 to RT-025 built, claims and decision receipts next",
+        "health": "on_track",
+        "updated_at": "2026-11-27T06:55:59.290Z",
+        "updated_by": {
+          "role": "agent",
+          "name": "Claude Opus 5.5"
+        }
+      }
     }
   },
   "comment_id_high_water": 14,

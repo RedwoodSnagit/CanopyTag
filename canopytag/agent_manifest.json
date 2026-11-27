@@ -1988,6 +1988,202 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-048",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T06:51:50.866Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-027 (tags)",
+      "fields": [
+        "todos.tags"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Decision receipts: record a human's answer on a `decision` TODO as a receipt holding the question, the choice, the human's own words and the time, importable from JSON so any review page or form can feed answers back into the record.",
+        "priority": 3,
+        "difficulty": 3,
+        "tags": [
+          "receipts",
+          "human-answers"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-027",
+        "todo_created_at": "2026-11-26T21:59:24.224Z",
+        "before": {
+          "tags": [
+            "receipts",
+            "decision"
+          ]
+        },
+        "after": {
+          "tags": [
+            "receipts",
+            "human-answers"
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-049",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T06:55:59.309Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-002: stateLine",
+      "fields": [
+        "stateLine"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-002",
+        "before": {},
+        "after": {
+          "state_line": {
+            "outcome": "Any agent can follow a TODO from its pull request to a per-project status line; RT-019 to RT-025 built, claims and decision receipts next",
+            "health": "on_track",
+            "updated_at": "2026-11-27T06:55:59.290Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "Claude Opus 5.5"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-050",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T07:00:42.893Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-024 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.owners",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "`canopytag status [project]`: a read-only rollup per project. One hand-written state line (the outcome, and on track, at risk or waiting on a human), then four generated lists: landed since a date, in flight, needs a human, and next ready by priority. Sources: project TODOs and receipts, local claims, and an optional pull request list. Text, JSON and Markdown output.",
+        "priority": 2,
+        "difficulty": 4,
+        "tags": [
+          "status",
+          "project-context"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-024",
+        "todo_created_at": "2026-11-26T21:59:24.139Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-11-27T07:00:42.893Z",
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "AR-RT024-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed in 66cbf52: canopytag status and canopytag_status roll each project up (state line, landed, in flight, needs a human, next ready) from TODOs, receipts, claims and an optional gh pr list export joined on Tracks lines; projects update writes the state line. Tried read-only on another repository's tracking data: drafts joined by Tracks, decision items under needs a human.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T07:00:42.893Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-051",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-27T07:00:43.658Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-025 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.owners",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Document tags for items that are not ready work: `decision` (waiting on a human), `idea` (backlog) and `held` (blocked by an outside hold). `status` lists `decision` items under needs a human and keeps `idea` items out of next.",
+        "priority": 3,
+        "difficulty": 1,
+        "tags": [
+          "tags",
+          "status"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-025",
+        "todo_created_at": "2026-11-26T21:59:24.166Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-11-27T07:00:43.658Z",
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "AR-RT025-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed in 66cbf52: decision, idea and held documented in the cheatsheet; status lists decision under needs a human, held on its own, and keeps idea and held out of next. RT-027's topic tag decision renamed so it does not read as waiting on a human.",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-11-27T07:00:43.658Z"
+            }
+          ]
+        }
+      }
     }
   ]
 }
