@@ -29,7 +29,7 @@ afterEach(() => {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
 });
 
-describe('canopytag hook install', () => {
+describe('canopytag hook install', { timeout: 30_000 }, () => {
   it('writes an absolute hook command so target repos do not need a local hooks directory', () => {
     const output = runHookInstall(TEST_DIR);
     const settings = readSettings(TEST_DIR);

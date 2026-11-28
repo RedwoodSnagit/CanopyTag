@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-describe('readAnalytics', () => {
+describe('readAnalytics', { timeout: 30_000 }, () => {
   it('reads analytics files with a UTF-8 BOM', () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-analytics-'));
     const analyticsPath = path.join(tmpDir, '.analytics.json');

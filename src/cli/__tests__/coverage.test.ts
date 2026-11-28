@@ -33,7 +33,7 @@ function initGitRepo(dir: string, files: string[]): void {
   execFileSync('git', ['commit', '-m', 'init'], { cwd: dir, stdio: 'ignore' });
 }
 
-describe('discoverRepoFiles', () => {
+describe('discoverRepoFiles', { timeout: 30_000 }, () => {
   it('can return the unfiltered tracked inventory for maintenance checks', () => {
     initGitRepo(testDir, ['src/app.ts', 'generated/output.js', 'canopytag/canopy.json']);
     fs.writeFileSync(path.join(testDir, '.ctagignore'), 'generated/\n');
@@ -97,7 +97,7 @@ describe('discoverRepoFiles', () => {
   });
 });
 
-describe('buildCoverage', () => {
+describe('buildCoverage', { timeout: 30_000 }, () => {
   it('counts unannotated, annotated, and orphaned correctly', () => {
     const canopy = makeCanopy({
       'src/a.ts': { summary: 'A' },

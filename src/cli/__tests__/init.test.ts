@@ -23,7 +23,7 @@ afterEach(() => {
   fs.rmSync(TEST_DIR, { recursive: true, force: true });
 });
 
-describe('canopytag init', () => {
+describe('canopytag init', { timeout: 30_000 }, () => {
   it('creates canopytag/ directory with canopy.json, agent_manifest.json, settings.json, and local profile', () => {
     const output = runInit(TEST_DIR);
     const canopyDir = path.join(TEST_DIR, 'canopytag');

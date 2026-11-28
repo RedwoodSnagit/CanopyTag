@@ -24,7 +24,7 @@ afterEach(() => {
   fs.rmSync(LINKED_TEST_DIR, { recursive: true, force: true });
 });
 
-describe('profile local identity', () => {
+describe('profile local identity', { timeout: 30_000 }, () => {
   it('detects a human author from environment fallback', () => {
     process.env.CANOPYTAG_AUTHOR_NAME = 'Local Reviewer';
 

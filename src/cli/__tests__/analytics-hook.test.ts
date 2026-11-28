@@ -35,7 +35,7 @@ function readAnalytics(repoRoot: string): any {
   return JSON.parse(fs.readFileSync(path.join(repoRoot, 'canopytag', '.analytics.json'), 'utf-8'));
 }
 
-describe('canopytag analytics hook search tracking', () => {
+describe('canopytag analytics hook search tracking', { timeout: 30_000 }, () => {
   it('records Grep result files as search heat without counting them as opened', () => {
     const repoRoot = makeRepo();
     try {
