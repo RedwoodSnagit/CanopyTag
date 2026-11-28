@@ -2184,6 +2184,59 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-052",
+      "project_id": "PRJ-002",
+      "created_at": "2026-11-28T00:44:33.577Z",
+      "author": {
+        "role": "agent",
+        "name": "claude",
+        "session": "5116847d"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-026 (text, receipts)",
+      "fields": [
+        "todos.text",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Claims across Git worktrees: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, opted into per repository, with the checkout-local sidecar as the default.",
+        "priority": 3,
+        "difficulty": 3,
+        "tags": [
+          "active-work",
+          "multi-agent"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-026",
+        "todo_created_at": "2026-11-26T21:59:24.195Z",
+        "before": {
+          "text": "Claims across Git worktrees and TODO links: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID. Today `work claim --todo-id` resolves only file TODOs; a project TODO such as RT-019 is rejected as not found."
+        },
+        "after": {
+          "text": "Claims across Git worktrees: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, opted into per repository, with the checkout-local sidecar as the default.",
+          "receipts": [
+            {
+              "id": "AR-RT026-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "TODO links landed in c64a927: work claim --todo-id links project TODOs (--todo-project narrows a repeated ID), a linked claim marks its task claimed, and todos update finds a TODO from its ID. The shared store across worktrees remains.",
+              "actor": {
+                "role": "agent",
+                "name": "claude",
+                "session": "5116847d"
+              },
+              "recorded_at": "2026-11-28T00:44:33.577Z"
+            }
+          ]
+        }
+      }
     }
   ]
 }
