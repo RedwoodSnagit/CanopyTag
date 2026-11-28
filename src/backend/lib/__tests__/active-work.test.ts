@@ -198,6 +198,30 @@ describe('active work claims', () => {
     expect(() => resolveTodoLink(canopy, 'RT-404')).toThrow('was not found');
   });
 
+  it('links a project TODO and narrows a repeated ID by file or project', () => {
+    const todo = (id: string) => ({
+      id, text: 'Linked work', priority: 2 as const, status: 'open' as const,
+      createdAt: '2026-08-02T12:00:00Z', createdBy: 'human',
+    });
+    const canopy = {
+      version: 1, repoRoot: '', lastModifiedAt: '', features: {},
+      files: { 'src/two.ts': { todos: [todo('RT-002')] } },
+      projects: {
+        'PRJ-002': {
+          id: 'PRJ-002', name: 'Task identity', status: 'active',
+          createdAt: '2026-08-02T12:00:00Z', createdBy: 'human', todos: [todo('RT-019'), todo('RT-002')],
+        },
+      },
+    } as unknown as Canopy;
+    expect(resolveTodoLink(canopy, 'RT-019')).toEqual({ projectId: 'PRJ-002', id: 'RT-019' });
+    expect(resolveTodoLink(canopy, 'RT-019', undefined, 'task identity')).toEqual({ projectId: 'PRJ-002', id: 'RT-019' });
+    expect(() => resolveTodoLink(canopy, 'RT-002')).toThrow('src/two.ts#RT-002, PRJ-002#RT-002');
+    expect(resolveTodoLink(canopy, 'RT-002', 'src/two.ts')).toEqual({ file: 'src/two.ts', id: 'RT-002' });
+    expect(resolveTodoLink(canopy, 'RT-002', undefined, 'PRJ-002')).toEqual({ projectId: 'PRJ-002', id: 'RT-002' });
+    expect(() => resolveTodoLink(canopy, 'RT-019', 'src/two.ts')).toThrow('was not found in src/two.ts');
+    expect(() => resolveTodoLink(canopy, 'RT-019', 'src/two.ts', 'PRJ-002')).toThrow('not both');
+  });
+
   it('validates durations and derives expiry without mutating state', () => {
     expect(parseTtl('30m')).toBe(1800);
     expect(parseTtl('2d')).toBe(172800);

@@ -221,8 +221,28 @@ function packetPatch(projectId: string, project: Project, todo: Task, params: To
   return patch;
 }
 
+/** Every live file or project holding a TODO with this ID. IDs are durable, so one place is the usual answer. */
+export function locateTodo(canopy: Canopy, id: string): Array<{ file?: string; projectId?: string }> {
+  const inFiles = Object.entries(canopy.files).flatMap(([file, card]) =>
+    (card.todos ?? []).some(todo => todo.id === id) ? [{ file }] : []);
+  const inProjects = Object.entries(canopy.projects ?? {}).flatMap(([projectId, project]) =>
+    (project.todos ?? []).some(todo => todo.id === id) ? [{ projectId }] : []);
+  return [...inFiles, ...inProjects];
+}
+
+function scopeFromId(canopy: Canopy, id: string): { file?: string; project?: string } {
+  const places = locateTodo(canopy, id);
+  if (places.length === 0) throw new TodoError(`TODO ${id} was not found.`, 404);
+  if (places.length > 1) {
+    const labels = places.map(place => place.file ?? `project ${place.projectId}`).join(', ');
+    throw new TodoError(`TODO ${id} is in more than one place (${labels}); pass its file or project.`, 409);
+  }
+  return places[0].file !== undefined ? { file: places[0].file } : { project: places[0].projectId };
+}
+
 export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Author) {
-  const owner = todoOwner(canopy, params);
+  const unscoped = params.file === undefined && params.project === undefined;
+  const owner = todoOwner(canopy, unscoped ? scopeFromId(canopy, params.id) : params);
   const matches = (owner.record?.todos ?? []).filter(todo => todo.id === params.id);
   if (matches.length !== 1) {
     const problem = matches.length === 0 ? 'not found' : 'ambiguous';

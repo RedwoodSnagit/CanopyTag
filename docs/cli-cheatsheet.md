@@ -159,8 +159,9 @@ canopytag todos update --help
 ```
 
 `canopytag_update_todo` exposes the same update through MCP. Both surfaces
-support text, priority, difficulty, tags and status. Supply exactly one
-owning file path or project. Use `--expected-status` (`expected_status` in
+support text, priority, difficulty, tags and status. The TODO's file or
+project is found from its ID; pass `--file` or `--project` only when the ID is
+in more than one place. Use `--expected-status` (`expected_status` in
 MCP) to check the current status before writing. Setting `done` records the
 completion time. Moving away from `done` clears it. Updates appear in Activity
 with their author and can be rejected while the edited values still match.
@@ -346,8 +347,8 @@ canopytag work release AW-... --note "Focused tests passing" --owner codex --ses
 ```
 
 Claims are local, advisory, and expiring. They live in the git-ignored
-`canopytag/.active_work.json`, may link to a TODO with `--todo-id` and
-`--todo-file`, and never edit `canopy.json` or complete the TODO. Use a persistent
+`canopytag/.active_work.json`, may link to a file or project TODO with
+`--todo-id` (add `--todo-file` or `--todo-project` when the ID repeats), and never edit `canopy.json` or complete the TODO. Use a persistent
 `in_progress` TODO or lifecycle/status metadata for unfinished repository work;
 use `work` for who is editing a path now.
 

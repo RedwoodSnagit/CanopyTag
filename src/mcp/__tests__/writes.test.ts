@@ -116,6 +116,25 @@ describe('handleUpdateTodo', () => {
     expect(readCanopy(canopyPath).projects!['PRJ-001'].todos![0]).toEqual({ ...task, priority: 1 });
   });
 
+  it('finds the file or project from the ID when no scope is given', () => {
+    const original = seedTodo();
+    const canopy = readCanopy(canopyPath);
+    canopy.projects = {
+      'PRJ-001': {
+        id: 'PRJ-001', name: 'Auth', status: 'active',
+        createdAt: original.createdAt, createdBy: original.createdBy,
+        todos: [{ ...original, id: 'RT-002' }],
+      },
+    };
+    writeCanopy(canopyPath, canopy);
+
+    expect(handleUpdateTodo(canopyPath, { id: 'RT-002', status: 'in_progress', agent_name: 'Test Model' }))
+      .toContain('in project PRJ-001');
+    expect(handleUpdateTodo(canopyPath, { id: target.id, priority: 1, agent_name: 'Test Model' }))
+      .toContain(`in ${target.file}`);
+    expect(() => handleUpdateTodo(canopyPath, { id: 'RT-404', status: 'done' })).toThrow('RT-404 was not found');
+  });
+
   it('rejects stale status, missing or ambiguous IDs, and locked files', () => {
     const original = seedTodo();
     const canopy = readCanopy(canopyPath);
@@ -123,7 +142,7 @@ describe('handleUpdateTodo', () => {
     canopy.files['src/ambiguous.ts'] = { todos: [original, { ...original }] };
     writeCanopy(canopyPath, canopy);
     const before = fs.readFileSync(canopyPath, 'utf-8');
-    expect(() => handleUpdateTodo(canopyPath, { id: target.id, status: 'done' })).toThrow('exactly one');
+    expect(() => handleUpdateTodo(canopyPath, { id: target.id, status: 'done' })).toThrow('more than one place');
     expect(() => handleUpdateTodo(canopyPath, { ...target, project: 'PRJ-001', status: 'done' })).toThrow('exactly one');
     expect(() => handleUpdateTodo(canopyPath, target)).toThrow('at least one');
     expect(() => handleUpdateTodo(canopyPath, { ...target, id: 'missing', status: 'done' })).toThrow('not found');

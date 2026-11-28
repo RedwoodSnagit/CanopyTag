@@ -452,7 +452,9 @@ findings in Explorer.
 `canopytag work` is a deliberately small coordination layer, not a new task
 manager or orchestrator. It stores advisory claims in the git-ignored
 `canopytag/.active_work.json` sidecar. Claims may cover files or directories,
-default to exclusive, expire after four hours, and can link to a CanopyTag TODO:
+default to exclusive, expire after four hours, and can link to a file or project
+TODO by ID. A claim linked to a project TODO marks that task claimed in
+`projects` and `status`, whatever paths it covers:
 
 ```bash
 canopytag work check src/auth

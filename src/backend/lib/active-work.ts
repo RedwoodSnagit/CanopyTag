@@ -84,9 +84,9 @@ function validateStoredClaim(value: unknown, index: number): WorkClaim {
       throw new Error(`Invalid ${label}: ${field} must be an ISO timestamp.`);
     }
   }
-  if (value.todo !== undefined && (!isRecord(value.todo)
-    || typeof value.todo.file !== 'string' || typeof value.todo.id !== 'string')) {
-    throw new Error(`Invalid ${label}: todo must contain file and id.`);
+  if (value.todo !== undefined && (!isRecord(value.todo) || typeof value.todo.id !== 'string'
+    || (typeof value.todo.file === 'string') === (typeof value.todo.projectId === 'string'))) {
+    throw new Error(`Invalid ${label}: todo must contain an id and either a file or a project ID.`);
   }
   return value as unknown as WorkClaim;
 }
@@ -222,18 +222,32 @@ function currentBranch(repoRoot: string): string | undefined {
   }
 }
 
-export function resolveTodoLink(canopy: Canopy, id: string, file?: string): WorkClaimTodoLink {
+export function todoLinkLabel(link: WorkClaimTodoLink): string {
+  return `${link.file ?? link.projectId}#${link.id}`;
+}
+
+/** Links a claim to a file or project TODO by ID; a file or project narrows the search when the ID repeats. */
+export function resolveTodoLink(canopy: Canopy, id: string, file?: string, project?: string): WorkClaimTodoLink {
+  if (file && project) throw new Error('Link a TODO through its file or its project, not both.');
   const requestedFile = file
     ? comparablePath(file.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, ''))
     : undefined;
-  const matches = Object.entries(canopy.files)
+  const fileMatches: WorkClaimTodoLink[] = project ? [] : Object.entries(canopy.files)
     .filter(([filePath]) => !requestedFile || comparablePath(filePath) === requestedFile)
     .flatMap(([filePath, card]) => (card.todos ?? [])
       .filter(todo => todo.id === id)
       .map(() => ({ file: filePath, id })));
-  if (matches.length === 0) throw new Error(`TODO ${id} was not found${file ? ` in ${file}` : ''}.`);
+  const projectMatches: WorkClaimTodoLink[] = file ? [] : Object.entries(canopy.projects ?? {})
+    .filter(([key, record]) => !project || key === project || record.id === project
+      || record.name.toLowerCase() === project.toLowerCase())
+    .flatMap(([key, record]) => (record.todos ?? [])
+      .filter(todo => todo.id === id)
+      .map(() => ({ projectId: key, id })));
+  const matches = [...fileMatches, ...projectMatches];
+  const where = file ? ` in ${file}` : project ? ` in project ${project}` : '';
+  if (matches.length === 0) throw new Error(`TODO ${id} was not found${where}.`);
   if (matches.length > 1) {
-    throw new Error(`TODO ${id} is ambiguous; specify its file (${matches.map(match => match.file).join(', ')}).`);
+    throw new Error(`TODO ${id} is ambiguous; specify its file or project (${matches.map(todoLinkLabel).join(', ')}).`);
   }
   return matches[0];
 }

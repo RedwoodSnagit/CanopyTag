@@ -38,8 +38,8 @@ Working now:
   boosts, prefix matching, conservative typo tolerance, composable filters, and
   visible match evidence in CLI/MCP query results
 - MCP read/write tools for agent integration
-- Scoped file and project TODO updates via `canopytag todos update` and
-  `canopytag_update_todo`, with attribution, a current-status check, and
+- File and project TODO updates via `canopytag todos update` and
+  `canopytag_update_todo`, located by TODO ID when it is unique, with attribution, a current-status check, and
   guarded Activity rejection. Dismissed TODOs are excluded from active lists and can be reopened or archived.
 - Exact TODO lookup, durable TODO IDs, archive browsing and reopening, and
   source-comment links for follow-up TODOs
@@ -72,8 +72,9 @@ Working now:
 - Local human profile in ignored `profile.local.json`
 - Claude Code analytics hook for read/edit/search heat, with automatic wildcard
   ignore protection and fail-open query tracking
-- Local, expiring advisory work claims with file/directory overlap checks, TODO
-  links, CLI/MCP check-in, renewal, and release
+- Local, expiring advisory work claims with file/directory overlap checks, file
+  and project TODO links (a linked project TODO reads as claimed), CLI/MCP
+  check-in, renewal, and release
 - `forest_repo_demo` bundled demo repo
 - CanopyTag dogfooding metadata in this repo's `canopytag/canopy.json`
 

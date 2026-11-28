@@ -580,8 +580,10 @@ export interface WorkClaimPath {
   kind: WorkClaimPathKind;
 }
 
+/** A claim's TODO: a file TODO carries its file, a project TODO its project ID. */
 export interface WorkClaimTodoLink {
-  file: string;
+  file?: string;
+  projectId?: string;
   id: string;
 }
 

@@ -110,6 +110,32 @@ describe('project task readiness', () => {
     expect(task).not.toHaveProperty('readiness');
   });
 
+  it('counts a claim that cites the task, but not one citing the same ID in another project', () => {
+    const tasks = [baseTask('RT-001'), baseTask('RT-002')];
+    const claim = (id: string, projectId: string): WorkClaim => ({
+      id,
+      paths: [{ path: 'docs/notes.md', kind: 'file' }],
+      owner: 'Other Agent',
+      summary: 'Linked work',
+      exclusive: true,
+      state: 'active',
+      createdAt: '2026-08-21T00:00:00Z',
+      updatedAt: '2026-08-21T00:00:00Z',
+      expiresAt: '2026-08-22T00:00:00Z',
+      todo: { projectId, id: 'RT-001' },
+    });
+
+    const readiness = resolveProjectTaskReadiness(
+      project(tasks),
+      [claim('AW-001', 'PRJ-001'), claim('AW-002', 'PRJ-009')],
+      new Date('2026-08-21T12:00:00Z'),
+    );
+
+    expect(readiness[0]).toMatchObject({ state: 'claimed', claims: [expect.objectContaining({ id: 'AW-001' })] });
+    expect(readiness[0].claims).toHaveLength(1);
+    expect(readiness[1]).toMatchObject({ state: 'ready' });
+  });
+
   it('blocks malformed references and every member of a blocking cycle', () => {
     const tasks = [
       { ...baseTask('RT-001'), dependencies: [{ type: 'depends_on' as const, taskId: 'RT-002' }] },

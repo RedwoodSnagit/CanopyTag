@@ -117,7 +117,7 @@ export function registerWriteTools(server: McpServer): void {
 
   server.tool(
     'canopytag_update_todo',
-    'Update an existing TODO by ID on exactly one file or project. Omitted fields are preserved. Supports an expected current status and records a reviewable Activity entry. File TODOs on locked files cannot be edited. Project TODOs also take the execution packet (why_now, acceptance, dependencies, milestone_id, owners, reviewers, open_questions, owned_paths, excluded_paths, resources, residual_risks; lists replace, [] or null clears), receipts, and pr to link a pull request.',
+    'Update an existing TODO by ID. Pass its file or project, or neither when the ID is in only one place. Omitted fields are preserved. Supports an expected current status and records a reviewable Activity entry. File TODOs on locked files cannot be edited. Project TODOs also take the execution packet (why_now, acceptance, dependencies, milestone_id, owners, reviewers, open_questions, owned_paths, excluded_paths, resources, residual_risks; lists replace, [] or null clears), receipts, and pr to link a pull request.',
     { ...todoUpdateSchema.shape, ...attributionFields },
     async (params) => {
       try {

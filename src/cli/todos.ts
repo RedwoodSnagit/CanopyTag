@@ -423,7 +423,9 @@ async function runUpdate(args: string[]): Promise<void> {
     },
   });
   if (values.help) {
-    console.log(`Usage: canopytag todos update <id> (--file <path> | --project <id-or-name>) [options]
+    console.log(`Usage: canopytag todos update <id> [--file <path> | --project <id-or-name>] [options]
+
+The TODO's file or project is found from its ID; pass one when the ID is in more than one place.
 
   --status <status>           ${TODO_STATUSES.join(', ')}
   --expected-status <status>  Require this current status

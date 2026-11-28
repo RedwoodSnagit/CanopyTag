@@ -13,6 +13,7 @@ import {
   renewWorkClaim,
   resolveActiveWorkPath,
   resolveTodoLink,
+  todoLinkLabel,
   type WorkClaimView,
 } from '../backend/lib/active-work.js';
 import { readCanopy } from '../backend/lib/canopy.js';
@@ -36,8 +37,9 @@ Options:
   --path, -p <path>       Repository-relative file/directory; repeatable
   --summary, -s <text>    Short purpose of the work
   --shared                Advisory shared claim; exclusive is the default
-  --todo-id <id>          Link a unique CanopyTag TODO
-  --todo-file <path>      Disambiguate the linked TODO
+  --todo-id <id>          Link a CanopyTag TODO, file or project, by its ID
+  --todo-file <path>      The linked TODO's file, when its ID repeats
+  --todo-project <id>     The linked TODO's project, when its ID repeats
   --force                 Release/renew another actor's claim after review
   --all                   Include released and expired history
   --json                   Machine-readable JSON output
@@ -76,7 +78,7 @@ export function renderWorkClaims(claims: WorkClaimView[]): string {
     lines.push(`  purpose: ${claim.summary}`);
     lines.push(`  updated: ${claim.updatedAt}  expires: ${claim.expiresAt}`);
     if (claim.branch) lines.push(`  branch: ${claim.branch}`);
-    if (claim.todo) lines.push(`  TODO: ${claim.todo.file}#${claim.todo.id}`);
+    if (claim.todo) lines.push(`  TODO: ${todoLinkLabel(claim.todo)}`);
     if (claim.releaseNote) lines.push(`  release: ${claim.releaseNote}`);
   }
   return lines.join('\n');
@@ -116,6 +118,7 @@ function parseOptions(args: string[], allowPositionals = false) {
       shared: { type: 'boolean' },
       'todo-id': { type: 'string' },
       'todo-file': { type: 'string' },
+      'todo-project': { type: 'string' },
       note: { type: 'string' },
       force: { type: 'boolean' },
       all: { type: 'boolean' },
@@ -167,9 +170,12 @@ export function runWorkCli(args: string[]): number {
       const summary = clean(values.summary);
       if (!summary) throw new Error('claim requires --summary.');
       const todoId = clean(values['todo-id']);
-      if (clean(values['todo-file']) && !todoId) throw new Error('--todo-file requires --todo-id.');
+      if ((clean(values['todo-file']) || clean(values['todo-project'])) && !todoId) {
+        throw new Error('--todo-file and --todo-project require --todo-id.');
+      }
       const todo = todoId
-        ? resolveTodoLink(readCanopy(resolveCanopyPath(repoRoot)), todoId, clean(values['todo-file']))
+        ? resolveTodoLink(readCanopy(resolveCanopyPath(repoRoot)), todoId,
+          clean(values['todo-file']), clean(values['todo-project']))
         : undefined;
       const result = claimWork(repoRoot, activeWorkPath, {
         paths,

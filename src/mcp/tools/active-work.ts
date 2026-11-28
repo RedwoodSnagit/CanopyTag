@@ -82,6 +82,7 @@ export function registerActiveWorkTools(server: McpServer): void {
       shared: z.boolean().optional().describe('Allow overlapping shared claims; exclusive is the default'),
       todo_id: z.string().optional().describe('Optional CanopyTag TODO ID'),
       todo_file: z.string().optional().describe('File containing the TODO when its ID is not globally unique'),
+      todo_project: z.string().optional().describe('Project containing the TODO when its ID is not globally unique'),
       ...attributionFields,
     },
     async (params) => {
@@ -89,10 +90,12 @@ export function registerActiveWorkTools(server: McpServer): void {
         const repoRoot = resolveRepoRoot();
         const activeWorkPath = resolveActiveWorkPath(repoRoot);
         const actor = identity(params);
-        if (params.todo_file && !params.todo_id) throw new Error('todo_file requires todo_id.');
+        if ((params.todo_file || params.todo_project) && !params.todo_id) {
+          throw new Error('todo_file and todo_project require todo_id.');
+        }
         ensureLocalFileIgnored(repoRoot, activeWorkPath, '# CanopyTag local active work', '*');
         const todo = params.todo_id
-          ? resolveTodoLink(readCanopy(resolveCanopyPath(repoRoot)), params.todo_id, params.todo_file)
+          ? resolveTodoLink(readCanopy(resolveCanopyPath(repoRoot)), params.todo_id, params.todo_file, params.todo_project)
           : undefined;
         const result = claimWork(repoRoot, activeWorkPath, {
           paths: params.paths,
