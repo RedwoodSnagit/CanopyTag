@@ -6,6 +6,7 @@ import { camelToSnake } from '../shared/case-transform.js';
 import type { WorkClaim } from '../shared/types.js';
 import {
   claimWork,
+  ensureActiveWorkIgnored,
   listWorkClaims,
   parseTtl,
   readActiveWork,
@@ -17,7 +18,6 @@ import {
   type WorkClaimView,
 } from '../backend/lib/active-work.js';
 import { readCanopy } from '../backend/lib/canopy.js';
-import { ensureLocalFileIgnored } from '../backend/lib/profile.js';
 import { resolveCanopyPath, resolveRepoRoot } from './shared.js';
 
 const HELP = `canopytag work — local, expiring agent work claims
@@ -44,9 +44,10 @@ Options:
   --all                   Include released and expired history
   --json                   Machine-readable JSON output
 
-Claims are stored in git-ignored canopytag/.active_work.json. They do not edit
-canopy.json, complete TODOs, enforce Git writes, or replace a task tracker.
-They coordinate processes in the same checkout, not separate Git worktrees.
+Claims use git-ignored canopytag/.active_work.json by default. Set
+git config --local canopytag.sharedWork true to share claims across linked
+worktrees, or set CANOPYTAG_COORDINATION_DIR to an absolute shared location.
+Claims are advisory and independent of TODO completion.
 End a planned/nonexistent directory path with a slash. Local history is retained
 for seven days (up to 500 records).
 Persistent unfinished state belongs in CanopyTag TODO, status, or lifecycle metadata.
@@ -163,7 +164,7 @@ export function runWorkCli(args: string[]): number {
     }
 
     const identity = actor(values);
-    ensureLocalFileIgnored(repoRoot, activeWorkPath, '# CanopyTag local active work', '*');
+    ensureActiveWorkIgnored(repoRoot, activeWorkPath);
 
     if (subcommand === 'claim' || subcommand === 'start') {
       if (paths.length === 0) throw new Error('claim requires at least one --path.');

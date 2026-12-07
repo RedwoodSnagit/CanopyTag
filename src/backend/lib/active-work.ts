@@ -12,6 +12,8 @@ import type {
 } from '../../shared/types.js';
 import { parseJsonFile, resolveCanopyDir } from './canopy.js';
 import { withFileLock } from './file-lock.js';
+import { resolveCoordinationDir } from './git-repo.js';
+import { ensureLocalFileIgnored } from './profile.js';
 
 export const ACTIVE_WORK_FILENAME = '.active_work.json';
 export const DEFAULT_WORK_TTL_SECONDS = 4 * 60 * 60;
@@ -105,8 +107,28 @@ function validateTtl(ttlSeconds: number | undefined): number {
   return ttl;
 }
 
-export function resolveActiveWorkPath(repoRoot: string): string {
+function checkoutWorkPath(repoRoot: string): string {
   return path.join(resolveCanopyDir(repoRoot), ACTIVE_WORK_FILENAME);
+}
+
+export function resolveActiveWorkPath(repoRoot: string): string {
+  const sharedPath = () => path.join(resolveCoordinationDir(repoRoot), 'canopytag', ACTIVE_WORK_FILENAME);
+  if (process.env.CANOPYTAG_COORDINATION_DIR !== undefined) return sharedPath();
+  let shared: string;
+  try {
+    shared = execFileSync('git', ['-C', repoRoot, 'config', '--local', '--bool', '--get', 'canopytag.sharedWork'], {
+      encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+  } catch {
+    shared = '';
+  }
+  return shared === 'true' ? sharedPath() : checkoutWorkPath(repoRoot);
+}
+
+export function ensureActiveWorkIgnored(repoRoot: string, filePath: string): void {
+  if (filePath === checkoutWorkPath(repoRoot)) {
+    ensureLocalFileIgnored(repoRoot, filePath, '# CanopyTag local active work', '*');
+  }
 }
 
 export function emptyActiveWork(): ActiveWorkState {

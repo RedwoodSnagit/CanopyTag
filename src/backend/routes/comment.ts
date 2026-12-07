@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
-import { nextCommentId, readArchive, reserveCommentId, saveCanopyWithArchiveSweep } from '../lib/canopy';
+import { readArchive, reserveCommentId, saveCanopyWithArchiveSweep } from '../lib/canopy';
+import { createRecordId } from '../lib/record-id';
 import { commentFollowUps } from '../lib/todos';
 import type { Comment, Author, CommentType, Confidence } from '../../shared/types';
 
@@ -24,7 +25,7 @@ export async function commentRoutes(app: FastifyInstance) {
     }
 
     const comment: Comment = {
-      id: nextCommentId(canopy, archive),
+      id: createRecordId('RC'),
       text: body.text.trim(),
       author: body.author ?? app.serverState.profile.currentAuthor,
       createdAt: new Date().toISOString(),

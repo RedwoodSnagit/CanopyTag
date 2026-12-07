@@ -121,6 +121,9 @@ Use:
   narrow, attributed comment on the real file. State the observation or
   suggested correction; a comment is not approval, a score, or a release
   decision.
+- During linked-worktree work, use `comments add --live` or
+  `canopytag_submit_live_comment` to share a finding. Promote it explicitly in
+  the checkout that will carry the reviewed record.
 - Work on this checkout is planned as projects and TODOs in
   `canopytag/canopy.json` (`canopytag projects`). Commits and pull requests
   that advance a TODO carry `Tracks: <TODO-id> · <PRJ-id>`. Record the TODO's

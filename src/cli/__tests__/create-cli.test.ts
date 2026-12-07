@@ -41,21 +41,26 @@ describe('creating work from the CLI', { timeout: 30_000 }, () => {
       '--file', 'src/a.ts', '--question', 'Which first?', '--agent-name', 'Test Model 1',
     ]);
     expect(project.status).toBe(0);
-    expect(project.stdout).toContain('Created project PRJ-001: Demo work');
+    const [projectId] = Object.keys(canopy().projects);
+    expect(projectId).toMatch(/^PRJ-X[0-9A-F]{20}$/);
+    expect(project.stdout).toContain(`Created project ${projectId}: Demo work`);
 
     const todo = cli('todos', [
-      'add', '--project', 'PRJ-001', '--text', 'Do the first thing', '--priority', '2',
+      'add', '--project', projectId, '--text', 'Do the first thing', '--priority', '2',
       '--tag', 'dogfood', '--agent-name', 'Test Model 1', '--agent-session', 'run-7',
     ]);
     expect(todo.status).toBe(0);
-    expect(todo.stdout).toMatch(/Added TODO \S+ \(P2\) to project PRJ-001/);
+    expect(todo.stdout).toContain(`(P2) to project ${projectId}`);
 
-    const stored = canopy().projects['PRJ-001'];
+    const stored = canopy().projects[projectId];
     expect(stored.owners).toEqual([{ role: 'human', name: 'pat' }]);
     expect(stored.files).toEqual(['src/a.ts']);
     // canopy.json stores snake_case keys on disk.
     expect(stored.open_questions).toEqual(['Which first?']);
-    expect(stored.todos[0]).toMatchObject({ text: 'Do the first thing', priority: 2, tags: ['dogfood'], status: 'open' });
+    expect(stored.todos[0]).toMatchObject({
+      id: expect.stringMatching(/^RT-X[0-9A-F]{20}$/),
+      text: 'Do the first thing', priority: 2, tags: ['dogfood'], status: 'open',
+    });
     expect(stored.todos[0].created_by).toMatchObject({ role: 'agent', name: 'Test Model 1', session: 'run-7' });
     expect(manifest().entries.map((entry: { kind: string }) => entry.kind)).toEqual(['project-create', 'todo']);
   });

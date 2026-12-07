@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { buildComments, renderComments } from '../comments.js';
@@ -173,4 +173,54 @@ describe('comments CLI dispatcher', () => {
       fs.rmSync(root, { recursive: true, force: true });
     }
   }, 20_000);
+
+  it('submits a live comment across worktrees and writes a file card only on promotion', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'canopy-live-cli-'));
+    try {
+      const repo = path.join(root, 'repo');
+      const sibling = path.join(root, 'sibling');
+      const canopyDir = path.join(repo, 'canopytag');
+      fs.mkdirSync(canopyDir, { recursive: true });
+      fs.writeFileSync(path.join(repo, 'contract.md'), 'First version.\n');
+      const canopyFile = path.join(canopyDir, 'canopy.json');
+      fs.writeFileSync(canopyFile, JSON.stringify({ version: 1, files: { 'contract.md': {} } }));
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
+      git('init', '--quiet');
+      git('config', '--local', 'core.autocrlf', 'false');
+      git('add', '.');
+      git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'Seed');
+      git('worktree', 'add', '--quiet', '--detach', sibling, 'HEAD');
+      const before = fs.readFileSync(canopyFile);
+      const checkout = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+      const cli = (target: string, ...args: string[]) => spawnSync(process.execPath, [
+        path.join(checkout, 'bin/canopytag.mjs'), 'comments', ...args, '--repo', target, '--format', 'json',
+      ], { cwd: checkout, encoding: 'utf8', timeout: 15_000 });
+      const add = cli(repo, 'add', '--live', '--file', 'contract.md', '--type', 'finding', '--confidence', '4',
+        '--text', 'Verify contract ownership.', '--agent-name', 'Model One', '--agent-session', 'review-a', '--operation-id', 'cli-finding');
+      expect(add.stderr).toBe('');
+      expect(add.status).toBe(0);
+      const artifact = JSON.parse(add.stdout);
+      expect(artifact).toMatchObject({ path: 'contract.md', source_commit: git('rev-parse', 'HEAD').trim(), confidence: 4,
+        author: { role: 'agent', name: 'Model One', session: 'review-a' } });
+      expect(fs.readFileSync(canopyFile)).toEqual(before);
+      expect(git('status', '--porcelain')).toBe('');
+
+      const inbox = cli(sibling, 'inbox', '--file', 'contract.md', '--limit', '1');
+      expect(inbox.stderr).toBe('');
+      expect(inbox.status).toBe(0);
+      expect(JSON.parse(inbox.stdout).comments).toMatchObject([{ id: artifact.id, applicability: 'matching' }]);
+
+      const promote = cli(sibling, 'promote', artifact.id);
+      expect(promote.stderr).toBe('');
+      expect(promote.status).toBe(0);
+      expect(JSON.parse(promote.stdout)).toMatchObject({ already_promoted: false, comment: { author: artifact.author, text: artifact.text } });
+      expect(fs.readFileSync(canopyFile)).toEqual(before);
+      const review = cli(sibling, '--type', 'finding');
+      expect(review.stderr).toBe('');
+      expect(review.status).toBe(0);
+      expect(JSON.parse(review.stdout)).toMatchObject({ total: 1, comments: [{ file: artifact.path, text: artifact.text }] });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 30_000);
 });

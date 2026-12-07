@@ -272,6 +272,8 @@ export interface Comment {
   createdAt: string;             // ISO-8601 UTC
   type?: CommentType;
   confidence?: Confidence;
+  liveEventId?: string;
+  liveSource?: { commit: string; contentSha256: string };
 }
 
 export interface IoMetadata {

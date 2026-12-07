@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repo_root": "",
-  "last_modified_at": "2026-11-28T00:44:33.591Z",
+  "last_modified_at": "2026-12-07T06:44:31.697Z",
   "agent_notes": [
     {
       "text": "Self-hosting canopy.json created (TODO 5h). Agent-scored — all scores need human review. Relation graph covers CLI→schema, routes→canopy.ts, and docs→docs links. Run `canopytag health` to see what needs attention.",
@@ -445,7 +445,7 @@
     },
     "src/backend/lib/active-work.ts": {
       "title": "Local Expiring Work-Claim Engine",
-      "summary": "Persists advisory file and directory claims in an ignored sidecar with atomic writes, owned locking, platform-aware overlap detection, exclusive or shared modes, expiry, owner/session checks, TODO links, renewal, release, and bounded seven-day local history. Expired work must be claimed again. It does not enforce Git writes, mutate canonical annotations, or own durable task dependencies.",
+      "summary": "Persists expiring advisory file and directory claims with atomic writes, owned locking, path overlap checks, and TODO links. Uses a checkout-local sidecar by default and supports one opt-in Git common-directory store for linked worktrees.",
       "tags": [
         "coordination",
         "local-first",
@@ -3429,6 +3429,68 @@
       ],
       "authority_level": "specification",
       "status": "active"
+    },
+    "src/backend/lib/comment-inbox.ts": {
+      "summary": "Stores immutable, attributed findings in the Git common directory. Compares exact source bytes in the selected checkout and promotes a reviewed finding once, retaining provenance in the file comment.",
+      "tags": [
+        "coordination",
+        "local-first",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine",
+      "related_files": [
+        {
+          "path": "src/cli/comments.ts",
+          "relation": "fed-by",
+          "closeness": 5
+        },
+        {
+          "path": "src/mcp/tools/comment-inbox.ts",
+          "relation": "fed-by",
+          "closeness": 5
+        }
+      ]
+    },
+    "src/backend/lib/metadata-merge.ts": {
+      "summary": "Compares committed CanopyTag maps, Activity, and archives by record and field. Reports conflicting edits and identity collisions, and builds a candidate for explicit export.",
+      "tags": [
+        "persistence",
+        "maintenance",
+        "coordination"
+      ],
+      "feature_id": "annotation-engine",
+      "related_files": [
+        {
+          "path": "src/cli/merge.ts",
+          "relation": "fed-by",
+          "closeness": 5
+        }
+      ]
+    },
+    "src/backend/lib/record-id.ts": {
+      "summary": "Allocates independent IDs with the existing entity prefixes and recognizes legacy IDs at project and PR tracking entry points.",
+      "tags": [
+        "persistence",
+        "coordination"
+      ],
+      "feature_id": "annotation-engine"
+    },
+    "src/cli/merge.ts": {
+      "summary": "Runs a three-way preview of committed CanopyTag metadata and can export a reconciled candidate to a new directory for review.",
+      "tags": [
+        "cli",
+        "maintenance"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "src/mcp/tools/comment-inbox.ts": {
+      "summary": "Exposes live finding submission, inbox review, and checkout-specific promotion through MCP.",
+      "tags": [
+        "mcp",
+        "agent-interface",
+        "coordination"
+      ],
+      "feature_id": "mcp-server"
     }
   },
   "directories": {
@@ -4532,7 +4594,7 @@
             "active-work",
             "multi-agent"
           ],
-          "status": "open",
+          "status": "in_progress",
           "created_at": "2026-11-26T21:59:24.195Z",
           "created_by": {
             "role": "agent",
@@ -4550,6 +4612,16 @@
                 "session": "5116847d"
               },
               "recorded_at": "2026-11-28T00:44:33.577Z"
+            }
+          ],
+          "acceptance": [
+            "Linked worktrees see the same exclusive claims when opted in.",
+            "Checkout-local claims remain available by default."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
             }
           ]
         },

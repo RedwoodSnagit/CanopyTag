@@ -106,45 +106,18 @@ function numericId(id: string | undefined, prefix: 'RT' | 'RC'): number {
 }
 
 export function reserveTodoId(canopy: Canopy, id: string): void {
-  canopy.todoIdHighWater = Math.max(canopy.todoIdHighWater ?? 0, numericId(id, 'RT'));
+  const legacyNumber = numericId(id, 'RT');
+  if (legacyNumber) canopy.todoIdHighWater = Math.max(canopy.todoIdHighWater ?? 0, legacyNumber);
 }
 
 export function reserveCommentId(canopy: Canopy, id: string | undefined): void {
-  canopy.commentIdHighWater = Math.max(canopy.commentIdHighWater ?? 0, numericId(id, 'RC'));
+  const legacyNumber = numericId(id, 'RC');
+  if (legacyNumber) canopy.commentIdHighWater = Math.max(canopy.commentIdHighWater ?? 0, legacyNumber);
 }
 
-export function nextTodoId(canopy: Canopy, archive?: CanopyArchive): string {
-  let max = canopy.todoIdHighWater ?? 0;
-  for (const file of Object.values(canopy.files)) {
-    for (const todo of file.todos ?? []) {
-      max = Math.max(max, numericId(todo.id, 'RT'));
-    }
-  }
-  for (const project of Object.values(canopy.projects ?? {})) {
-    for (const todo of project.todos ?? []) {
-      max = Math.max(max, numericId(todo.id, 'RT'));
-    }
-  }
-  for (const entry of archive?.items ?? []) {
-    if (entry.kind === 'todo') max = Math.max(max, numericId(entry.item.id, 'RT'));
-  }
-  const id = `RT-${String(max + 1).padStart(3, '0')}`;
-  reserveTodoId(canopy, id);
-  return id;
-}
-
-export function nextProjectId(canopy: Canopy): string {
-  let max = 0;
-  for (const [key, project] of Object.entries(canopy.projects ?? {})) {
-    for (const candidate of [key, project.id]) {
-      const match = candidate.match(/^PRJ-(\d+)$/);
-      if (match) max = Math.max(max, parseInt(match[1], 10));
-    }
-  }
-  return `PRJ-${String(max + 1).padStart(3, '0')}`;
-}
-
-export function nextCommentId(canopy: Canopy, archive?: CanopyArchive): string {
+// Preserve stable IDs for older comments that the web reader still encounters
+// without a persisted ID. New comments use independently allocated IDs.
+export function ensureCommentIds(canopy: Canopy, archive?: CanopyArchive): void {
   let max = canopy.commentIdHighWater ?? 0;
   for (const file of Object.values(canopy.files)) {
     for (const c of file.comments ?? []) {
@@ -154,16 +127,11 @@ export function nextCommentId(canopy: Canopy, archive?: CanopyArchive): string {
   for (const entry of archive?.items ?? []) {
     if (entry.kind === 'comment') max = Math.max(max, numericId(entry.item.id, 'RC'));
   }
-  const id = `RC-${String(max + 1).padStart(3, '0')}`;
-  reserveCommentId(canopy, id);
-  return id;
-}
-
-export function ensureCommentIds(canopy: Canopy, archive?: CanopyArchive): void {
   for (const file of Object.values(canopy.files)) {
     for (const c of file.comments ?? []) {
       if (!c.id) {
-        c.id = nextCommentId(canopy, archive);
+        c.id = `RC-${String(++max).padStart(3, '0')}`;
+        reserveCommentId(canopy, c.id);
       }
     }
   }
