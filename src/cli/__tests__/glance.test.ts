@@ -2,7 +2,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import { buildGlance, readClaimLog, readGlanceSettings } from '../glance.js';
+import { glanceForRepo } from '../status.js';
 import { day, glanceFixture, NOW, task } from './glance-fixture.js';
 
 describe('buildGlance', () => {
@@ -70,6 +72,13 @@ describe('buildGlance', () => {
     expect(buildGlance({ ...fixture, label: 'x', since: new Date(day(-7)), now: NOW }).gaps.reused.join(' ')).not.toContain('#49');
   });
 
+  it('says how old the pull request list is, or that there is none', () => {
+    expect(glance.header).not.toContain('PRs');
+    const aged = buildGlance({ canopy, label: 'x', since: new Date(day(-7)), now: NOW, pullRequests, claims, prsAsOf: new Date(NOW.getTime() - 5 * 3_600_000) });
+    expect(aged.header).toMatch(/ · PRs 5h old$/);
+    expect(buildGlance({ canopy, label: 'x', since: new Date(day(-7)), now: NOW }).header).toMatch(/ · no PR list$/);
+  });
+
   it('does not count a word like UTF-8 in a claim as a missing ID', () => {
     expect(glance.gaps.missing.join(' ')).not.toContain('UTF-8');
   });
@@ -108,6 +117,33 @@ describe('claim log', () => {
         archive_retention: '7d', glance: { since: '14d', claims: '.local/claims.jsonl' },
       }));
       expect(readGlanceSettings(repo)).toEqual({ since: '14d', claims: path.resolve(repo, '.local/claims.jsonl') });
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('glance at a Git ref', { timeout: 30_000 }, () => {
+  it('reads the committed record, and refuses a ref that looks like an option', () => {
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'canopytag-glance-ref-'));
+    const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf-8' });
+    const record = (name: string) => JSON.stringify({
+      version: 1, repo_root: '', features: {}, files: {},
+      projects: { 'PRJ-001': { id: 'PRJ-001', name, status: 'active', created_at: day(-1), created_by: 'human', todos: [] } },
+    });
+    try {
+      fs.mkdirSync(path.join(repo, 'canopytag'));
+      fs.writeFileSync(path.join(repo, 'canopytag', 'canopy.json'), record('Committed'));
+      git('init', '-q', '-b', 'main');
+      git('add', '.');
+      git('commit', '-q', '-m', 'record');
+      fs.writeFileSync(path.join(repo, 'canopytag', 'canopy.json'), record('Working copy'));
+      const atHead = glanceForRepo(repo, { ref: 'HEAD', all: true, now: NOW });
+      expect(atHead.header).toMatch(/ HEAD [0-9a-f]{7}/);
+      expect(atHead.projects.join(' ')).toContain('Committed');
+      expect(glanceForRepo(repo, { all: true, now: NOW }).projects.join(' ')).toContain('Working copy');
+      expect(() => glanceForRepo(repo, { ref: '--output=owned', now: NOW })).toThrow();
+      expect(fs.existsSync(path.join(repo, 'owned'))).toBe(false);
     } finally {
       fs.rmSync(repo, { recursive: true, force: true });
     }

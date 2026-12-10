@@ -413,7 +413,9 @@ project:
   `record: clean` when there are none; `--audit` lists each.
 
 `--ref` reads `canopy.json` as committed at a Git ref, so a glance from a
-linked worktree can show the shared record rather than local edits.
+linked worktree can show the shared record rather than local edits. The
+header says how old the pull request export is (`PRs 5h old`), or that none
+was given, since that list is a snapshot.
 
 Claims come from `work claim` and, optionally, a JSONL log another coordination
 tool writes: one JSON object per line, `{"kind":"claim","id":"c1","by":"agent-a",
@@ -429,7 +431,7 @@ can live in `canopytag/settings.json`:
 
 Paths there resolve against the repository; keep machine-specific paths out of
 a committed settings file and use the flag or environment variable instead.
-MCP: `canopytag_status` with `glance: true` (and `audit`, `claims_file`).
+MCP: `canopytag_status` with `glance: true` (and `audit`, `ref`, `claims_file`).
 
 ### Tags For Work That Is Not Ready
 

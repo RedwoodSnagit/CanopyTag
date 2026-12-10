@@ -548,6 +548,7 @@ export function registerReadTools(server: McpServer): void {
       all: z.boolean().optional().describe('Include paused and done projects'),
       glance: z.boolean().optional().describe('One screen across every project instead of per-project rollups'),
       audit: z.boolean().optional().describe('With glance, list each record gap'),
+      ref: z.string().optional().describe('With glance, read canopy.json as committed at this Git ref (such as origin/main) instead of the working copy'),
       claims_file: z.string().optional().describe(
         'With glance, a JSONL claim log from another coordination tool (default: CANOPYTAG_CLAIMS_JSONL or settings glance.claims)'),
     },
@@ -555,11 +556,12 @@ export function registerReadTools(server: McpServer): void {
       try {
         const repoRoot = resolveRepoRoot();
         const now = new Date();
+        if (!params.glance && params.ref) throw new Error('ref goes with glance.');
         if (params.glance) {
           if (params.project) throw new Error('glance covers every project; omit project.');
           const glance = glanceForRepo(repoRoot, {
             since: params.since, prs: params.pull_requests_file, claims: params.claims_file && path.resolve(repoRoot, params.claims_file),
-            all: params.all, audit: params.audit, now,
+            ref: params.ref, all: params.all, audit: params.audit, now,
           });
           const text = params.format === 'json' ? JSON.stringify(glance, null, 2) : glance.lines.join('\n');
           return { content: [{ type: 'text' as const, text }] };

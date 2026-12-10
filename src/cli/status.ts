@@ -354,15 +354,17 @@ export function glanceForRepo(repoRoot: string, options: GlanceRepoOptions = {})
   const prs = options.prs ?? settings.prs;
   const git = (args: string[]) => execFileSync('git', ['-C', repoRoot, ...args], { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 });
   const canopy = options.ref
-    ? parseCanopyText(git(['show', `${options.ref}:canopytag/canopy.json`]))
+    ? parseCanopyText(git(['show', '--end-of-options', `${options.ref}:canopytag/canopy.json`]))
     : readCanopy(path.join(resolveCanopyDir(repoRoot), 'canopy.json'));
-  const sha = options.ref ? ` ${options.ref} ${git(['rev-parse', '--short', options.ref]).trim()}` : '';
+  const sha = options.ref ? ` ${options.ref} ${git(['rev-parse', '--short', '--verify', '--end-of-options', `${options.ref}^{commit}`]).trim()}` : '';
   return buildGlance({
     canopy,
     label: `${path.basename(path.resolve(repoRoot))}${sha}`,
     since: parseSince(options.since ?? settings.since ?? '7d', now),
     now,
     pullRequests: prs ? loadPullRequests(prs, options.prsBase ?? repoRoot) : undefined,
+    // A pull request export is a snapshot; its age tells the reader how far to trust it.
+    prsAsOf: prs && prs !== '-' ? fs.statSync(path.resolve(options.prsBase ?? repoRoot, prs)).mtime : undefined,
     claims: [
       ...fromWorkClaims(readActiveWork(resolveActiveWorkPath(repoRoot)).claims, now),
       ...(claimLog ? loadClaimLog(claimLog, now) : []),

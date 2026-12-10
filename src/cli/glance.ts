@@ -38,6 +38,8 @@ export interface GlanceInput {
   since: Date;
   now?: Date;
   pullRequests?: PullRequestRecord[];
+  /** When the pull request list was exported; the header shows its age. */
+  prsAsOf?: Date;
   claims?: GlanceClaim[];
   /** Show quiet projects too. */
   all?: boolean;
@@ -180,6 +182,12 @@ function allTodos(canopy: Canopy): Map<string, TodoHome> {
   }
   return todos;
 }
+
+/** A short age such as 40m, 5h or 3d. */
+const age = (ms: number) => {
+  const minutes = Math.max(0, Math.round(ms / 60_000));
+  return minutes < 60 ? `${minutes}m` : minutes < 48 * 60 ? `${Math.round(minutes / 60)}h` : `${Math.round(minutes / 1440)}d`;
+};
 
 const isOpen = (todo: Task) => todo.status === 'open' || todo.status === 'in_progress';
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -426,7 +434,8 @@ export function buildGlance(input: GlanceInput): Glance {
 
   // ---- Render ----
   const openCount = [...todos.values()].filter(home => isOpen(home.todo)).length;
-  const header = `CanopyTag glance · ${input.label} · ${now.toISOString().slice(5, 16).replace('T', ' ')}Z · ${openCount} open TODOs`;
+  const prAge = input.prsAsOf ? ` · PRs ${age(now.getTime() - input.prsAsOf.getTime())} old` : input.pullRequests ? '' : ' · no PR list';
+  const header = `CanopyTag glance · ${input.label} · ${now.toISOString().slice(5, 16).replace('T', ' ')}Z · ${openCount} open TODOs${prAge}`;
   const days = Math.max(1, Math.round((now.getTime() - input.since.getTime()) / DAY));
   const lines = [header];
   const section = (title: string, rows: string[], cap: number) => {
