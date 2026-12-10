@@ -2726,6 +2726,99 @@
           "status": "in_progress"
         }
       }
+    },
+    {
+      "id": "AM-X9A3DE30D131E401AC194",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T21:06:58.320Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XB01BE45BF489BB4DDF8E (done → in_progress)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XB01BE45BF489BB4DDF8E",
+        "todo_created_at": "2026-12-10T17:57:14.780Z",
+        "before": {
+          "status": "done",
+          "completed_at": "2026-12-10T18:02:37.017Z",
+          "receipts": [
+            {
+              "id": "AR-X5F6E08447D4FBA14FBA8",
+              "kind": "commit",
+              "outcome": "recorded",
+              "summary": "Brief and checks fields landed on the draft branch; awaiting maintainer review",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T18:02:37.017Z",
+              "resources": [
+                {
+                  "kind": "commit",
+                  "role": "implements",
+                  "ref": "7aff949"
+                }
+              ]
+            }
+          ]
+        },
+        "after": {
+          "status": "in_progress",
+          "receipts": [
+            {
+              "id": "AR-X5F6E08447D4FBA14FBA8",
+              "kind": "commit",
+              "outcome": "recorded",
+              "summary": "Brief and checks fields landed on the draft branch; awaiting maintainer review",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T18:02:37.017Z",
+              "resources": [
+                {
+                  "kind": "commit",
+                  "role": "implements",
+                  "ref": "7aff949"
+                }
+              ]
+            },
+            {
+              "id": "AR-XD5C606BD8CD9C2125197",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #2",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:06:58.320Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#2"
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

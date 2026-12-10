@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parsePullRequestLinks, planPullRequestActions } from '../../backend/lib/pr-links';
 import { isPullRequestRef } from '../../backend/lib/todos';
-import { doneUpdate, pullRequestTexts } from '../todos';
+import { doneUpdate, pullRequestTexts, unlandedCommitWarning } from '../todos';
 
 describe('parsePullRequestLinks', () => {
   it('separates Closes: from Tracks:, and a closed ID is not also tracked', () => {
@@ -40,6 +40,30 @@ describe('pull request references', () => {
     expect(doneUpdate('A1B2C3D')).toEqual({ status: 'done', commit: 'A1B2C3D' });
     expect(doneUpdate('Verified by hand on the demo')).toEqual({ status: 'done', receipt: 'Verified by hand on the demo' });
     expect(() => doneUpdate('notes', 'extra')).toThrow('--summary');
+  });
+
+  it('asks which one a run of seven or more digits means', () => {
+    expect(() => doneUpdate('1234567')).toThrow('could be a pull request or a commit');
+    expect(doneUpdate('#1234567')).toEqual({ status: 'done', pr: '#1234567' });
+    expect(doneUpdate('123')).toEqual({ status: 'done', pr: '123' });
+  });
+
+  it('warns when a commit receipt is not on the default branch yet', () => {
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'canopytag-unlanded-'));
+    const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf-8' }).stdout.trim();
+    try {
+      git('init', '-q', '-b', 'main');
+      git('commit', '-q', '--allow-empty', '-m', 'base');
+      const landed = git('rev-parse', 'HEAD');
+      git('checkout', '-q', '-b', 'topic');
+      git('commit', '-q', '--allow-empty', '-m', 'topic');
+      const unlanded = git('rev-parse', 'HEAD');
+      expect(unlandedCommitWarning(repo, landed)).toBeUndefined();
+      expect(unlandedCommitWarning(repo, unlanded)).toContain('is not on main yet');
+      expect(unlandedCommitWarning(repo, 'deadbeefdeadbeef')).toBeUndefined();
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
   });
 
   it('reads gh-style pull request JSON, one object or a list', () => {
@@ -147,6 +171,12 @@ describe('closing TODOs from the CLI', { timeout: 30_000 }, () => {
     expect(task('RT-1')).toMatchObject({ status: 'done', receipts: [{ summary: 'Closed by #7', resources: [{ kind: 'pull_request', ref: '#7' }] }] });
     expect(task('RT-2')).toMatchObject({ status: 'open', receipts: [{ summary: 'Linked pull request #7' }] });
     expect(applied.stdout).toContain('missing    RT-404');
+
+    // One write for the whole pull request: one Activity entry per update, nothing for the rest.
+    const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'canopytag', 'agent_manifest.json'), 'utf-8'));
+    expect(manifest.entries.map((entry: { headline: string }) => entry.headline)).toEqual([
+      expect.stringContaining('RT-1'), expect.stringContaining('RT-2'),
+    ]);
 
     const again = todo(['from-pr', '--pr-json', '-'], pr);
     expect(again.stdout).toContain('Applied: 0 closed, 0 linked, 2 unchanged');
