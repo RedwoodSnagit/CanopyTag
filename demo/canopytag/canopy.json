@@ -476,7 +476,22 @@
           "created_by": {
             "role": "human",
             "name": "demo-reviewer"
-          }
+          },
+          "brief": "Input shape: [import notes](docs/api-guide.md#proposed-json-input). Fixture to mirror: sample-observations.json. Entry point: src/main.py.",
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "python -m pytest demo/tests/test_main.py -q",
+              "pass": "exit 0 and the new temp-file test is collected",
+              "scope": "tests/test_main.py"
+            },
+            {
+              "kind": "subjective",
+              "principles": "docs/api-guide.md#proposed-json-input",
+              "audit": "checklist: every documented input field appears in the test payload",
+              "judge": "feature-owner"
+            }
+          ]
         }
       ],
       "comments": [],
@@ -612,10 +627,19 @@
   },
   "directories": {
     "docs": {
-      "summary": "Human-readable design and draft species-import notes. Directories intentionally carry summaries only."
+      "summary": "Human-readable design and draft species-import notes."
     },
     "src": {
-      "summary": "Tiny implementation surface for the Forest Repo Demo ecosystem reporter."
+      "summary": "Tiny implementation surface for the Forest Repo Demo ecosystem reporter.",
+      "brief": "How the pieces fit: [architecture](docs/architecture.md). Change thresholds in src/config.py only; species input shape: [import notes](docs/api-guide.md#proposed-json-input).",
+      "checks": [
+        {
+          "kind": "objective",
+          "run": "python -m pytest demo/tests -q",
+          "pass": "exit 0, no failures",
+          "scope": "src/"
+        }
+      ]
     },
     "tests": {
       "summary": "Regression tests showing how CanopyTag links tests back to implementation files."
@@ -658,7 +682,24 @@
       "open_questions": [
         "Should the reporter enforce max_invasive_pressure before scoring observations?"
       ],
-      "promotion_status": "endorsed"
+      "promotion_status": "endorsed",
+      "brief": "Start at [architecture](docs/architecture.md#data-flow). Scoring: src/utils.py; thresholds: src/config.py; entry point: src/main.py. Tests: tests/test_utils.py, tests/test_main.py.",
+      "checks": [
+        {
+          "kind": "objective",
+          "label": "regression suite",
+          "run": "python -m pytest demo/tests -q",
+          "pass": "exit 0, no failures",
+          "scope": "src/, tests/"
+        },
+        {
+          "kind": "subjective",
+          "label": "architecture match",
+          "principles": "docs/architecture.md#data-flow",
+          "audit": "review sheet: one row per data-flow stage, marked matches, drifted, or missing, with the file that shows it",
+          "judge": "owner"
+        }
+      ]
     },
     "species-import": {
       "name": "Species Import",

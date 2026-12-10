@@ -11,6 +11,7 @@ import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
 import { unsafeRepoPathReason } from '../../shared/repo-paths.js';
 import { reserveTodoId } from './canopy.js';
 import { createRecordId } from './record-id.js';
+import { BriefError, briefedInputSchema, briefValue, checksValue } from './briefs.js';
 
 const scopeSchema = {
   file: z.string().min(1).optional().describe('Exact repo-relative file path. Mutually exclusive with project.'),
@@ -49,6 +50,7 @@ export const todoUpdateSchema = z.object({
   priority: rating.optional(),
   difficulty: rating.nullable().optional().describe('Difficulty 1-5, or null to clear'),
   tags: tags.optional().describe('Replacement TODO tags. Send [] to clear.'),
+  ...briefedInputSchema,
   receipt: textSchema.optional().describe('Project TODO only. Append a short summary of completed work or evidence.'),
   pr: textSchema.optional().describe(
     'Project TODO only. Link a pull request ("#123", "owner/repo#123", or its URL) with a receipt. Combine with receipt to word the summary.'),
@@ -266,6 +268,13 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
   if (params.priority !== undefined) patch.priority = params.priority;
   if (params.difficulty !== undefined) patch.difficulty = params.difficulty ?? undefined;
   if (params.tags !== undefined) patch.tags = params.tags;
+  try {
+    if (params.brief !== undefined) patch.brief = briefValue(params.brief);
+    if (params.checks !== undefined) patch.checks = checksValue(params.checks);
+  } catch (error) {
+    if (error instanceof BriefError) throw new TodoError(error.message);
+    throw error;
+  }
   if (params.status !== undefined && params.status !== todo.status) {
     patch.status = params.status;
     patch.completedAt = params.status === 'done' ? now : undefined;
@@ -292,7 +301,8 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
     }
   }
   if (!projectOnly.length
-    && [params.text, params.priority, params.difficulty, params.tags, params.status].every(value => value === undefined)) {
+    && [params.text, params.priority, params.difficulty, params.tags, params.status, params.brief, params.checks]
+      .every(value => value === undefined)) {
     throw new TodoError('Provide at least one TODO field to update.');
   }
 

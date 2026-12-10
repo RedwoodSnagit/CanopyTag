@@ -153,7 +153,51 @@ export interface CanopyProfile {
   currentAuthor: AuthorSignature;
 }
 
-export interface Todo {
+// ---- Briefs and checks ----
+//
+// A brief routes an agent to the documents that hold the detail; it does not
+// restate them. A check says how work on the record is verified. Objective
+// checks are commands; subjective checks name the principles they are judged
+// against, the structure of the audit, and the role that judges. CanopyTag
+// stores and displays `run`; it never executes it.
+
+export const CHECK_KINDS = ['objective', 'subjective'] as const;
+export type CheckKind = (typeof CHECK_KINDS)[number];
+
+/** Words a brief may hold. Link targets and single path or URL tokens are cheap by design. */
+export const BRIEF_MAX_WORDS = 60;
+
+export interface ObjectiveCheck {
+  kind: 'objective';
+  /** The command, written as it is typed from the repository root. Display only. */
+  run: string;
+  /** What passing looks like, such as "exit 0, no failures". */
+  pass: string;
+  /** Path, glob, or area the check covers; defaults to the owning record. */
+  scope?: string;
+  label?: string;
+}
+
+export interface SubjectiveCheck {
+  kind: 'subjective';
+  /** The document the work is judged against: a repo path (may carry #anchor) or a URL. */
+  principles: string;
+  /** The structure of the audit: a rubric or review-sheet path, or a short phrase. */
+  audit: string;
+  /** A role such as owner or design-reviewer, never a person's name. */
+  judge: string;
+  label?: string;
+}
+
+export type Check = ObjectiveCheck | SubjectiveCheck;
+
+/** Optional routing fields shared by projects, features, directories, and TODOs. */
+export interface Briefed {
+  brief?: string;
+  checks?: Check[];
+}
+
+export interface Todo extends Briefed {
   id: string;
   text: string;
   priority: Priority;
@@ -359,7 +403,7 @@ export function checkAuthorityHealth(fc: FileCanopy): AuthorityHealth | null {
 
 export type FeaturePromotionStatus = 'seed' | 'emerging' | 'endorsed' | 'retired';
 
-export interface Feature {
+export interface Feature extends Briefed {
   name: string;
   description?: string;
   tags?: string[];
@@ -391,7 +435,7 @@ export interface ProjectStateLine {
   updatedBy: Author;
 }
 
-export interface Project {
+export interface Project extends Briefed {
   id: string;
   name: string;
   description?: string;
@@ -437,7 +481,8 @@ export interface AgentNote {
   acknowledged?: boolean; // human sets true to dismiss
 }
 
-export interface DirectorySummary {
+/** `summary` says what a directory is; `brief` says where to start reading. */
+export interface DirectorySummary extends Briefed {
   summary?: string;
 }
 
@@ -781,7 +826,7 @@ export const TASK_PACKET_FIELDS = [
 export type TaskPacketField = (typeof TASK_PACKET_FIELDS)[number];
 
 export type TodoUpdateFields = Partial<Pick<Todo,
-  'text' | 'priority' | 'difficulty' | 'status' | 'tags' | 'completedAt'
+  'text' | 'priority' | 'difficulty' | 'status' | 'tags' | 'completedAt' | 'brief' | 'checks'
 > & Pick<Task, 'receipts' | TaskPacketField>>;
 
 export interface AgentManifestTodoUpdateUndo {
