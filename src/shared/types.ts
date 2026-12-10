@@ -229,10 +229,10 @@ export interface TaskDependency {
 }
 
 // A pull_request ref is "#123" for this repository's own PRs, or
-// "owner/repo#123" for another repository's.
+// "owner/repo#123" for another repository's. A commit ref is a hex SHA.
 export const RESOURCE_KINDS = [
   'file', 'component', 'documentation', 'tool', 'procedure', 'dataset', 'artifact', 'command', 'test', 'output',
-  'pull_request',
+  'pull_request', 'commit',
 ] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];
 

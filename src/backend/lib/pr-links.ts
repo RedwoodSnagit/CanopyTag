@@ -1,0 +1,135 @@
+import { TRACKABLE_RECORD_ID } from './record-id.js';
+
+/**
+ * Record links written in a pull request description. Two line kinds count:
+ *
+ *   Tracks: RT-022, RT-023 · PRJ-002   the change relates to these records
+ *   Closes: RT-022                     merging the change finishes RT-022
+ *
+ * The text is the input, so any Git host works: pass the description however
+ * it was fetched. A line starts with the keyword (after list or quote marks
+ * and bold), so prose such as "this closes: nothing" does not count. A part
+ * qualified with another repository's name ("CanopyTag PRJ-002") is skipped,
+ * since IDs are per repository. HTML comments are ignored, so an untouched
+ * template line does not count.
+ */
+export interface PullRequestLinks {
+  /** IDs the change finishes when it merges. */
+  closes: string[];
+  /** IDs the change relates to without finishing; an ID that is also closed is listed only in closes. */
+  tracks: string[];
+}
+
+const LINK_LINE = /^[ \t>-]*\**(Tracks|Closes):\**[ \t]*(.+)$/gim;
+
+function idsIn(list: string): string[] {
+  const ids: string[] = [];
+  for (const part of list.split(/[·,;|]/)) {
+    const id = part.trim().replace(/^[*`_]+|[*`_.]+$/g, '');
+    if (TRACKABLE_RECORD_ID.test(id)) ids.push(id);
+  }
+  return ids;
+}
+
+export function parsePullRequestLinks(body: string): PullRequestLinks {
+  const text = body.replace(/<!--[\s\S]*?-->/g, '');
+  const closes = new Set<string>();
+  const tracks = new Set<string>();
+  for (const match of text.matchAll(LINK_LINE)) {
+    const target = match[1].toLowerCase() === 'closes' ? closes : tracks;
+    for (const id of idsIn(match[2])) target.add(id);
+  }
+  return { closes: [...closes], tracks: [...tracks].filter(id => !closes.has(id)) };
+}
+
+/** IDs named by `Tracks:` lines only, in first-seen order. */
+export function parseTracks(body: string): string[] {
+  const text = body.replace(/<!--[\s\S]*?-->/g, '');
+  const ids: string[] = [];
+  for (const match of text.matchAll(LINK_LINE)) {
+    if (match[1].toLowerCase() === 'tracks') ids.push(...idsIn(match[2]));
+  }
+  return [...new Set(ids)];
+}
+
+/** One pull request to apply: its reference, description, and whether it has merged. */
+export interface PullRequestText {
+  ref: string;
+  body: string;
+  merged: boolean;
+}
+
+export type PullRequestActionKind =
+  | 'close'          // merged and named on a Closes: line: mark done with the PR as receipt
+  | 'link'           // named on a Tracks: line, or Closes: before merge: record the PR as a receipt
+  | 'unchanged'      // already done, or already links this PR
+  | 'missing'        // no live TODO has this ID
+  | 'ambiguous'      // the ID is in more than one place
+  | 'not-a-todo';    // a project ID on a Closes: line; projects are not closed by a merge
+
+export interface PullRequestAction {
+  kind: PullRequestActionKind;
+  id: string;
+  pr: string;
+  /** Where the TODO lives, when found. */
+  file?: string;
+  projectId?: string;
+  note?: string;
+}
+
+interface TodoPlace { file?: string; projectId?: string }
+interface PlannedTodo { status: string; receipts?: Array<{ resources?: Array<{ kind: string; ref: string }> }>; resources?: Array<{ kind: string; ref: string }> }
+
+/**
+ * What applying pull request descriptions would do to TODOs. Pure: the
+ * caller looks TODOs up and writes. A file TODO is closed but gets no
+ * receipt, since receipts belong to project TODOs.
+ */
+export function planPullRequestActions(
+  prs: PullRequestText[],
+  locate: (id: string) => Array<TodoPlace & { todo: PlannedTodo }>,
+  isProjectId: (id: string) => boolean,
+): PullRequestAction[] {
+  const actions: PullRequestAction[] = [];
+  for (const pr of prs) {
+    const links = parsePullRequestLinks(pr.body);
+    const wanted = [
+      ...links.closes.map(id => ({ id, closing: true })),
+      ...links.tracks.map(id => ({ id, closing: false })),
+    ];
+    for (const { id, closing } of wanted) {
+      if (isProjectId(id)) {
+        if (closing) actions.push({ kind: 'not-a-todo', id, pr: pr.ref, note: 'projects are not closed by a merge' });
+        continue;
+      }
+      const places = locate(id);
+      if (places.length === 0) {
+        actions.push({ kind: 'missing', id, pr: pr.ref, note: `${pr.ref} names ${id}, which no live TODO has` });
+        continue;
+      }
+      if (places.length > 1) {
+        actions.push({ kind: 'ambiguous', id, pr: pr.ref, note: `${id} is in ${places.length} places` });
+        continue;
+      }
+      const [{ todo, file, projectId }] = places;
+      const where = { ...(file !== undefined ? { file } : {}), ...(projectId !== undefined ? { projectId } : {}) };
+      const linksPr = [...(todo.resources ?? []), ...(todo.receipts ?? []).flatMap(receipt => receipt.resources ?? [])]
+        .some(resource => resource.kind === 'pull_request' && resource.ref === pr.ref);
+      const done = todo.status === 'done';
+      if (closing && pr.merged && !done) {
+        actions.push({ kind: 'close', id, pr: pr.ref, ...where });
+      } else if (projectId !== undefined && !linksPr) {
+        actions.push({
+          kind: 'link', id, pr: pr.ref, ...where,
+          ...(closing && !pr.merged ? { note: 'closes on merge' } : {}),
+        });
+      } else {
+        actions.push({
+          kind: 'unchanged', id, pr: pr.ref, ...where,
+          note: done ? 'already done' : projectId === undefined ? 'file TODO; receipts are for project TODOs' : 'already links this pull request',
+        });
+      }
+    }
+  }
+  return actions;
+}

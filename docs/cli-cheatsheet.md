@@ -213,6 +213,33 @@ request URL, and stores `#42` for this repository's own pull requests. It
 appends a receipt that links the pull request; repeating the same link adds
 nothing. `todos --id` lists the pull requests a TODO links.
 
+Close a TODO in one command, with what finished it as the receipt:
+
+```bash
+canopytag todo done RT-002 --receipt 42 --agent-name "<model>"            # a pull request
+canopytag todo done RT-002 --receipt 3f9c2e1 --agent-name "<model>"       # a commit SHA
+canopytag todo done RT-002 --receipt "Verified on the demo" --agent-name "<model>"
+```
+
+`--receipt` is required for project TODOs; file TODOs close without one. A pull
+request may name the TODOs it finishes with a `Closes:` line beside `Tracks:`:
+
+```text
+Closes: RT-002
+Tracks: RT-003 · PRJ-001
+```
+
+`todos from-pr` reads that text and applies it. After a merge, `Closes:` marks
+each TODO done with the pull request as its receipt; `Tracks:` links the pull
+request without closing. Before a merge, `Closes:` only links. IDs that no live
+TODO has are reported, not created. The description is the input, so any Git
+host works; CanopyTag does not call a host's API:
+
+```bash
+gh pr view 42 --json number,body,state,mergedAt | canopytag todos from-pr --pr-json - --agent-name "<model>"
+canopytag todos from-pr --body description.md --pr 42 --merged --dry-run
+```
+
 For staged suggestions, open **Review suggestion** in Activity to compare the
 current and proposed values. **Apply** writes the proposed change after a stale
 check. **Dismiss** closes the proposal and keeps it in the review history.

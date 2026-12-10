@@ -14,6 +14,7 @@
  *   canopytag compare <file...> [options]
  *   canopytag tags [options]
  *   canopytag todos [options]
+ *   canopytag todo done <id> --receipt <ref>   # alias of todos
  *   canopytag comments [options]
  *   canopytag merge --preview --theirs <ref> [options]
  *   canopytag projects [project] [options]
@@ -47,6 +48,7 @@ const COMMANDS = {
   compare:   join(cliDir, 'compare.ts'),
   tags:      join(cliDir, 'tags.ts'),
   todos:     join(cliDir, 'todos.ts'),
+  todo:      join(cliDir, 'todos.ts'),   // alias: canopytag todo done <id>
   comments:  join(cliDir, 'comments.ts'),
   merge:     join(cliDir, 'merge.ts'),
   projects:  join(cliDir, 'projects.ts'),
@@ -72,7 +74,7 @@ Commands:
   context     Compact context block for files or features
   compare     Compare authority, quality, review status, and trust order
   tags        Browse tags and report tag hygiene
-  todos       List, create, or update file and project TODOs
+  todos       List, create, update, or close file and project TODOs (alias: todo)
   comments    Review existing file comments newest-first with bounded filters
   merge       Preview a three-way merge of committed CanopyTag records
   projects    List, inspect, create, or update multi-file work contexts

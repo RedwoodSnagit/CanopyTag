@@ -31,6 +31,10 @@ Working now:
   `context`, `projects`, and `todos`; validated by `doctor`
 - Pull request links: a `Tracks: <TODO-id> · <PRJ-id>` line in PR bodies and
   commits, `todos update --pr` receipts, and linked PRs in `todos --id`
+- Closing by command: `todo done <id> --receipt <pr|commit|summary>` marks a
+  TODO done with a receipt, and `todos from-pr` applies a pull request's
+  `Closes:` lines (done on merge) and `Tracks:` lines (linked) from its text,
+  so any Git host works
 - `status`: a read-only per-project rollup (CLI and `canopytag_status`) that
   leads with a hand-written state line (`projects update --state --health`)
   and generates landed, in flight, needs a human and next ready lists from

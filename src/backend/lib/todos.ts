@@ -54,6 +54,8 @@ export const todoUpdateSchema = z.object({
   receipt: textSchema.optional().describe('Project TODO only. Append a short summary of completed work or evidence.'),
   pr: textSchema.optional().describe(
     'Project TODO only. Link a pull request ("#123", "owner/repo#123", or its URL) with a receipt. Combine with receipt to word the summary.'),
+  commit: textSchema.optional().describe(
+    'Project TODO only. Record a commit (a 7-40 character hex SHA) as a commit receipt. Combine with receipt to word the summary.'),
   why_now: textSchema.nullable().optional().describe('Project TODO only. Why this work matters now, or null to clear.'),
   milestone_id: textSchema.nullable().optional().describe('Project TODO only. A milestone ID in the same project, or null to clear.'),
   acceptance: textList.optional().describe(`Acceptance criteria. ${PACKET_ONLY}`),
@@ -97,6 +99,20 @@ export function normalizePullRequestRef(value: string): string {
   if (url) return `${url[1]}/${url[2]}#${url[3]}`;
   if (/\s/.test(ref)) throw new TodoError(`Pull request reference "${value}" must not contain spaces.`);
   return ref;
+}
+
+/** A commit SHA in canonical form: lowercase hex, 7 to 40 characters. */
+export function normalizeCommitRef(value: string): string {
+  const ref = value.trim().toLowerCase();
+  if (!/^[0-9a-f]{7,40}$/.test(ref)) throw new TodoError(`Commit reference "${value}" must be a 7-40 character hex SHA.`);
+  return ref;
+}
+
+/** True when a reference names a pull request: "#123", "owner/repo#123", or a pull or merge request URL on any host. */
+export function isPullRequestRef(value: string): boolean {
+  const ref = value.trim();
+  return /^#?\d+$/.test(ref) || /^[\w.-]+\/[\w.-]+#\d+$/.test(ref)
+    || /^https?:\/\/\S+\/(pull|pulls|merge_requests|pull-requests)\/\d+/i.test(ref);
 }
 
 /** Pull requests a project TODO links, from its resources and receipts, in first-seen order. */
@@ -257,7 +273,7 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
   }
 
   const packetInputs = Object.values(PACKET_INPUTS).filter(input => params[input] !== undefined);
-  const projectOnly = [...packetInputs, ...(['receipt', 'pr'] as const).filter(input => params[input] !== undefined)];
+  const projectOnly = [...packetInputs, ...(['receipt', 'pr', 'commit'] as const).filter(input => params[input] !== undefined)];
   if (!owner.projectId && projectOnly.length) {
     throw new TodoError(`${projectOnly.join(', ')}: available for project TODOs only. File TODOs keep the lightweight fields.`);
   }
@@ -281,22 +297,27 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
   }
   if (owner.projectId) Object.assign(patch, packetPatch(owner.projectId, owner.record as Project, todo, params));
 
+  if (params.pr !== undefined && params.commit !== undefined) throw new TodoError('Record a pull request or a commit, not both.');
   const prRef = params.pr === undefined ? undefined : normalizePullRequestRef(params.pr);
-  const summary = params.receipt ?? (prRef && `Linked pull request ${prRef}`);
+  const commitRef = params.commit === undefined ? undefined : normalizeCommitRef(params.commit);
+  const linked: ResourceRef | undefined = prRef ? { kind: 'pull_request', role: 'implements', ref: prRef }
+    : commitRef ? { kind: 'commit', role: 'implements', ref: commitRef } : undefined;
+  const summary = params.receipt
+    ?? (prRef && `Linked pull request ${prRef}`) ?? (commitRef && `Recorded commit ${commitRef.slice(0, 12)}`);
   if (summary !== undefined) {
     const receipts = todo.receipts ?? [];
-    const linksPr = (receipt: ActionReceipt) =>
-      !prRef || (receipt.resources ?? []).some(resource => resource.kind === 'pull_request' && resource.ref === prRef);
+    const links = (receipt: ActionReceipt) => !linked
+      || (receipt.resources ?? []).some(resource => resource.kind === linked.kind && resource.ref === linked.ref);
     // Repeating a write records nothing new: the same summary from the same
-    // actor, or a bare --pr for a PR the TODO already links.
+    // actor, or a bare --pr or --commit for a reference the TODO already has.
     const duplicate = params.receipt === undefined
-      ? linkedPullRequests(todo).includes(prRef!)
-      : receipts.some(receipt => receipt.summary === params.receipt && isDeepStrictEqual(receipt.actor, author) && linksPr(receipt));
+      ? receipts.some(links) || (prRef !== undefined && linkedPullRequests(todo).includes(prRef))
+      : receipts.some(receipt => receipt.summary === params.receipt && isDeepStrictEqual(receipt.actor, author) && links(receipt));
     if (!duplicate) {
       const receipt: ActionReceipt = {
-        id: createRecordId('AR'), kind: 'change', outcome: 'recorded', summary, actor: author, recordedAt: now,
+        id: createRecordId('AR'), kind: commitRef ? 'commit' : 'change', outcome: 'recorded', summary, actor: author, recordedAt: now,
       };
-      if (prRef) receipt.resources = [{ kind: 'pull_request', role: 'implements', ref: prRef }];
+      if (linked) receipt.resources = [linked];
       patch.receipts = [...receipts, receipt];
     }
   }

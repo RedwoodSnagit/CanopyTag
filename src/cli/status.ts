@@ -13,7 +13,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readActiveWork, resolveActiveWorkPath } from '../backend/lib/active-work.js';
 import { readCanopy } from '../backend/lib/canopy.js';
-import { TRACKABLE_RECORD_ID } from '../backend/lib/record-id.js';
+import { parsePullRequestLinks, parseTracks } from '../backend/lib/pr-links.js';
 import { linkedPullRequests } from '../backend/lib/todos.js';
 import { resolveProjectTaskReadiness } from '../shared/project-tasks.js';
 import type { Canopy, Project, ProjectStateLine, Task, WorkClaim } from '../shared/types.js';
@@ -73,25 +73,8 @@ export interface StatusOptions {
   pullRequests?: PullRequestRecord[];
 }
 
-const TRACKS_LINE = /^[ \t>-]*\**Tracks:\**[ \t]*(.+)$/gim;
-
-/**
- * IDs named by `Tracks:` lines, as in "Tracks: RT-022, RT-023 · PRJ-002".
- * A part qualified with another repository's name ("CanopyTag PRJ-002") is
- * skipped, since IDs are per repository. HTML comments are ignored, so an
- * untouched template line does not count.
- */
-export function parseTracks(body: string): string[] {
-  const text = body.replace(/<!--[\s\S]*?-->/g, '');
-  const ids: string[] = [];
-  for (const match of text.matchAll(TRACKS_LINE)) {
-    for (const part of match[1].split(/[·,;|]/)) {
-      const id = part.trim().replace(/^[*`_]+|[*`_.]+$/g, '');
-      if (TRACKABLE_RECORD_ID.test(id)) ids.push(id);
-    }
-  }
-  return [...new Set(ids)];
-}
+/** IDs named by `Tracks:` lines; see parsePullRequestLinks for `Closes:`. */
+export { parseTracks };
 
 function pullRequestState(record: PullRequestRecord): StatusPullRequestState {
   const state = (record.state ?? '').toUpperCase();
@@ -156,7 +139,11 @@ export function buildProjectStatus(projectKey: string, project: Project, options
   const projectIds = new Set([projectKey, project.id]);
   const taskIds = new Set(tasks.map(task => task.id));
 
-  const records = (options.pullRequests ?? []).map(record => ({ record, refs: recordRefs(record), tracks: parseTracks(record.body ?? '') }))
+  const linkedIds = (body: string) => {
+    const links = parsePullRequestLinks(body);
+    return [...links.closes, ...links.tracks];
+  };
+  const records = (options.pullRequests ?? []).map(record => ({ record, refs: recordRefs(record), tracks: linkedIds(record.body ?? '') }))
     .filter(entry => entry.tracks.some(id => projectIds.has(id) || taskIds.has(id))
       || tasks.some(task => linkedPullRequests(task).some(ref => entry.refs.includes(ref))));
   const attached = new Set<PullRequestRecord>();
