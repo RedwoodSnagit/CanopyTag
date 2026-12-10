@@ -382,6 +382,55 @@ list, receipt links still show, with no state. Use `--format markdown` to
 paste a rollup into a status note or prompt, or `--format json` for scripts.
 MCP equivalent: `canopytag_status`.
 
+### One Screen Across Projects
+
+```bash
+canopytag status --glance --prs prs.json
+canopytag status --glance --audit
+canopytag status --glance --ref origin/main
+```
+
+`--glance` answers "what is going on?" in about 40 lines, across every active
+project:
+
+- **NEEDS YOU:** human decisions, reviews and human-lane TODOs first, because
+  they block agents; then merged pull requests whose TODO is still open, each
+  with the command that closes it, such as
+  `canopytag todo done RT-001 --receipt "#41"` (quote the `#`). A TODO that an
+  open pull request still tracks is not offered for closing; its open row says
+  which earlier pull request merged. A pull request that cites a TODO under
+  another project asks you to `check?` instead.
+- **RUNNING:** open pull requests joined to live claims, claims with no pull
+  request, in-progress TODOs nothing else shows, then pull requests nobody has
+  claimed. IDs are never clipped; a trailing `!` marks a record gap.
+- **LANDED:** merged pull requests and TODOs done without one, newest first.
+- **PROJECTS:** open and P1 counts, what is running, and the next ready TODO
+  that nobody is on. Projects quiet for 14 days fold into one line (`--all`
+  shows them).
+- **record:** one line counting gaps between pull request text and the
+  record: IDs cited but absent, TODOs cited under the wrong project, unknown
+  projects, merged but not closed, and TODOs open over 30 days. It reads
+  `record: clean` when there are none; `--audit` lists each.
+
+`--ref` reads `canopy.json` as committed at a Git ref, so a glance from a
+linked worktree can show the shared record rather than local edits.
+
+Claims come from `work claim` and, optionally, a JSONL log another coordination
+tool writes: one JSON object per line, `{"kind":"claim","id":"c1","by":"agent-a",
+"purpose":"Markdown report #44","until":"2026-12-11T00:00:00Z","checkout":"wt-report"}`
+and `{"kind":"release","claim":"c1"}`. `owner`, `summary`, `expires_at` and
+`where` are accepted as alternate names; released and expired claims drop.
+Pass the log with `--claims`, or set `CANOPYTAG_CLAIMS_JSONL`. Shared defaults
+can live in `canopytag/settings.json`:
+
+```json
+{ "glance": { "since": "14d", "prs": "prs.json" } }
+```
+
+Paths there resolve against the repository; keep machine-specific paths out of
+a committed settings file and use the flag or environment variable instead.
+MCP: `canopytag_status` with `glance: true` (and `audit`, `claims_file`).
+
 ### Tags For Work That Is Not Ready
 
 Three TODO tags mark items that are not ready work:

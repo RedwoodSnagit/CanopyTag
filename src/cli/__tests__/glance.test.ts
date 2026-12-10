@@ -1,0 +1,115 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { buildGlance, readClaimLog, readGlanceSettings } from '../glance.js';
+import { day, glanceFixture, NOW, task } from './glance-fixture.js';
+
+describe('buildGlance', () => {
+  const { canopy, pullRequests, claims } = glanceFixture();
+  const glance = buildGlance({ canopy, label: 'forest-demo', since: new Date(day(-7)), now: NOW, pullRequests, claims });
+  const text = glance.lines.join('\n');
+
+  it('puts human decisions first, then merged work to close with a ready command', () => {
+    expect(glance.needsYou[0]).toMatch(/^ {2}decide {3}RT-003 Choose the duplicate policy .*decision: Keep the first.*\(PRJ-001\)$/);
+    expect(glance.needsYou).toContainEqual(expect.stringMatching(/^ {2}close\? .* #41 merged 12-08 -> canopytag todo done RT-001 --receipt "#41"$/));
+    // Merged under another project: ask to check rather than offer to close.
+    expect(glance.needsYou).toContainEqual(expect.stringMatching(/^ {2}check\? {3}RT-020 #47 merged 12-09 under PRJ-001; the record has it in PRJ-002$/));
+    // A TODO an open pull request still tracks is not offered for closing.
+    expect(glance.needsYou.join(' ')).not.toMatch(/RT-002|partial/);
+  });
+
+  it('offers a file TODO close without a receipt', () => {
+    const fixture = glanceFixture();
+    fixture.pullRequests.push({ number: 48, title: 'File fix', state: 'MERGED', mergedAt: day(-1), body: 'Closes: DT-011' });
+    const rows = buildGlance({ ...fixture, label: 'x', since: new Date(day(-7)), now: NOW }).needsYou;
+    expect(rows).toContainEqual(expect.stringMatching(/-> canopytag todo done DT-011$/));
+  });
+
+  it('joins claims to pull requests, keeps loose claims, and lists unclaimed pull requests', () => {
+    expect(glance.running).toContainEqual(expect.stringMatching(/^ {2}#44 +Markdown report +agent-a@wt-report {2}RT-021$/));
+    expect(glance.running).toContainEqual(expect.stringMatching(/\(no PR\) Spike on RT-005 fixtures, UTF-8 safe +agent-b, 2h left {2}RT-005$/));
+    // The open part 2 notes that part 1 already merged.
+    expect(glance.running).toContainEqual(expect.stringMatching(/#43 +Confidence validation, part 2 \(#42 merged\) +draft, no claim {2}RT-002$/));
+    // IDs are never clipped, and a record gap is marked.
+    expect(glance.running).toContainEqual(expect.stringMatching(/#45 +Cleanup +no claim {2}RT-099 PRJ-009 !$/));
+  });
+
+  it('lands merged pull requests and TODOs done without one, newest first', () => {
+    expect(glance.landed[0]).toMatch(/12-09 #42 /);
+    expect(glance.landed.some(line => /RT-004 Document the import command +\(3f9c2e1\)$/.test(line))).toBe(true);
+    const dates = glance.landed.map(line => line.trim().slice(0, 5));
+    expect(dates).toEqual([...dates].sort().reverse());
+  });
+
+  it('folds quiet projects and counts file TODOs', () => {
+    expect(glance.projects).toContainEqual(expect.stringMatching(/PRJ-001 Species import .* 4 open \(1 P1\) running #43/));
+    expect(glance.projects).toContain('  1 quiet project (1 open; --all shows them)');
+    expect(glance.projects).toContain('  2 file TODOs (1 P1)');
+  });
+
+  it('summarizes record health in one line, and --audit lists the gaps', () => {
+    expect(text).toContain('record: 1 cited-but-absent, 1 wrong-project, 1 unknown projects, 1 merged-not-closed, 2 open >30d (--audit lists each)');
+    expect(glance.gaps.missing).toEqual(['RT-099 cited by #45; no TODO has it']);
+    expect(glance.gaps.reused).toEqual(['RT-020 cited under PRJ-001 by #47; the record has it in PRJ-002']);
+    expect(glance.gaps.unknownProjects).toEqual(['PRJ-009 cited by #45; no such project']);
+    const audit = buildGlance({ canopy, label: 'x', since: new Date(day(-7)), now: NOW, pullRequests, claims, audit: true }).lines;
+    expect(audit).toContain('  [cited-but-absent] RT-099 cited by #45; no TODO has it');
+    expect(audit).toContain('  [merged-not-closed] RT-001 open; #41 merged 12-08 -> canopytag todo done RT-001 --receipt "#41"');
+    expect(audit.filter(line => line.startsWith('  [open >30d]'))).toHaveLength(2);
+  });
+
+  it('says the record is clean when nothing is out of step', () => {
+    const empty = { version: 1, repoRoot: '', lastModifiedAt: day(0), features: {}, files: {} } as unknown as Parameters<typeof buildGlance>[0]['canopy'];
+    expect(buildGlance({ canopy: empty, label: 'x', since: new Date(day(-7)), now: NOW }).lines.at(-1)).toBe('record: clean');
+  });
+
+  it('does not treat a pull request that names several projects as wrong when one is home', () => {
+    const fixture = glanceFixture();
+    fixture.pullRequests.push({ number: 49, title: 'Both', state: 'OPEN', body: 'Tracks: RT-021 · PRJ-001 · PRJ-002' });
+    expect(buildGlance({ ...fixture, label: 'x', since: new Date(day(-7)), now: NOW }).gaps.reused.join(' ')).not.toContain('#49');
+  });
+
+  it('does not count a word like UTF-8 in a claim as a missing ID', () => {
+    expect(glance.gaps.missing.join(' ')).not.toContain('UTF-8');
+  });
+
+  it('stays within about 40 lines in the worst case', () => {
+    const many = glanceFixture();
+    for (let n = 100; n < 160; n += 1) {
+      many.pullRequests.push({ number: n, title: `Change ${n}`, state: n % 2 ? 'OPEN' : 'MERGED', mergedAt: n % 2 ? undefined : day(-1), body: `Closes: RT-${n}` });
+      many.canopy.projects!['PRJ-002'].todos!.push(task(`RT-${n}`, `Work ${n}`, { openQuestions: n % 3 ? undefined : ['Which?'] }));
+    }
+    const lines = buildGlance({ ...many, label: 'x', since: new Date(day(-7)), now: NOW }).lines;
+    expect(lines.length).toBeLessThanOrEqual(42);
+  });
+});
+
+describe('claim log', () => {
+  it('reads live claims, drops released and expired ones, and accepts alternate field names', () => {
+    const log = [
+      JSON.stringify({ kind: 'claim', id: 'a', by: 'one', purpose: 'Work on #12', until: day(1), checkout: 'wt-1' }),
+      JSON.stringify({ kind: 'claim', id: 'b', owner: 'two', summary: 'Released work', expires_at: day(1) }),
+      JSON.stringify({ kind: 'release', claim: 'b' }),
+      JSON.stringify({ kind: 'claim', id: 'c', by: 'three', purpose: 'Expired', until: day(-1) }),
+      JSON.stringify({ kind: 'post', id: 'd', body: 'not a claim' }),
+      'not json',
+    ].join('\n');
+    expect(readClaimLog(log, NOW)).toEqual([
+      { id: 'a', owner: 'one', summary: 'Work on #12', expiresAt: day(1), where: 'wt-1', source: 'log' },
+    ]);
+  });
+
+  it('reads glance defaults from settings, resolving paths against the repo', () => {
+    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'canopytag-glance-'));
+    try {
+      fs.mkdirSync(path.join(repo, 'canopytag'));
+      fs.writeFileSync(path.join(repo, 'canopytag', 'settings.json'), JSON.stringify({
+        archive_retention: '7d', glance: { since: '14d', claims: '.local/claims.jsonl' },
+      }));
+      expect(readGlanceSettings(repo)).toEqual({ since: '14d', claims: path.resolve(repo, '.local/claims.jsonl') });
+    } finally {
+      fs.rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});

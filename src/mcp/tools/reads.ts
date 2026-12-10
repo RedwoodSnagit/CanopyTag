@@ -17,7 +17,7 @@ import { buildHealth } from '../../cli/health.js';
 import { buildTodoHistory, buildTodos } from '../../cli/todos.js';
 import { buildComments, renderComments, COMMENT_TYPES } from '../../cli/comments.js';
 import { buildProjectDetail, buildProjects } from '../../cli/projects.js';
-import { buildStatusReports, loadPullRequests, parseSince, renderStatus } from '../../cli/status.js';
+import { buildStatusReports, glanceForRepo, loadPullRequests, parseSince, renderStatus } from '../../cli/status.js';
 import { buildAgentManifestReport } from './agent-manifest.js';
 import { buildTags, buildTagHealth, readTagVocabularyForCanopy } from './tags.js';
 import { walkGraph, renderGraphTree } from '../../cli/graph.js';
@@ -537,7 +537,7 @@ export function registerReadTools(server: McpServer): void {
   // 16. canopytag_status
   server.tool(
     'canopytag_status',
-    'Roll projects up for a status update: each project\'s hand-written state line, then what landed since a date, what is in flight, what needs a human, and what is ready next by priority. Read-only. Pass a gh pr list JSON file to join pull requests through Tracks lines and receipts.',
+    'Roll projects up for a status update: each project\'s hand-written state line, then what landed since a date, what is in flight, what needs a human, and what is ready next by priority. Read-only. Pass a gh pr list JSON file to join pull requests through Tracks and Closes lines and receipts. With glance=true, returns one screen across all projects instead: needs you, running, landed, projects, and a record-health line (audit=true lists each gap).',
     {
       project: z.string().optional().describe('Project ID or name; omit for every active project'),
       since: z.string().optional().describe('Start of "landed": an ISO date or a span such as 7d or 2w (default 7d)'),
@@ -546,11 +546,24 @@ export function registerReadTools(server: McpServer): void {
       format: z.enum(['text', 'markdown', 'json']).optional(),
       limit: z.number().int().min(1).max(100).optional().describe('Items shown per list (default 10)'),
       all: z.boolean().optional().describe('Include paused and done projects'),
+      glance: z.boolean().optional().describe('One screen across every project instead of per-project rollups'),
+      audit: z.boolean().optional().describe('With glance, list each record gap'),
+      claims_file: z.string().optional().describe(
+        'With glance, a JSONL claim log from another coordination tool (default: CANOPYTAG_CLAIMS_JSONL or settings glance.claims)'),
     },
     async (params) => {
       try {
         const repoRoot = resolveRepoRoot();
         const now = new Date();
+        if (params.glance) {
+          if (params.project) throw new Error('glance covers every project; omit project.');
+          const glance = glanceForRepo(repoRoot, {
+            since: params.since, prs: params.pull_requests_file, claims: params.claims_file && path.resolve(repoRoot, params.claims_file),
+            all: params.all, audit: params.audit, now,
+          });
+          const text = params.format === 'json' ? JSON.stringify(glance, null, 2) : glance.lines.join('\n');
+          return { content: [{ type: 'text' as const, text }] };
+        }
         const reports = buildStatusReports(readCanopy(resolveCanopyPath()), {
           project: params.project,
           all: params.all,

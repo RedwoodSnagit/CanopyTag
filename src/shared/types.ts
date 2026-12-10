@@ -548,6 +548,8 @@ export interface Canopy {
 export interface CanopySettings {
   archiveRetention: ArchiveRetention;
   analyticsEnabled?: boolean;
+  /** Defaults for `status --glance`; paths are repo-relative. Read by the CLI, kept by the web UI. */
+  glance?: { since?: string; claims?: string; prs?: string };
 }
 
 interface ArchiveRecord {
