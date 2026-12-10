@@ -13,6 +13,7 @@
  *   canopytag todos update <id> --help       # update one existing TODO
  */
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -20,7 +21,7 @@ import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/
 import {
   isPullRequestRef, linkedPullRequests, locateTodo, normalizePullRequestRef, todoCreateSchema, todoRecords, todoUpdateSchema,
 } from '../backend/lib/todos.js';
-import { planPullRequestActions, type PullRequestText } from '../backend/lib/pr-links.js';
+import { planPullRequestActions, type PullRequestAction, type PullRequestText } from '../backend/lib/pr-links.js';
 import type { Briefed, Canopy, CanopyArchive, Check, FileCanopy, Priority } from '../shared/types.js';
 import { checksFromFlags } from '../backend/lib/briefs.js';
 import { briefedLines, briefedMarker } from '../shared/briefs.js';
@@ -601,6 +602,11 @@ Log work for later or for someone else. Prints the new TODO ID.`);
 export function doneUpdate(ref: string, summary?: string): { status: 'done'; pr?: string; commit?: string; receipt?: string } {
   const value = ref.trim();
   if (!value) throw new Error('--receipt needs a pull request, commit, or short summary.');
+  // Seven or more bare digits could be a pull request number or an
+  // abbreviated commit SHA made only of digits; ask rather than guess.
+  if (/^\d{7,39}$/.test(value)) {
+    throw new Error(`"${value}" could be a pull request or a commit. Write "#${value}" for a pull request, or the full 40-character SHA for a commit.`);
+  }
   if (isPullRequestRef(value)) return { status: 'done', pr: value, ...(summary ? { receipt: summary } : {}) };
   if (/^[0-9a-f]{7,40}$/i.test(value)) return { status: 'done', commit: value, ...(summary ? { receipt: summary } : {}) };
   if (summary) throw new Error('--summary words a pull request or commit receipt; pass free text as --receipt alone.');
@@ -657,6 +663,36 @@ To close TODOs from a merged pull request's Closes: lines, use canopytag todos f
     id, file: values.file, project: values.project, ...update,
     agent_name: agentName, agent_session: values['agent-session'],
   }));
+  if (update.commit) {
+    const warning = unlandedCommitWarning(path.dirname(path.dirname(canopyPath)), update.commit);
+    if (warning) console.error(warning);
+  }
+}
+
+/**
+ * A commit receipt outlives its branch only once the commit is on the default
+ * branch: a squash or rebase leaves an unlanded SHA pointing at nothing. Warns
+ * when Git can tell the commit is not there yet; stays quiet when it cannot.
+ */
+export function unlandedCommitWarning(repoRoot: string, commit: string): string | undefined {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  let base: string | undefined;
+  for (const candidate of [() => git('symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'), () => 'origin/main', () => 'main']) {
+    try {
+      const ref = candidate();
+      git('rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`);
+      base = ref;
+      break;
+    } catch { /* try the next candidate */ }
+  }
+  if (!base) return undefined;
+  try {
+    git('merge-base', '--is-ancestor', '--end-of-options', commit, base);
+    return undefined;
+  } catch (error: any) {
+    if (error?.status !== 1) return undefined;  // unknown commit or no Git: nothing to say
+    return `Note: ${commit} is not on ${base} yet. If its branch is squashed or rebased, this receipt will name a commit that no longer exists; a pull request receipt survives that.`;
+  }
 }
 
 /** Pull request records from `gh pr view/list --json number,url,body,state,mergedAt`, or a compatible export from any host. */
@@ -733,32 +769,45 @@ File TODOs are closed without a receipt. Missing IDs are reported, not created.`
   }
 
   const canopyPath = resolveCanopyPath(values.repo);
-  const canopy = readCanopy(canopyPath);
-  const projectIds = new Set(Object.entries(canopy.projects ?? {}).flatMap(([key, project]) => [key, project.id]));
-  const actions = planPullRequestActions(prs, id => locateTodo(canopy, id).map(place => ({
-    ...place,
-    todo: place.file !== undefined
-      ? canopy.files[place.file].todos!.find(todo => todo.id === id)!
-      : canopy.projects![place.projectId!].todos!.find(todo => todo.id === id)!,
-  })), id => projectIds.has(id) || /^PRJ-/.test(id));
-
-  const writes = actions.filter(action => action.kind === 'close' || action.kind === 'link');
-  const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
-  if (writes.length && !values['dry-run'] && !agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
-  const { handleUpdateTodo } = await import('../mcp/tools/writes.js');
-  const lines: string[] = [];
-  for (const action of actions) {
+  const plan = (canopy: Canopy) => {
+    const projectIds = new Set(Object.entries(canopy.projects ?? {}).flatMap(([key, project]) => [key, project.id]));
+    return planPullRequestActions(prs, id => locateTodo(canopy, id).map(place => ({
+      ...place,
+      todo: place.file !== undefined
+        ? canopy.files[place.file].todos!.find(todo => todo.id === id)!
+        : canopy.projects![place.projectId!].todos!.find(todo => todo.id === id)!,
+    })), id => projectIds.has(id) || /^PRJ-/.test(id));
+  };
+  const describe = (action: PullRequestAction) => {
     const where = action.file !== undefined ? `file ${action.file}` : action.projectId !== undefined ? `project ${action.projectId}` : '';
-    const head = `${action.kind.padEnd(10)} ${action.id} ${action.pr}${where ? ` (${where})` : ''}${action.note ? ` — ${action.note}` : ''}`;
-    if (values['dry-run'] || (action.kind !== 'close' && action.kind !== 'link')) {
-      lines.push(head);
-      continue;
-    }
-    const scope = action.file !== undefined ? { file: action.file } : { project: action.projectId };
-    const update = action.kind === 'close'
-      ? { status: 'done' as const, ...(action.projectId !== undefined ? { pr: action.pr, receipt: `Closed by ${action.pr}` } : {}) }
-      : { pr: action.pr };
-    lines.push(`${head}\n  ${handleUpdateTodo(canopyPath, { id: action.id, ...scope, ...update, agent_name: agentName, agent_session: values['agent-session'] })}`);
+    return `${action.kind.padEnd(10)} ${action.id} ${action.pr}${where ? ` (${where})` : ''}${action.note ? ` — ${action.note}` : ''}`;
+  };
+  const lines: string[] = [];
+  let actions: PullRequestAction[];
+  if (values['dry-run']) {
+    actions = plan(readCanopy(canopyPath));
+    lines.push(...actions.map(describe));
+  } else {
+    const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
+    if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
+    const { withTodoUpdates } = await import('../mcp/tools/writes.js');
+    // Plan and apply under one lock, as one write: nothing can change the
+    // record between reading it and closing what it says to close.
+    actions = withTodoUpdates(canopyPath, { agent_name: agentName, agent_session: values['agent-session'] }, (canopy, apply) => {
+      const planned = plan(canopy);
+      for (const action of planned) {
+        if (action.kind !== 'close' && action.kind !== 'link') {
+          lines.push(describe(action));
+          continue;
+        }
+        const scope = action.file !== undefined ? { file: action.file } : { project: action.projectId };
+        const update = action.kind === 'close'
+          ? { status: 'done' as const, ...(action.projectId !== undefined ? { pr: action.pr, receipt: `Closed by ${action.pr}` } : {}) }
+          : { pr: action.pr };
+        lines.push(describe(action), `  ${apply({ id: action.id, ...scope, ...update })}`);
+      }
+      return planned;
+    });
   }
   const count = (kind: string) => actions.filter(action => action.kind === kind).length;
   lines.push(`${values['dry-run'] ? 'Plan' : 'Applied'}: ${count('close')} closed, ${count('link')} linked, ${count('unchanged')} unchanged, `
