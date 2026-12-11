@@ -272,7 +272,7 @@ describe('project TODO execution packets', () => {
   it('links pull requests with receipts and records each link once', () => {
     handleUpdateTodo(canopyPath, { ...second, pr: '#12' });
     expect(project().todos![1].receipts).toEqual([expect.objectContaining({
-      id: expect.stringMatching(/^AR-X[0-9A-F]{20}$/), kind: 'change', outcome: 'recorded', summary: 'Linked pull request #12',
+      id: expect.stringMatching(/^AR-X[0-9A-F]{10}$/), kind: 'change', outcome: 'recorded', summary: 'Linked pull request #12',
       resources: [{ kind: 'pull_request', role: 'implements', ref: '#12' }],
     })]);
     expect(handleUpdateTodo(canopyPath, { ...second, pr: '12' })).toContain('already matches');
@@ -295,7 +295,7 @@ describe('handleAddComment', () => {
       agent_name: 'codex',
       agent_session: 'run-42',
     });
-    expect(result).toMatch(/RC-X[0-9A-F]{20}/);
+    expect(result).toMatch(/RC-X[0-9A-F]{10}/);
 
     const canopy = readCanopy(canopyPath);
     const comments = canopy.files['src/auth.ts'].comments!;
@@ -321,7 +321,7 @@ describe('handleAddComment', () => {
       text: 'Observation',
       type: 'note',
     });
-    expect(result).toMatch(/RC-X[0-9A-F]{20}/);
+    expect(result).toMatch(/RC-X[0-9A-F]{10}/);
   });
 
   it('creates file entry if not exists', () => {
@@ -330,7 +330,7 @@ describe('handleAddComment', () => {
       text: 'Found this',
       type: 'finding',
     });
-    expect(result).toMatch(/RC-X[0-9A-F]{20}/);
+    expect(result).toMatch(/RC-X[0-9A-F]{10}/);
     const canopy = readCanopy(canopyPath);
     expect(canopy.files['src/new.ts']).toBeDefined();
     expect(canopy.files['src/new.ts'].comments).toHaveLength(1);
@@ -388,7 +388,7 @@ describe('handleAddTodo', () => {
       priority: 2,
       difficulty: 3,
     });
-    expect(result).toMatch(/RT-X[0-9A-F]{20}/);
+    expect(result).toMatch(/RT-X[0-9A-F]{10}/);
 
     const manifest = readAgentManifest(manifestPath);
     expect(manifest.entries[0]).toMatchObject({
@@ -475,7 +475,7 @@ describe('project writes', () => {
       featureIds: ['core'],
       openQuestions: ['What is the smallest useful UI?'],
     });
-    expect(canopy.projects?.['PRJ-001'].todos?.[0].id).toMatch(/^RT-X[0-9A-F]{20}$/);
+    expect(canopy.projects?.['PRJ-001'].todos?.[0].id).toMatch(/^RT-X[0-9A-F]{10}$/);
 
     const manifest = readAgentManifest(manifestPath);
     expect(manifest.entries.map(entry => entry.kind)).toEqual(['project-create', 'todo', 'project-update']);
@@ -550,13 +550,13 @@ describe('handleStageSuggestion', () => {
       rationale: 'Holding this in the sidecar until a human confirms the rewrite settled.',
     });
 
-    expect(result).toMatch(/AM-X[0-9A-F]{20}/);
+    expect(result).toMatch(/AM-X[0-9A-F]{10}/);
     expect(result).toContain('agent_manifest.json');
 
     const manifest = readAgentManifest(manifestPath);
     expect(manifest.entries).toHaveLength(1);
     expect(manifest.entries[0]).toMatchObject({
-      id: expect.stringMatching(/^AM-X[0-9A-F]{20}$/),
+      id: expect.stringMatching(/^AM-X[0-9A-F]{10}$/),
       file: 'src/auth.ts',
       status: 'pending',
       suggestedFreshness: 'stale',

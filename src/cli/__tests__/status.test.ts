@@ -73,7 +73,7 @@ describe('parseTracks', () => {
   it('reads TODO and project IDs from Tracks lines', () => {
     expect(parseTracks('Summary\n\nTracks: RT-022, RT-023 · PRJ-002\n')).toEqual(['RT-022', 'RT-023', 'PRJ-002']);
     expect(parseTracks('**Tracks:** RT-005')).toEqual(['RT-005']);
-    expect(parseTracks('Tracks: RT-XA0123456789ABCDEF123 · PRJ-002')).toEqual(['RT-XA0123456789ABCDEF123', 'PRJ-002']);
+    expect(parseTracks('Tracks: RT-XA012345678 · PRJ-002')).toEqual(['RT-XA012345678', 'PRJ-002']);
     expect(parseTracks('- tracks: PRJ-1; RT-7.')).toEqual(['PRJ-1', 'RT-7']);
   });
 

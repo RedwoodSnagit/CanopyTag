@@ -405,7 +405,10 @@ An eligible `--write` exports a candidate into a new directory for inspection
 during an ordinary Git merge.
 Exit 2 means records need review. Exit 1 means the command could not run.
 Legacy IDs are preserved. New records receive branch-independent IDs at
-creation, including the project and TODO IDs used in `Tracks:` lines.
+creation, including the project and TODO IDs used in `Tracks:` lines: the
+kind, then `X` and 10 hex characters, such as `RT-X3F9C2E1A0B`. Write the full
+ID anywhere it is saved or read later, including `Tracks:` and `Closes:`
+lines. `doctor` and `merge --preview` report the rare collision.
 
 ### Merge Metadata Record By Record
 

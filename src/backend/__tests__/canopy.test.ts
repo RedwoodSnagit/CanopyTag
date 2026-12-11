@@ -303,8 +303,14 @@ describe('record IDs', () => {
       const second = createRecordId(kind);
       expect(first).toMatch(TRACKABLE_RECORD_ID);
       expect(first.startsWith(kind + '-X')).toBe(true);
+      expect(first).toHaveLength(kind.length + 12);  // "-X" and 10 hex characters
       expect(first).not.toBe(second);
     }
+  });
+
+  it('accepts numbered IDs and the 10-character form, and nothing longer or shorter', () => {
+    for (const id of ['RT-7', 'RT-XA0B1C2D3E4', 'PRJ-XFFFFFFFFFF']) expect(id).toMatch(TRACKABLE_RECORD_ID);
+    for (const id of ['RT-XA0B1C2D3E4F5A6B7C8D9', 'RT-XA0B1C2', 'RT-Xa0b1c2d3e4']) expect(id).not.toMatch(TRACKABLE_RECORD_ID);
   });
 
   it('repairs missing legacy comment IDs without changing existing IDs', () => {
