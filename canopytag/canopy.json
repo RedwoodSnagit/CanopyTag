@@ -4744,7 +4744,7 @@
           "id": "RT-XB01BE45BF489BB4DDF8E",
           "text": "Briefs and checks: optional brief (about 100 words, a guide that warns; mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
           "priority": 2,
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-12-10T17:57:14.780Z",
           "created_by": {
             "role": "agent",
@@ -4774,6 +4774,27 @@
             {
               "role": "agent",
               "name": "claude"
+            }
+          ],
+          "completed_at": "2026-12-11T08:31:25.787Z",
+          "receipts": [
+            {
+              "id": "AR-X00BF08D7C967370E4987",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #2: brief guide, checks on every record, validation receipts",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:31:25.787Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#2"
+                }
+              ]
             }
           ]
         },
