@@ -431,6 +431,7 @@ async function runUpdate(args: string[]): Promise<void> {
       brief: { type: 'string' },
       check: { type: 'string', multiple: true },
       'checks-json': { type: 'string' },
+      validates: { type: 'string' },
       'why-now': { type: 'string' },
       milestone: { type: 'string' },
       owner: { type: 'string', multiple: true },
@@ -459,15 +460,17 @@ The TODO's file or project is found from its ID; pass one when the ID is in more
   --difficulty <1-5|none>     Set or clear difficulty
   --tag <tag>                 Replace TODO tags (repeat for each tag)
   --clear-tags                Clear TODO tags
-  --brief <text>              Routing brief: ${BRIEF_MAX_WORDS} words or fewer, mostly links to docs
+  --brief <text>              Routing brief, mostly links (about ${BRIEF_MAX_WORDS} words; longer warns)
   --check <spec>              How the work is verified (repeat): objective|run|pass[|scope]
                               or subjective|principles|audit|judge (judge is a role)
   --checks-json <json>        Replace checks with a JSON array (when a command contains "|")
-
-Project TODOs only:
   --receipt <summary>         Append an evidence receipt
   --pr <ref>                  Link a pull request (#123, owner/repo#123, or its URL) with a receipt;
                               add --receipt to word its summary
+  --validates <check>         Record the receipt as evidence that one check held: the check's
+                              label or number. Combine with --pr and --receipt
+
+Project TODOs only:
   --why-now <text>            Why this work matters now
   --milestone <id>            A milestone in the same project
   --owner <lane>              Who should carry it: human, agent, or role:name (repeat)
@@ -510,6 +513,7 @@ Each list flag replaces the whole list, so pass every item to keep.
     checks: checksFromFlags(values.check, values['checks-json']),
     receipt: values.receipt,
     pr: values.pr,
+    validates: values.validates,
     why_now: values['why-now'],
     milestone_id: values.milestone,
     owners: values.owner?.map(parseOwner),

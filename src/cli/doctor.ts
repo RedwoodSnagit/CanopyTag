@@ -29,9 +29,10 @@ import type {
   ScopeSubjectKind,
   Task,
   TaskDependencyType,
+  TodoStatus,
 } from '../shared/types.js';
 import {
-  BRIEF_MAX_WORDS, checkFreshness, isUnattributedAgent, normalizeRelation, PROJECT_HEALTH, TODO_STATUSES,
+  BRIEF_MAX_WORDS, checkFreshness, isInactiveTodoStatus, isUnattributedAgent, normalizeRelation, PROJECT_HEALTH, TODO_STATUSES,
   RESOURCE_KINDS as RESOURCE_KIND_VALUES, RESOURCE_ROLES as RESOURCE_ROLE_VALUES,
   TASK_DEPENDENCY_TYPES as TASK_DEPENDENCY_TYPE_VALUES,
 } from '../shared/types.js';
@@ -1022,6 +1023,41 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
     }
   }
   for (const { record, issuePath, context } of briefed) validateBriefed(record, issuePath, context, exists, add);
+
+  // A validation receipt names a check on its own TODO; a renamed or removed
+  // check leaves the evidence pointing nowhere.
+  const todoRecords = briefed.filter(({ context }) => context.includes('TODO '));
+  for (const { record, issuePath, context } of todoRecords) {
+    const checks = Array.isArray(record.checks) ? record.checks.filter(isRecord) : [];
+    const names = new Set(checks.flatMap((check, index) =>
+      [String(index + 1), ...(typeof check.label === 'string' ? [check.label.toLowerCase()] : [])]));
+    for (const receipt of Array.isArray(record.receipts) ? record.receipts : []) {
+      if (!isRecord(receipt) || receipt.check === undefined) continue;
+      if (typeof receipt.check !== 'string' || !names.has(receipt.check.toLowerCase())) {
+        add({
+          severity: 'warning', code: 'receipt-check-missing', path: issuePath,
+          message: `${context} receipt ${String(receipt.id)} validates check "${String(receipt.check)}", which the TODO no longer has.`,
+          suggestion: 'Restore the check, or record the evidence against the check that replaced it.',
+        });
+      }
+    }
+  }
+
+  // Acceptance criteria predate checks. They stay readable; doctor suggests
+  // moving them, once per project, and never fails on them.
+  for (const [projectKey, project] of Object.entries(canopy.projects ?? {})) {
+    if (!isRecord(project) || !Array.isArray(project.todos)) continue;
+    const withAcceptance = project.todos.filter(todo => isRecord(todo)
+      && Array.isArray(todo.acceptance) && todo.acceptance.length > 0
+      && !isInactiveTodoStatus(todo.status as TodoStatus)).map(todo => String((todo as unknown as Record<string, unknown>).id));
+    if (!withAcceptance.length) continue;
+    const sample = withAcceptance.slice(0, 5).join(', ') + (withAcceptance.length > 5 ? ` +${withAcceptance.length - 5}` : '');
+    add({
+      severity: 'warning', code: 'acceptance-to-checks', path: projectKey,
+      message: `${withAcceptance.length} open TODO${withAcceptance.length === 1 ? ' keeps' : 's keep'} acceptance criteria (${sample}); checks now hold how work is verified.`,
+      suggestion: 'Move each criterion into a check with `canopytag todos update <id> --check ...`, then `--clear acceptance`.',
+    });
+  }
 
   if ((evidence.pendingAgentReviews ?? 0) > 0) {
     add({

@@ -164,8 +164,12 @@ export interface CanopyProfile {
 export const CHECK_KINDS = ['objective', 'subjective'] as const;
 export type CheckKind = (typeof CHECK_KINDS)[number];
 
-/** Words a brief may hold. Link targets and single path or URL tokens are cheap by design. */
-export const BRIEF_MAX_WORDS = 60;
+/**
+ * Words a brief should hold. A guide, not a limit: a longer brief is stored
+ * and warned about, never refused. Link targets and single path or URL
+ * tokens are cheap by design.
+ */
+export const BRIEF_MAX_WORDS = 100;
 
 export interface ObjectiveCheck {
   kind: 'objective';
@@ -208,6 +212,8 @@ export interface Todo extends Briefed {
   completedAt?: string;          // ISO-8601 UTC, set when status → done
   createdBy: Author;
   sourceComment?: TodoCommentRef;
+  /** Evidence of work on this TODO: pull requests that implement it, validations of its checks. */
+  receipts?: ActionReceipt[];
 }
 
 export interface TodoCommentRef {
@@ -260,6 +266,12 @@ export interface ActionReceipt {
   recordedAt: string;
   resources?: ResourceRef[];
   residualRisk?: string;
+  /**
+   * The check on the same TODO that this receipt is evidence for: the check's
+   * label, or its 1-based number when it has no label. Set on validation
+   * receipts, whose linked pull request carries the role `validates`.
+   */
+  check?: string;
 }
 
 export interface Task extends Todo {
@@ -273,7 +285,6 @@ export interface Task extends Todo {
   ownedPaths?: string[];
   excludedPaths?: string[];
   resources?: ResourceRef[];
-  receipts?: ActionReceipt[];
   residualRisks?: string[];
 }
 

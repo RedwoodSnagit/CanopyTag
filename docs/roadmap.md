@@ -24,9 +24,10 @@ Working now:
   dependencies, milestone, owned and excluded paths, resources and residual
   risks, validated against the project before the write
 - Optional `brief` and `checks` on projects, features, directories, and TODOs:
-  a brief of 60 words or fewer routes to the documents that hold the detail;
-  checks say how work is verified (objective: command and pass condition;
-  subjective: principles, audit structure, judging role). Written through
+  a brief of about 100 words (a guide that warns, never a limit) routes to the
+  documents that hold the detail; checks say how work is verified (objective:
+  command and pass condition; subjective: principles, audit structure, judging
+  role), and validation receipts name the check they are evidence for. Written through
   `todos update`, `projects update`, their MCP tools, and the web API; shown in
   `context`, `projects`, and `todos`; validated by `doctor`
 - Pull request links: a `Tracks: <TODO-id> · <PRJ-id>` line in PR bodies and

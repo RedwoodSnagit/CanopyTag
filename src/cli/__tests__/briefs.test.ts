@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { briefValue, checksFromFlags, parseCheckSpec } from '../../backend/lib/briefs.js';
+import { briefValue, briefWarnings, checksFromFlags, parseCheckSpec } from '../../backend/lib/briefs.js';
 import { readCanopy } from '../../backend/lib/canopy.js';
 import { handleAddProject, handleAddTodo, handleUpdateProject, handleUpdateTodo } from '../../mcp/tools/writes.js';
 import { briefedMarker, briefHasPointer, countBriefWords, formatCheck } from '../../shared/briefs.js';
@@ -29,9 +29,10 @@ describe('brief word count', () => {
     expect(briefHasPointer('This area is about scoring habitats well.')).toBe(false);
   });
 
-  it('refuses a brief over 60 words at write time and clears an empty one', () => {
-    expect(briefValue(words(60))).toBe(words(60));
-    expect(() => briefValue(words(61))).toThrow('61 words');
+  it('keeps a brief over the 100-word guide, warns about it, and clears an empty one', () => {
+    expect(briefValue(words(101))).toBe(words(101));
+    expect(briefWarnings(words(100))).toEqual([]);
+    expect(briefWarnings(words(101))).toEqual(['Warning: Brief is 101 words, over the 100-word guide; move the detail into a document and link to it.']);
     expect(briefValue('  ')).toBeUndefined();
     expect(briefValue(null)).toBeUndefined();
   });
@@ -112,7 +113,9 @@ describe('brief and checks writes', () => {
     expect(cleared.brief).toBeUndefined();
     expect(cleared.checks).toBeUndefined();
 
-    expect(() => handleUpdateTodo(canopyPath, { id: fileTodoId, brief: words(61), agent_name: 'Test Model' })).toThrow('61 words');
+    const long = handleUpdateTodo(canopyPath, { id: fileTodoId, brief: `${words(101)} docs/a.md`, agent_name: 'Test Model' });
+    expect(long).toContain('Warning: Brief is 102 words, over the 100-word guide');
+    expect(readCanopy(canopyPath).files['src/a.ts'].todos![0].brief).toContain('word100');
 
     handleAddProject(canopyPath, { id: 'PRJ-001', name: 'Briefs', agent_name: 'Test Model' });
     handleAddTodo(canopyPath, { project: 'PRJ-001', text: 'Task', priority: 2, agent_name: 'Test Model' });
@@ -125,6 +128,36 @@ describe('brief and checks writes', () => {
     expect(readCanopy(canopyPath).projects!['PRJ-001'].todos![0].checks).toEqual([
       { kind: 'subjective', principles: 'docs/style.md', audit: 'rubric', judge: 'owner' },
     ]);
+  });
+
+  it('records receipts on a file TODO and validation receipts that name a check', () => {
+    handleAddTodo(canopyPath, { file: 'src/a.ts', text: 'Fix A', priority: 2, agent_name: 'Test Model' });
+    const id = readCanopy(canopyPath).files['src/a.ts'].todos![0].id;
+    handleUpdateTodo(canopyPath, {
+      id, checks: [
+        { kind: 'objective', run: 'npm test', pass: 'exit 0', label: 'tests' },
+        { kind: 'subjective', principles: 'docs/style.md', audit: 'rubric', judge: 'owner' },
+      ], agent_name: 'Test Model',
+    });
+    handleUpdateTodo(canopyPath, { id, pr: '#12', agent_name: 'Test Model' });
+    handleUpdateTodo(canopyPath, { id, pr: '#12', validates: 'Tests', agent_name: 'Test Model' });
+    handleUpdateTodo(canopyPath, { id, pr: '#12', validates: 'tests', agent_name: 'Test Model' });  // same evidence again: no new receipt
+    handleUpdateTodo(canopyPath, { id, validates: 'check 2', receipt: 'Style review passed', agent_name: 'Test Model' });
+
+    const todo = readCanopy(canopyPath).files['src/a.ts'].todos![0];
+    expect(todo.receipts!.map(({ kind, outcome, summary, check, resources }) => ({ kind, outcome, summary, check, resources }))).toEqual([
+      { kind: 'change', outcome: 'recorded', summary: 'Linked pull request #12', check: undefined,
+        resources: [{ kind: 'pull_request', role: 'implements', ref: '#12' }] },
+      { kind: 'validation', outcome: 'passed', summary: '#12 validates tests', check: 'tests',
+        resources: [{ kind: 'pull_request', role: 'validates', ref: '#12' }] },
+      { kind: 'validation', outcome: 'passed', summary: 'Style review passed', check: '2', resources: undefined },
+    ]);
+    expect(() => handleUpdateTodo(canopyPath, { id, validates: 'lint', agent_name: 'Test Model' }))
+      .toThrow('has no check "lint". Its checks: tests, 2.');
+
+    const detail = buildContext(readCanopy(canopyPath), { file: 'src/a.ts' });
+    expect(detail).toContain('obj   tests: npm test -> exit 0  [validated: #12]');
+    expect(detail).toContain('subj  docs/style.md · audit: rubric · judge: owner  [validated: recorded]');
   });
 
   it('sets and clears brief and checks on a project, and shows them in project detail', () => {
@@ -164,7 +197,7 @@ describe('doctor on briefs and checks', () => {
             { kind: 'subjective', principles: 'docs/design.md#rules', audit: 'docs/review-sheet.md', judge: 'design-reviewer' },
           ],
         },
-        long: { name: 'Long', brief: `${words(61)} docs/x.md` },
+        long: { name: 'Long', brief: `${words(101)} docs/x.md` },
       },
       directories: {
         src: {
@@ -202,6 +235,44 @@ describe('doctor on briefs and checks', () => {
     expect(codes('src/a.ts')).toEqual(['duplicate-check', 'empty-brief']);
     expect(report.issues.find(issue => issue.code === 'invalid-check')?.severity).toBe('error');
     expect(report.issues.find(issue => issue.code === 'brief-too-long')?.severity).toBe('warning');
+    expect(report.issues.find(issue => issue.code === 'brief-too-long')?.message)
+      .toBe('Feature long: Brief is 102 words, over the 100-word guide; move the detail into a document and link to it.');
+  });
+
+  it('warns when a receipt validates a check the TODO no longer has, and suggests moving acceptance into checks', () => {
+    const todo = (id: string, extra: object) => ({
+      id, text: id, priority: 3 as const, status: 'open' as const, createdAt: '2026-12-01T00:00:00Z', createdBy: 'human' as const, ...extra,
+    });
+    const receipt = (check: string) => ({
+      id: `AR-${check}`, kind: 'validation' as const, outcome: 'passed' as const, summary: 's', actor: 'human' as const,
+      recordedAt: '2026-12-01T00:00:00Z', check,
+    });
+    const canopy = canopyWith({
+      files: {
+        'src/a.ts': {
+          todos: [todo('RT-001', {
+            checks: [{ kind: 'objective', run: 'npm test', pass: 'exit 0', label: 'tests' }, { kind: 'objective', run: 'npm run build', pass: 'exit 0' }],
+            receipts: [receipt('tests'), receipt('2'), receipt('lint')],
+          })],
+        },
+      },
+      projects: {
+        'PRJ-001': {
+          id: 'PRJ-001', name: 'P', status: 'active', createdAt: '2026-12-01T00:00:00Z', createdBy: 'human',
+          todos: [
+            todo('RT-002', { acceptance: ['works'] }),
+            todo('RT-003', { acceptance: ['done right'], status: 'done', completedAt: '2026-12-02T00:00:00Z' }),
+          ],
+        },
+      },
+    });
+    const report = inspectCanopyDoctor(canopy, { repoFiles: new Set(['src/a.ts']), issueLimit: 500 });
+    const missing = report.issues.filter(issue => issue.code === 'receipt-check-missing');
+    expect(missing.map(issue => issue.message)).toEqual(['TODO RT-001 receipt AR-lint validates check "lint", which the TODO no longer has.']);
+    const acceptance = report.issues.filter(issue => issue.code === 'acceptance-to-checks');
+    expect(acceptance).toHaveLength(1);
+    expect(acceptance[0]).toMatchObject({ severity: 'warning', path: 'PRJ-001' });
+    expect(acceptance[0].message).toContain('1 open TODO keeps acceptance criteria (RT-002)');
   });
 });
 

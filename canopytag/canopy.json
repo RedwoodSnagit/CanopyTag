@@ -3493,7 +3493,7 @@
       "feature_id": "mcp-server"
     },
     "src/shared/briefs.ts": {
-      "summary": "Pure helpers for the optional brief and checks fields: the 60-word count (link targets free, a path or URL is one word), the pointer test doctor uses, and one-line display of checks for context, projects and todos.",
+      "summary": "Pure helpers for the optional brief and checks fields: the 100-word guide and its warning (link targets free, a path or URL is one word), the pointer test doctor uses, and one-line display of checks, with the evidence receipts that validate each, for context, projects and todos.",
       "tags": [
         "routing",
         "briefs"
@@ -3511,7 +3511,7 @@
       ]
     },
     "src/backend/lib/briefs.ts": {
-      "summary": "Write-side validation for brief and checks: zod schemas shared by MCP and CLI, the role-token rule for a subjective check's judge, and the --check / --checks-json parsers. Refuses a brief over 60 words at write time.",
+      "summary": "Write-side validation for brief and checks: zod schemas shared by MCP and CLI, the role-token rule for a subjective check's judge, and the --check / --checks-json parsers. A brief over 100 words is stored with a warning, never refused.",
       "tags": [
         "routing",
         "briefs",
@@ -4745,7 +4745,7 @@
         },
         {
           "id": "RT-XB01BE45BF489BB4DDF8E",
-          "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+          "text": "Briefs and checks: optional brief (about 100 words, a guide that warns; mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
           "priority": 2,
           "status": "in_progress",
           "created_at": "2026-12-10T17:57:14.780Z",
@@ -4769,7 +4769,7 @@
             {
               "kind": "subjective",
               "principles": "AGENTS.md#product-boundaries",
-              "audit": "review the demo examples: does each brief route to a document in under 60 words, and would two agents run the same check?",
+              "audit": "review the demo examples: does each brief route to a document in about 100 words or fewer, and would two agents run the same check?",
               "judge": "maintainer"
             }
           ],

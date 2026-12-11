@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { briefTooLongMessage, countBriefWords } from '../../shared/briefs.js';
+import { briefLengthWarning } from '../../shared/briefs.js';
 import type { Check } from '../../shared/types.js';
 import { BRIEF_MAX_WORDS } from '../../shared/types.js';
 
@@ -27,28 +27,28 @@ export const subjectiveCheckSchema = z.object({
 
 export const checkSchema = z.discriminatedUnion('kind', [objectiveCheckSchema, subjectiveCheckSchema]);
 
-export const briefSchema = z.string().trim().superRefine((value, ctx) => {
-  const words = countBriefWords(value);
-  if (words > BRIEF_MAX_WORDS) ctx.addIssue({ code: 'custom', message: briefTooLongMessage(words) });
-});
+/** Length is a guide: a long brief is stored, and the write reports `briefWarnings`. */
+export const briefSchema = z.string().trim();
 
 /** MCP and CLI input fields; null or "" clears the brief, [] clears the checks. */
 export const briefedInputSchema = {
   brief: briefSchema.nullable().optional()
-    .describe(`Routing brief, ${BRIEF_MAX_WORDS} words or fewer, mostly links to the documents that hold the detail. null or "" clears.`),
+    .describe(`Routing brief of about ${BRIEF_MAX_WORDS} words at most, mostly links to the documents that hold the detail. Longer is stored with a warning. null or "" clears.`),
   checks: z.array(checkSchema).optional()
     .describe('How work here is verified: {kind:"objective",run,pass,scope?} or {kind:"subjective",principles,audit,judge}. Replaces the list; [] clears.'),
 };
 
 export class BriefError extends Error {}
 
-/** Normalized stored values: undefined clears the field. */
+/** Normalized stored value: undefined clears the field. A long brief is never refused. */
 export function briefValue(brief: string | null | undefined): string | undefined {
-  const value = brief?.trim();
-  if (!value) return undefined;
-  const words = countBriefWords(value);
-  if (words > BRIEF_MAX_WORDS) throw new BriefError(briefTooLongMessage(words));
-  return value;
+  return brief?.trim() || undefined;
+}
+
+/** Warning lines a write prints for the brief it stored: the same message doctor reports. */
+export function briefWarnings(brief: string | null | undefined): string[] {
+  const warning = briefLengthWarning(brief?.trim() || undefined);
+  return warning ? [`Warning: ${warning}`] : [];
 }
 
 export function checksValue(checks: readonly unknown[]): Check[] | undefined {
