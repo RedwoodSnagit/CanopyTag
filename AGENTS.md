@@ -80,6 +80,9 @@ hooks/               Claude Code analytics hook
 - Never commit `profile.local.json` or local `.analytics.json` files.
 - Never commit `.active_work.json`; it is expiring local coordination, not
   persistent project status.
+- `canopy.json` no longer carries `last_modified_at`. To let Git merge the
+  metadata files record by record, a person opts in once per clone with
+  `canopytag setup merge-driver`; agents do not run it unasked.
 - Review `.mcp.json` and `.claude/settings.json` before committing; generated
   versions may contain local absolute paths.
 - The unauthenticated web backend binds to `127.0.0.1` by default. A
