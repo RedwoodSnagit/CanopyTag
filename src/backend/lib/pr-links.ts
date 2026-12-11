@@ -7,9 +7,11 @@ import { TRACKABLE_RECORD_ID } from './record-id.js';
  *                                      leaves their status alone
  *   Closes: RT-022                     merging the change finishes RT-022
  *
- * One rule for every TODO, file or project: an open TODO named on either
- * line gets the pull request as an `implements` receipt, and a merged
- * `Closes:` marks it done. A done TODO is never written to: a PR that names
+ * The pull request that does the work closes its own TODO on its branch, so
+ * it flips on merge. Applying the text is the audit and repair path, with one
+ * rule for every TODO, file or project: an open TODO named on either line
+ * gets the pull request as an `implements` receipt, and a merged `Closes:`
+ * whose TODO is still open marks it done. A done TODO is never written to: a PR that names
  * one is reported, so a person can reopen it or open a follow-up. Project
  * IDs only group the PR; an unknown or ambiguous ID is reported, never
  * guessed.
@@ -68,7 +70,7 @@ export interface PullRequestText {
 }
 
 export type PullRequestActionKind =
-  | 'close'          // merged and named on a Closes: line: mark done with the PR as receipt
+  | 'close'          // merged and named on a Closes: line, still open: repair, mark done with the PR as receipt
   | 'link'           // open, named on a Tracks: line or on Closes: before merge: record the PR as a receipt
   | 'unchanged'      // already links this PR
   | 'done'           // already done and does not link this PR: no write; reopen it or open a follow-up
@@ -87,6 +89,11 @@ export interface PullRequestAction {
 }
 
 interface TodoPlace { file?: string; projectId?: string }
+
+/** The reminder for an open pull request that finishes a TODO it has not closed on its branch yet. */
+export function closeOnBranchNote(pr: string, id: string): string {
+  return `close it on that branch: canopytag todo done ${id} --receipt "${pr}"`;
+}
 
 /** The report for a pull request that names a TODO already done by other work. */
 export function worksOnDoneNote(pr: string, id: string): string {
@@ -137,7 +144,7 @@ export function planPullRequestActions(
       } else if (!linksPr) {
         actions.push({
           kind: 'link', id, pr: pr.ref, ...where,
-          ...(closing && !pr.merged ? { note: 'closes on merge' } : {}),
+          ...(closing && !pr.merged ? { note: closeOnBranchNote(pr.ref, id) } : {}),
         });
       } else {
         actions.push({

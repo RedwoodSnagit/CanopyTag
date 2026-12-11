@@ -213,7 +213,10 @@ request URL, and stores `#42` for this repository's own pull requests. It
 appends a receipt that links the pull request; repeating the same link adds
 nothing. `todos --id` lists the pull requests a TODO links.
 
-Close a TODO in one command, with what finished it as the receipt:
+The pull request that does the work closes its own TODO, on its own branch.
+Once the pull request has a number, mark the TODO done with that number as the
+receipt and push. The TODO then flips to done exactly when the pull request
+merges, and a pull request that is closed unmerged never closes it:
 
 ```bash
 canopytag todo done RT-002 --receipt 42 --agent-name "<model>"            # a pull request
@@ -241,6 +244,12 @@ applies one rule to file and project TODOs alike:
   `status --glance`.
 - Project IDs only group the pull request. Unknown or ambiguous IDs are
   reported, never guessed or created.
+
+`from-pr` is the audit and repair path, not the usual way to close. Run it on
+the default branch over recently merged pull requests: a merged `Closes:` whose
+TODO is still open means the pull request forgot to close it, and `from-pr`
+closes it with the pull request as receipt. For a pull request still open, it
+links the pull request and reminds you to close the TODO on that branch.
 
 Run `--dry-run` first. The description is the input, so any Git host works;
 CanopyTag does not call a host's API:

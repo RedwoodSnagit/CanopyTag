@@ -70,9 +70,9 @@ describe('planPullRequestActions', () => {
     planPullRequestActions([{ ref, body, merged }], locate, id => id.startsWith('PRJ-'))
       .map(action => `${action.kind} ${action.id}${action.note ? ` (${action.note})` : ''}`);
 
-  it('closes on merge and links before it', () => {
+  it('repairs a merged Closes: and, before merge, links and says to close on the branch', () => {
     expect(plan('Closes: RT-1', true)).toEqual(['close RT-1']);
-    expect(plan('Closes: RT-1', false)).toEqual(['link RT-1 (closes on merge)']);
+    expect(plan('Closes: RT-1', false)).toEqual(['link RT-1 (close it on that branch: canopytag todo done RT-1 --receipt "#9")']);
   });
 
   it('links tracked work, never writes to a done TODO, and reports what cannot apply', () => {
@@ -89,7 +89,7 @@ describe('planPullRequestActions', () => {
   it('treats a file TODO like a project TODO', () => {
     expect(plan('Closes: RT-4', true)).toEqual(['close RT-4']);
     expect(plan('Tracks: RT-4', true)).toEqual(['link RT-4']);
-    expect(plan('Closes: RT-4', false)).toEqual(['link RT-4 (closes on merge)']);
+    expect(plan('Closes: RT-4', false)).toEqual(['link RT-4 (close it on that branch: canopytag todo done RT-4 --receipt "#9")']);
   });
 });
 
@@ -170,7 +170,7 @@ describe('closing TODOs from the CLI', { timeout: 30_000 }, () => {
 
     const body = path.join(repoRoot, 'body.md');
     fs.writeFileSync(body, 'Closes: RT-3');
-    expect(todo(['from-pr', '--body', body, '--pr', '#8']).stdout).toContain('link       RT-3 #8 (project PRJ-001) — closes on merge');
+    expect(todo(['from-pr', '--body', body, '--pr', '#8']).stdout).toContain('link       RT-3 #8 (project PRJ-001) — close it on that branch: canopytag todo done RT-3 --receipt "#8"');
     expect(task('RT-3').status).toBe('open');
   });
 });
