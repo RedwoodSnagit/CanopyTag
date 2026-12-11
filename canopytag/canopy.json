@@ -4957,7 +4957,7 @@
           "id": "RT-X70CA2E55FE51674D8710",
           "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-12-10T17:57:16.180Z",
           "created_by": {
             "role": "agent",
@@ -5001,8 +5001,27 @@
                   "ref": "#4"
                 }
               ]
+            },
+            {
+              "id": "AR-X8B39125BAF661AF978DE",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #4: status --glance",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:32:31.511Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
             }
-          ]
+          ],
+          "completed_at": "2026-12-11T08:32:31.511Z"
         }
       ],
       "state_line": {

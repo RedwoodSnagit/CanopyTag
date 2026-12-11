@@ -3162,6 +3162,99 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-XCBE21F5E9FE86F0232ED",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:32:31.511Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X70CA2E55FE51674D8710 (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X70CA2E55FE51674D8710",
+        "todo_created_at": "2026-12-10T17:57:16.180Z",
+        "before": {
+          "status": "in_progress",
+          "receipts": [
+            {
+              "id": "AR-X92A6B2AFEA5EF4D02233",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #4",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:09:47.393Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
+            }
+          ]
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-11T08:32:31.511Z",
+          "receipts": [
+            {
+              "id": "AR-X92A6B2AFEA5EF4D02233",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #4",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:09:47.393Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
+            },
+            {
+              "id": "AR-X8B39125BAF661AF978DE",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #4: status --glance",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:32:31.511Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }
