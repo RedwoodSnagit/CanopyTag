@@ -49,6 +49,8 @@ const COMMANDS = {
   todos:     join(cliDir, 'todos.ts'),
   comments:  join(cliDir, 'comments.ts'),
   merge:     join(cliDir, 'merge.ts'),
+  'merge-driver': join(cliDir, 'merge-driver.ts'),
+  setup:     join(cliDir, 'setup.ts'),
   projects:  join(cliDir, 'projects.ts'),
   status:    join(cliDir, 'status.ts'),
   health:    join(cliDir, 'health.ts'),
@@ -75,6 +77,7 @@ Commands:
   todos       List, create, or update file and project TODOs
   comments    Review existing file comments newest-first with bounded filters
   merge       Preview a three-way merge of committed CanopyTag records
+  setup       Opt-in repo setup: setup merge-driver registers the metadata merge driver
   projects    List, inspect, create, or update multi-file work contexts
   status      Per-project rollup: state line, landed, in flight, needs a human, next
   health      Authority vs quality mismatch detection

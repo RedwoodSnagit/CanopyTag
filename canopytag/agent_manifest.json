@@ -2287,6 +2287,42 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-XCDE86D13C91840E0FC72",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:26:55.994Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-XEAD6CDE9353D5165F8FB",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-XEAD6CDE9353D5165F8FB",
+        "todo": {
+          "id": "RT-XEAD6CDE9353D5165F8FB",
+          "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-11T08:26:55.994Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
     }
   ]
 }

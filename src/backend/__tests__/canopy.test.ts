@@ -207,7 +207,7 @@ describe('metadata JSON readers', () => {
 });
 
 describe('writeCanopy', () => {
-  it('writes canopy as snake_case JSON', () => {
+  it('writes canopy as snake_case JSON and drops the legacy last_modified_at', () => {
     writeCanopy(TEST_CANOPY, {
       version: 1,
       repoRoot: '/test',
@@ -217,7 +217,7 @@ describe('writeCanopy', () => {
     });
     const raw = JSON.parse(fs.readFileSync(TEST_CANOPY, 'utf-8'));
     expect(raw.repo_root).toBe('/test');
-    expect(raw.last_modified_at).toBeDefined();
+    expect(raw.last_modified_at).toBeUndefined();
   });
 
   it('round-trips project fields and project-owned TODOs through snake_case', () => {

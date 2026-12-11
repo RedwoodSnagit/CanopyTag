@@ -23,7 +23,6 @@ export function resolveCanopyDir(repoRoot: string): string {
 const EMPTY_CANOPY: Canopy = {
   version: 1,
   repoRoot: '',
-  lastModifiedAt: '',
   files: {},
   features: {},
   projects: {},
@@ -80,8 +79,13 @@ export function readCanopy(filePath: string): Canopy {
   return validateCanopyShape(snakeToCamel(raw));
 }
 
+/**
+ * Writes the record. `last_modified_at` is dropped rather than refreshed: a
+ * field that every write changes is a merge conflict between any two
+ * branches. Git history says when the record changed.
+ */
 export function writeCanopy(filePath: string, canopy: Canopy): string {
-  const updated = { ...canopy, lastModifiedAt: new Date().toISOString() };
+  const { lastModifiedAt: _legacy, ...updated } = canopy;
   const snake = camelToSnake(updated);
   const content = JSON.stringify(snake, null, 2) + '\n';
   atomicWrite(filePath, content);

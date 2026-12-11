@@ -1,7 +1,6 @@
 {
   "version": 1,
   "repo_root": "",
-  "last_modified_at": "2026-12-07T06:44:31.697Z",
   "agent_notes": [
     {
       "text": "Self-hosting canopy.json created (TODO 5h). Agent-scored — all scores need human review. Relation graph covers CLI→schema, routes→canopy.ts, and docs→docs links. Run `canopytag health` to see what needs attention.",
@@ -3483,6 +3482,22 @@
       ],
       "feature_id": "cli-tools"
     },
+    "src/cli/merge-driver.ts": {
+      "summary": "Git merge driver for canopy.json, agent_manifest.json and canopy_archive.json: merges record by record with the merge preview rules and writes over %A; on a real record conflict falls back to Git line merge with markers and exits 1.",
+      "tags": [
+        "cli",
+        "maintenance"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "src/cli/setup.ts": {
+      "summary": "Opt-in repo setup. setup merge-driver writes merge.canopytag to local Git config and merge=canopytag attributes (.git/info/attributes, or .gitattributes with --shared); --dry-run previews, --remove undoes. The only command that writes Git config.",
+      "tags": [
+        "cli",
+        "maintenance"
+      ],
+      "feature_id": "cli-tools"
+    },
     "src/mcp/tools/comment-inbox.ts": {
       "summary": "Exposes live finding submission, inbox review, and checkout-specific promotion through MCP.",
       "tags": [
@@ -4683,6 +4698,17 @@
           ],
           "status": "open",
           "created_at": "2026-11-27T05:00:52.123Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        },
+        {
+          "id": "RT-XEAD6CDE9353D5165F8FB",
+          "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-11T08:26:55.994Z",
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
