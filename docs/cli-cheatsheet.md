@@ -427,7 +427,10 @@ project:
   `canopytag todo done RT-001 --receipt "#41"` (quote the `#`). A TODO that an
   open pull request still tracks is not offered for closing; its open row says
   which earlier pull request merged. A pull request that cites a TODO under
-  another project asks you to `check?` instead.
+  another project asks you to `check?` instead. Last, `done?` rows: a pull
+  request open now, or merged after the TODO closed, that names a done TODO
+  it is not a receipt of ("#48 works on done RT-004: reopen it or open a
+  follow-up"). Nothing writes to a done TODO, so that call is yours.
 - **RUNNING:** open pull requests joined to live claims, claims with no pull
   request, in-progress TODOs nothing else shows, then pull requests nobody has
   claimed. IDs are never clipped; a trailing `!` marks a record gap.
@@ -437,7 +440,8 @@ project:
   shows them).
 - **record:** one line counting gaps between pull request text and the
   record: IDs cited but absent, TODOs cited under the wrong project, unknown
-  projects, merged but not closed, and TODOs open over 30 days. It reads
+  projects, merged but not closed, pull requests that work on done TODOs,
+  and TODOs open over 30 days. It reads
   `record: clean` when there are none; `--audit` lists each.
 
 `--ref` reads `canopy.json` as committed at a Git ref, so a glance from a

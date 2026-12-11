@@ -15,8 +15,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { parsePullRequestLinks } from '../backend/lib/pr-links.js';
+import { parsePullRequestLinks, worksOnDoneNote } from '../backend/lib/pr-links.js';
 import type { Canopy, Task, WorkClaim } from '../shared/types.js';
+import { linkedPullRequests } from '../backend/lib/todos.js';
 import { buildProjectStatus, type PullRequestRecord } from './status.js';
 import { truncate } from './shared.js';
 
@@ -52,6 +53,8 @@ export interface GlanceRecordGaps {
   reused: string[];
   unknownProjects: string[];
   mergedNotClosed: string[];
+  /** Pull requests open, or merged after the TODO was done, that name a done TODO they do not link. */
+  worksOnDone: string[];
   stale: string[];
 }
 
@@ -228,7 +231,7 @@ export function buildGlance(input: GlanceInput): Glance {
   const isTodoId = (id: string) => !projectIds.has(id) && !/^PRJ-/.test(id);
 
   // ---- Record gaps ----
-  const gaps: GlanceRecordGaps = { missing: [], reused: [], unknownProjects: [], mergedNotClosed: [], stale: [] };
+  const gaps: GlanceRecordGaps = { missing: [], reused: [], unknownProjects: [], mergedNotClosed: [], worksOnDone: [], stale: [] };
   const citedBy = new Map<string, string[]>();
   const wrongProject = new Map<string, { refs: Set<string>; prs: Set<string> }>();
   for (const pr of prs) {
@@ -330,12 +333,25 @@ export function buildGlance(input: GlanceInput): Glance {
         continue;
       }
       closeIds.add(id);
-      const command = home.file !== undefined ? `canopytag todo done ${id}` : `canopytag todo done ${id} --receipt "${pr.ref}"`;
+      const command = `canopytag todo done ${id} --receipt "${pr.ref}"`;
       gaps.mergedNotClosed.push(`${id} open; ${pr.ref} merged ${when} -> ${command}`);
       closeRows.push(row('close?  ', home.todo.text, `${pr.ref} merged ${when} -> ${command}`));
     }
   }
-  const needsYou = [...humanRows, ...closeRows];
+  // A pull request that works on a TODO already done, without being its
+  // receipt: open now, or merged after the TODO closed. Nothing writes to a
+  // done TODO, so a person reopens it or opens a follow-up.
+  const doneRows: string[] = [];
+  for (const pr of prs) {
+    for (const id of pr.todoIds) {
+      const home = todos.get(id);
+      if (!home || home.todo.status !== 'done' || linkedPullRequests(home.todo).includes(pr.ref)) continue;
+      if (!pr.open && (pr.record.mergedAt ?? '') <= (home.todo.completedAt ?? '')) continue;
+      gaps.worksOnDone.push(worksOnDoneNote(pr.ref, id));
+      doneRows.push(`  done?    ${worksOnDoneNote(pr.ref, id)}`);
+    }
+  }
+  const needsYou = [...humanRows, ...closeRows, ...doneRows];
 
   // ---- Running ----
   const running: string[] = [];
@@ -385,9 +401,7 @@ export function buildGlance(input: GlanceInput): Glance {
   const dated: Array<[string, string]> = landedPrs.map(pr => [pr.record.mergedAt!, row(`${md(pr.record.mergedAt!)} ${pr.ref.padEnd(5)}`, pr.record.title ?? '', tag(pr))]);
   for (const { todo } of [...todos.values()].filter(({ todo }) => todo.status === 'done' && (todo.completedAt ?? '') >= since)
     .sort((a, b) => (b.todo.completedAt ?? '').localeCompare(a.todo.completedAt ?? ''))) {
-    const refs = (todo.receipts ?? []).flatMap(receipt => receipt.resources ?? [])
-      .filter(resource => resource.kind === 'pull_request' || resource.kind === 'commit')
-      .map(resource => resource.kind === 'commit' ? resource.ref.slice(0, 7) : resource.ref);
+    const refs = linkedPullRequests(todo);
     if (refs.some(ref => landedRefs.has(ref))) continue;
     dated.push([todo.completedAt!, row(`${md(todo.completedAt!)} ${todo.id}`, todo.text, refs.length ? `(${[...new Set(refs)].join(', ')})` : '')]);
   }
@@ -450,6 +464,7 @@ export function buildGlance(input: GlanceInput): Glance {
     [gaps.reused.length, 'wrong-project'],
     [gaps.unknownProjects.length, 'unknown projects'],
     [gaps.mergedNotClosed.length, 'merged-not-closed'],
+    [gaps.worksOnDone.length, 'works-on-done'],
     [gaps.stale.length, `open >${STALE_DAYS}d`],
   ] as const;
   const shown = counts.filter(([count]) => count > 0).map(([count, label]) => `${count} ${label}`);
@@ -461,6 +476,7 @@ export function buildGlance(input: GlanceInput): Glance {
     list('wrong-project', gaps.reused);
     list('unknown project', gaps.unknownProjects);
     list('merged-not-closed', gaps.mergedNotClosed);
+    list('works-on-done', gaps.worksOnDone);
     list('open >30d', gaps.stale);
   }
   return { header, needsYou, running, landed, projects: projectSection, gaps, lines };

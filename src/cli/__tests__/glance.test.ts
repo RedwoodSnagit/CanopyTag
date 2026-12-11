@@ -21,11 +21,23 @@ describe('buildGlance', () => {
     expect(glance.needsYou.join(' ')).not.toMatch(/RT-002|partial/);
   });
 
-  it('offers a file TODO close without a receipt', () => {
+  it('offers a file TODO close with the pull request as receipt, like a project TODO', () => {
     const fixture = glanceFixture();
     fixture.pullRequests.push({ number: 48, title: 'File fix', state: 'MERGED', mergedAt: day(-1), body: 'Closes: DT-011' });
     const rows = buildGlance({ ...fixture, label: 'x', since: new Date(day(-7)), now: NOW }).needsYou;
-    expect(rows).toContainEqual(expect.stringMatching(/-> canopytag todo done DT-011$/));
+    expect(rows).toContainEqual(expect.stringMatching(/-> canopytag todo done DT-011 --receipt "#48"$/));
+  });
+
+  it('reports a pull request that works on a done TODO, and nothing for one merged before it closed', () => {
+    const fixture = glanceFixture();
+    fixture.pullRequests.push(
+      { number: 48, title: 'More docs', state: 'OPEN', body: 'Tracks: RT-004 · PRJ-001' },
+      { number: 49, title: 'Earlier docs', state: 'MERGED', mergedAt: day(-2), body: 'Tracks: RT-004 · PRJ-001' },
+    );
+    const result = buildGlance({ ...fixture, label: 'x', since: new Date(day(-7)), now: NOW, audit: true });
+    expect(result.needsYou.at(-1)).toBe('  done?    #48 works on done RT-004: reopen it or open a follow-up');
+    expect(result.gaps.worksOnDone).toEqual(['#48 works on done RT-004: reopen it or open a follow-up']);
+    expect(result.lines.join('\n')).toContain('1 works-on-done');
   });
 
   it('joins claims to pull requests, keeps loose claims, and lists unclaimed pull requests', () => {
@@ -39,7 +51,7 @@ describe('buildGlance', () => {
 
   it('lands merged pull requests and TODOs done without one, newest first', () => {
     expect(glance.landed[0]).toMatch(/12-09 #42 /);
-    expect(glance.landed.some(line => /RT-004 Document the import command +\(3f9c2e1\)$/.test(line))).toBe(true);
+    expect(glance.landed.some(line => /RT-004 Document the import command$/.test(line))).toBe(true);
     const dates = glance.landed.map(line => line.trim().slice(0, 5));
     expect(dates).toEqual([...dates].sort().reverse());
   });
