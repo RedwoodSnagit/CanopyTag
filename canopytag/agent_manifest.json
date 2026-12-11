@@ -2239,7 +2239,43 @@
       }
     },
     {
-      "id": "AM-XBFDA6C847DF99DDF52E6",
+      "id": "AM-XCCCF16BE33F1BCCCDAEF",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T17:57:14.780Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-XB01BE45BF489BB4DDF8E",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-XB01BE45BF489BB4DDF8E",
+        "todo": {
+          "id": "RT-XB01BE45BF489BB4DDF8E",
+          "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-10T17:57:14.780Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-XBFDA6C847D",
       "project_id": "PRJ-002",
       "created_at": "2026-12-07T06:44:31.697Z",
       "author": {
@@ -2289,78 +2325,6 @@
       }
     },
     {
-      "id": "AM-XCCCF16BE33F1BCCCDAEF",
-      "project_id": "PRJ-002",
-      "created_at": "2026-12-10T17:57:14.780Z",
-      "author": {
-        "role": "agent",
-        "name": "Claude Opus 5.5"
-      },
-      "status": "pending",
-      "kind": "todo",
-      "headline": "Added TODO RT-XB01BE45BF489BB4DDF8E",
-      "fields": [
-        "todos"
-      ],
-      "applied": true,
-      "can_reject": true,
-      "todo": {
-        "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
-        "priority": 2
-      },
-      "undo": {
-        "type": "todo",
-        "todo_id": "RT-XB01BE45BF489BB4DDF8E",
-        "todo": {
-          "id": "RT-XB01BE45BF489BB4DDF8E",
-          "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
-          "priority": 2,
-          "status": "open",
-          "created_at": "2026-12-10T17:57:14.780Z",
-          "created_by": {
-            "role": "agent",
-            "name": "Claude Opus 5.5"
-          }
-        }
-      }
-    },
-    {
-      "id": "AM-XCDE86D13C91840E0FC72",
-      "project_id": "PRJ-002",
-      "created_at": "2026-12-11T08:26:55.994Z",
-      "author": {
-        "role": "agent",
-        "name": "Claude Opus 5.5"
-      },
-      "status": "pending",
-      "kind": "todo",
-      "headline": "Added TODO RT-XEAD6CDE9353D5165F8FB",
-      "fields": [
-        "todos"
-      ],
-      "applied": true,
-      "can_reject": true,
-      "todo": {
-        "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
-        "priority": 2
-      },
-      "undo": {
-        "type": "todo",
-        "todo_id": "RT-XEAD6CDE9353D5165F8FB",
-        "todo": {
-          "id": "RT-XEAD6CDE9353D5165F8FB",
-          "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
-          "priority": 2,
-          "status": "open",
-          "created_at": "2026-12-11T08:26:55.994Z",
-          "created_by": {
-            "role": "agent",
-            "name": "Claude Opus 5.5"
-          }
-        }
-      }
-    },
-    {
       "id": "AM-X9C9995FAC49108CBCE2E",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:15.562Z",
@@ -2397,20 +2361,18 @@
       }
     },
     {
-      "id": "AM-XEAB0AA7B0DEAA5366AD8",
+      "id": "AM-XCDE86D13C9",
       "project_id": "PRJ-002",
-      "created_at": "2026-12-11T08:28:37.299Z",
+      "created_at": "2026-12-11T08:26:55.994Z",
       "author": {
         "role": "agent",
         "name": "Claude Opus 5.5"
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Updated TODO RT-XEAD6CDE9353D5165F8FB (open → done)",
+      "headline": "Added TODO RT-XEAD6CDE935",
       "fields": [
-        "todos.status",
-        "todos.completedAt",
-        "todos.receipts"
+        "todos"
       ],
       "applied": true,
       "can_reject": true,
@@ -2419,35 +2381,18 @@
         "priority": 2
       },
       "undo": {
-        "type": "todo-update",
-        "todo_id": "RT-XEAD6CDE9353D5165F8FB",
-        "todo_created_at": "2026-12-11T08:26:55.994Z",
-        "before": {
-          "status": "open"
-        },
-        "after": {
-          "status": "done",
-          "completed_at": "2026-12-11T08:28:37.299Z",
-          "receipts": [
-            {
-              "id": "AR-X05734D5027330C19039F",
-              "kind": "change",
-              "outcome": "recorded",
-              "summary": "Done in #5: last_modified_at dropped; setup merge-driver and merge-driver added",
-              "actor": {
-                "role": "agent",
-                "name": "Claude Opus 5.5"
-              },
-              "recorded_at": "2026-12-11T08:28:37.299Z",
-              "resources": [
-                {
-                  "kind": "pull_request",
-                  "role": "implements",
-                  "ref": "#5"
-                }
-              ]
-            }
-          ]
+        "type": "todo",
+        "todo_id": "RT-XEAD6CDE935",
+        "todo": {
+          "id": "RT-XEAD6CDE935",
+          "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-11T08:26:55.994Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
         }
       }
     },
@@ -2484,6 +2429,61 @@
             "role": "agent",
             "name": "Claude Opus 5.5"
           }
+        }
+      }
+    },
+    {
+      "id": "AM-XEAB0AA7B0D",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:28:37.299Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XEAD6CDE935 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XEAD6CDE935",
+        "todo_created_at": "2026-12-11T08:26:55.994Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-11T08:28:37.299Z",
+          "receipts": [
+            {
+              "id": "AR-X05734D5027",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #5: last_modified_at dropped; setup merge-driver and merge-driver added",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:28:37.299Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#5"
+                }
+              ]
+            }
+          ]
         }
       }
     },
@@ -2549,6 +2549,42 @@
       }
     },
     {
+      "id": "AM-X2AB32C86A5",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:34:26.838Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-XEFD4C95459",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-XEFD4C95459",
+        "todo": {
+          "id": "RT-XEFD4C95459",
+          "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-11T08:34:26.838Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
       "id": "AM-X1CCFE44AD9ADA3449DA6",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:37.747Z",
@@ -2588,6 +2624,61 @@
             {
               "role": "agent",
               "name": "claude"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X614D8BB057",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:35:06.407Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XEFD4C95459 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XEFD4C95459",
+        "todo_created_at": "2026-12-11T08:34:26.838Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-11T08:35:06.407Z",
+          "receipts": [
+            {
+              "id": "AR-X363C126D73",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #6: X plus 10 hex IDs; records migrated by truncation",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:35:06.407Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#6"
+                }
+              ]
             }
           ]
         }
