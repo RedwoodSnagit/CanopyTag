@@ -2239,7 +2239,7 @@
       }
     },
     {
-      "id": "AM-XCCCF16BE33F1BCCCDAEF",
+      "id": "AM-XCCCF16BE33",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:14.780Z",
       "author": {
@@ -2248,7 +2248,7 @@
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Added TODO RT-XB01BE45BF489BB4DDF8E",
+      "headline": "Added TODO RT-XB01BE45BF4",
       "fields": [
         "todos"
       ],
@@ -2260,9 +2260,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-XB01BE45BF489BB4DDF8E",
+        "todo_id": "RT-XB01BE45BF4",
         "todo": {
-          "id": "RT-XB01BE45BF489BB4DDF8E",
+          "id": "RT-XB01BE45BF4",
           "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
           "priority": 2,
           "status": "open",
@@ -2325,7 +2325,7 @@
       }
     },
     {
-      "id": "AM-X9C9995FAC49108CBCE2E",
+      "id": "AM-X9C9995FAC4",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:15.562Z",
       "author": {
@@ -2334,7 +2334,7 @@
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Added TODO RT-X02FC0F281E8EDDCDE2A6",
+      "headline": "Added TODO RT-X02FC0F281E",
       "fields": [
         "todos"
       ],
@@ -2346,9 +2346,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X02FC0F281E8EDDCDE2A6",
+        "todo_id": "RT-X02FC0F281E",
         "todo": {
-          "id": "RT-X02FC0F281E8EDDCDE2A6",
+          "id": "RT-X02FC0F281E",
           "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
           "priority": 2,
           "status": "open",
@@ -2397,7 +2397,7 @@
       }
     },
     {
-      "id": "AM-XA8D65B6242D58A1959DA",
+      "id": "AM-XA8D65B6242",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:16.180Z",
       "author": {
@@ -2406,7 +2406,7 @@
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Added TODO RT-X70CA2E55FE51674D8710",
+      "headline": "Added TODO RT-X70CA2E55FE",
       "fields": [
         "todos"
       ],
@@ -2418,9 +2418,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X70CA2E55FE51674D8710",
+        "todo_id": "RT-X70CA2E55FE",
         "todo": {
-          "id": "RT-X70CA2E55FE51674D8710",
+          "id": "RT-X70CA2E55FE",
           "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,
           "status": "open",
@@ -2488,7 +2488,7 @@
       }
     },
     {
-      "id": "AM-XA7797E7637769394A37C",
+      "id": "AM-XA7797E7637",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:37.095Z",
       "author": {
@@ -2497,7 +2497,7 @@
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Updated TODO RT-XB01BE45BF489BB4DDF8E (open → in_progress)",
+      "headline": "Updated TODO RT-XB01BE45BF4 (open → in_progress)",
       "fields": [
         "todos.brief",
         "todos.checks",
@@ -2512,7 +2512,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XB01BE45BF489BB4DDF8E",
+        "todo_id": "RT-XB01BE45BF4",
         "todo_created_at": "2026-12-10T17:57:14.780Z",
         "before": {
           "status": "open"
@@ -2585,7 +2585,7 @@
       }
     },
     {
-      "id": "AM-X1CCFE44AD9ADA3449DA6",
+      "id": "AM-X1CCFE44AD9",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:37.747Z",
       "author": {
@@ -2594,7 +2594,7 @@
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Updated TODO RT-X02FC0F281E8EDDCDE2A6 (brief, checks, owners)",
+      "headline": "Updated TODO RT-X02FC0F281E (brief, checks, owners)",
       "fields": [
         "todos.brief",
         "todos.checks",
@@ -2608,7 +2608,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X02FC0F281E8EDDCDE2A6",
+        "todo_id": "RT-X02FC0F281E",
         "todo_created_at": "2026-12-10T17:57:15.562Z",
         "before": {},
         "after": {
@@ -2685,7 +2685,7 @@
       }
     },
     {
-      "id": "AM-XF5C389B65482072664FA",
+      "id": "AM-XF5C389B654",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:38.375Z",
       "author": {
@@ -2694,7 +2694,7 @@
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Updated TODO RT-X70CA2E55FE51674D8710 (brief, checks, owners)",
+      "headline": "Updated TODO RT-X70CA2E55FE (brief, checks, owners)",
       "fields": [
         "todos.brief",
         "todos.checks",
@@ -2708,7 +2708,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X70CA2E55FE51674D8710",
+        "todo_id": "RT-X70CA2E55FE",
         "todo_created_at": "2026-12-10T17:57:16.180Z",
         "before": {},
         "after": {
@@ -2736,7 +2736,7 @@
       }
     },
     {
-      "id": "AM-X7D924B43500BB60B526C",
+      "id": "AM-X7D924B4350",
       "project_id": "PRJ-002",
       "created_at": "2026-12-11T08:31:25.787Z",
       "author": {
@@ -2745,7 +2745,7 @@
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Updated TODO RT-XB01BE45BF489BB4DDF8E (in_progress → done)",
+      "headline": "Updated TODO RT-XB01BE45BF4 (in_progress → done)",
       "fields": [
         "todos.status",
         "todos.completedAt",
@@ -2759,7 +2759,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XB01BE45BF489BB4DDF8E",
+        "todo_id": "RT-XB01BE45BF4",
         "todo_created_at": "2026-12-10T17:57:14.780Z",
         "before": {
           "status": "in_progress"
@@ -2769,7 +2769,7 @@
           "completed_at": "2026-12-11T08:31:25.787Z",
           "receipts": [
             {
-              "id": "AR-X00BF08D7C967370E4987",
+              "id": "AR-X00BF08D7C9",
               "kind": "change",
               "outcome": "recorded",
               "summary": "Done in #2: brief guide, checks on every record, validation receipts",

@@ -4741,7 +4741,7 @@
           }
         },
         {
-          "id": "RT-XB01BE45BF489BB4DDF8E",
+          "id": "RT-XB01BE45BF4",
           "text": "Briefs and checks: optional brief (about 100 words, a guide that warns; mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
           "priority": 2,
           "status": "done",
@@ -4779,7 +4779,7 @@
           "completed_at": "2026-12-11T08:31:25.787Z",
           "receipts": [
             {
-              "id": "AR-X00BF08D7C967370E4987",
+              "id": "AR-X00BF08D7C9",
               "kind": "change",
               "outcome": "recorded",
               "summary": "Done in #2: brief guide, checks on every record, validation receipts",
@@ -4831,7 +4831,7 @@
           ]
         },
         {
-          "id": "RT-X02FC0F281E8EDDCDE2A6",
+          "id": "RT-X02FC0F281E",
           "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
           "priority": 2,
           "status": "open",
@@ -4888,7 +4888,7 @@
           ]
         },
         {
-          "id": "RT-X70CA2E55FE51674D8710",
+          "id": "RT-X70CA2E55FE",
           "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,
           "status": "open",
