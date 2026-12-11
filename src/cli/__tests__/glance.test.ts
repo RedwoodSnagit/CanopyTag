@@ -28,6 +28,14 @@ describe('buildGlance', () => {
     expect(rows).toContainEqual(expect.stringMatching(/-> canopytag todo done DT-011 --receipt "#48"$/));
   });
 
+  it('offers close? only to repair a merged Closes:, never for a TODO a pull request only tracked', () => {
+    const fixture = glanceFixture();
+    fixture.pullRequests.push({ number: 48, title: 'Fixture, part 1', state: 'MERGED', mergedAt: day(-1), body: 'Tracks: RT-005 · PRJ-001' });
+    const result = buildGlance({ ...fixture, label: 'x', since: new Date(day(-7)), now: NOW });
+    expect(result.needsYou.some(line => line.includes('RT-005') || line.includes('#48'))).toBe(false);
+    expect(result.needsYou).toContainEqual(expect.stringMatching(/close\? +Parse the import file.*#41 merged .* -> canopytag todo done RT-001 --receipt "#41"$/));
+  });
+
   it('reports a pull request that works on a done TODO, and nothing for one merged before it closed', () => {
     const fixture = glanceFixture();
     fixture.pullRequests.push(

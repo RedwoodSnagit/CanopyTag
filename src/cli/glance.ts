@@ -295,8 +295,8 @@ export function buildGlance(input: GlanceInput): Glance {
   };
 
   // ---- Needs you ----
-  // Human decisions come first: they block agents. Then merged work whose
-  // TODO is still open, with the command that closes it.
+  // Human decisions come first: they block agents. Then repairs: a merged
+  // Closes: whose TODO is still open, with the command that closes it.
   const claimsFor = (todoId: string) => claims.filter(claim => claim.todoId === todoId
     || new RegExp(`\\b${escape(todoId)}\\b`).test(claim.summary));
   const reports = projects
@@ -327,11 +327,14 @@ export function buildGlance(input: GlanceInput): Glance {
         closeRows.push(`  check?   ${id} ${pr.ref} merged ${when} under ${[...wrongProject.get(id)!.refs].join(', ')}; the record has it in ${home.projectId}`);
         continue;
       }
-      if (stillTracked.has(id) && !pr.closes.includes(id)) {
-        // More is still open: the open pull request's row shows this one merged.
-        mergedFor.set(id, [...(mergedFor.get(id) ?? []), pr.ref]);
+      if (!pr.closes.includes(id)) {
+        // Tracks: works on the TODO and leaves it open. When more is still
+        // open, that pull request's row shows this one merged.
+        if (stillTracked.has(id)) mergedFor.set(id, [...(mergedFor.get(id) ?? []), pr.ref]);
         continue;
       }
+      // The pull request that finishes a TODO closes it on its own branch, so a
+      // merged Closes: with the TODO still open is a slip to repair.
       closeIds.add(id);
       const command = `canopytag todo done ${id} --receipt "${pr.ref}"`;
       gaps.mergedNotClosed.push(`${id} open; ${pr.ref} merged ${when} -> ${command}`);

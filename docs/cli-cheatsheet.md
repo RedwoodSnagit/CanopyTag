@@ -431,11 +431,12 @@ canopytag status --glance --ref origin/main
 project:
 
 - **NEEDS YOU:** human decisions, reviews and human-lane TODOs first, because
-  they block agents; then merged pull requests whose TODO is still open, each
-  with the command that closes it, such as
-  `canopytag todo done RT-001 --receipt "#41"` (quote the `#`). A TODO that an
-  open pull request still tracks is not offered for closing; its open row says
-  which earlier pull request merged. A pull request that cites a TODO under
+  they block agents; then repairs. A pull request closes its own TODO on its
+  branch, so a merged `Closes:` whose TODO is still open was missed; its
+  `close?` row gives the command, such as
+  `canopytag todo done RT-001 --receipt "#41"` (quote the `#`). A TODO that a
+  merged pull request only tracked is never offered for closing; when an open
+  pull request still tracks it, that row says which earlier one merged. A pull request that cites a TODO under
   another project asks you to `check?` instead. Last, `done?` rows: a pull
   request open now, or merged after the TODO closed, that names a done TODO
   it is not a receipt of ("#48 works on done RT-004: reopen it or open a
