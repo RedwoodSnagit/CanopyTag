@@ -4913,6 +4913,38 @@
           ]
         },
         {
+          "id": "RT-XEFD4C95459",
+          "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
+          "priority": 2,
+          "status": "done",
+          "created_at": "2026-12-11T08:34:26.838Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          },
+          "completed_at": "2026-12-11T08:35:06.407Z",
+          "receipts": [
+            {
+              "id": "AR-X363C126D73",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #6: X plus 10 hex IDs; records migrated by truncation",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:35:06.407Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#6"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "RT-X70CA2E55FE",
           "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,

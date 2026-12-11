@@ -14,8 +14,8 @@ describe('parsePullRequestLinks', () => {
   });
 
   it('accepts list, quote, and bold forms and random IDs', () => {
-    expect(parsePullRequestLinks('- **Closes:** RT-XA0123456789ABCDEF123.\n> closes: RT-7').closes)
-      .toEqual(['RT-XA0123456789ABCDEF123', 'RT-7']);
+    expect(parsePullRequestLinks('- **Closes:** RT-XA012345678.\n> closes: RT-7').closes)
+      .toEqual(['RT-XA012345678', 'RT-7']);
   });
 
   it('ignores prose, template placeholders, HTML comments, and other repositories', () => {

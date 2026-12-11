@@ -2239,6 +2239,42 @@
       }
     },
     {
+      "id": "AM-XCCCF16BE33",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T17:57:14.780Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-XB01BE45BF4",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-XB01BE45BF4",
+        "todo": {
+          "id": "RT-XB01BE45BF4",
+          "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-10T17:57:14.780Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
       "id": "AM-XBFDA6C847D",
       "project_id": "PRJ-002",
       "created_at": "2026-12-07T06:44:31.697Z",
@@ -2289,34 +2325,34 @@
       }
     },
     {
-      "id": "AM-XCCCF16BE33",
+      "id": "AM-X9C9995FAC4",
       "project_id": "PRJ-002",
-      "created_at": "2026-12-10T17:57:14.780Z",
+      "created_at": "2026-12-10T17:57:15.562Z",
       "author": {
         "role": "agent",
         "name": "Claude Opus 5.5"
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Added TODO RT-XB01BE45BF4",
+      "headline": "Added TODO RT-X02FC0F281E",
       "fields": [
         "todos"
       ],
       "applied": true,
       "can_reject": true,
       "todo": {
-        "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+        "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
         "priority": 2
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-XB01BE45BF4",
+        "todo_id": "RT-X02FC0F281E",
         "todo": {
-          "id": "RT-XB01BE45BF4",
-          "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+          "id": "RT-X02FC0F281E",
+          "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
           "priority": 2,
           "status": "open",
-          "created_at": "2026-12-10T17:57:14.780Z",
+          "created_at": "2026-12-10T17:57:15.562Z",
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
@@ -2361,34 +2397,34 @@
       }
     },
     {
-      "id": "AM-X9C9995FAC4",
+      "id": "AM-XA8D65B6242",
       "project_id": "PRJ-002",
-      "created_at": "2026-12-10T17:57:15.562Z",
+      "created_at": "2026-12-10T17:57:16.180Z",
       "author": {
         "role": "agent",
         "name": "Claude Opus 5.5"
       },
       "status": "pending",
       "kind": "todo",
-      "headline": "Added TODO RT-X02FC0F281E",
+      "headline": "Added TODO RT-X70CA2E55FE",
       "fields": [
         "todos"
       ],
       "applied": true,
       "can_reject": true,
       "todo": {
-        "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
+        "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
         "priority": 2
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X02FC0F281E",
+        "todo_id": "RT-X70CA2E55FE",
         "todo": {
-          "id": "RT-X02FC0F281E",
-          "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
+          "id": "RT-X70CA2E55FE",
+          "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,
           "status": "open",
-          "created_at": "2026-12-10T17:57:15.562Z",
+          "created_at": "2026-12-10T17:57:16.180Z",
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
@@ -2448,42 +2484,6 @@
               ]
             }
           ]
-        }
-      }
-    },
-    {
-      "id": "AM-XA8D65B6242",
-      "project_id": "PRJ-002",
-      "created_at": "2026-12-10T17:57:16.180Z",
-      "author": {
-        "role": "agent",
-        "name": "Claude Opus 5.5"
-      },
-      "status": "pending",
-      "kind": "todo",
-      "headline": "Added TODO RT-X70CA2E55FE",
-      "fields": [
-        "todos"
-      ],
-      "applied": true,
-      "can_reject": true,
-      "todo": {
-        "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
-        "priority": 2
-      },
-      "undo": {
-        "type": "todo",
-        "todo_id": "RT-X70CA2E55FE",
-        "todo": {
-          "id": "RT-X70CA2E55FE",
-          "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
-          "priority": 2,
-          "status": "open",
-          "created_at": "2026-12-10T17:57:16.180Z",
-          "created_by": {
-            "role": "agent",
-            "name": "Claude Opus 5.5"
-          }
         }
       }
     },
@@ -2549,6 +2549,42 @@
       }
     },
     {
+      "id": "AM-X2AB32C86A5",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:34:26.838Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-XEFD4C95459",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-XEFD4C95459",
+        "todo": {
+          "id": "RT-XEFD4C95459",
+          "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-11T08:34:26.838Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
       "id": "AM-X1CCFE44AD9",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T17:57:37.747Z",
@@ -2588,6 +2624,61 @@
             {
               "role": "agent",
               "name": "claude"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X614D8BB057",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:35:06.407Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XEFD4C95459 (open → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XEFD4C95459",
+        "todo_created_at": "2026-12-11T08:34:26.838Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-11T08:35:06.407Z",
+          "receipts": [
+            {
+              "id": "AR-X363C126D73",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #6: X plus 10 hex IDs; records migrated by truncation",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:35:06.407Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#6"
+                }
+              ]
             }
           ]
         }
