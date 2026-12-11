@@ -410,11 +410,11 @@ function withoutDerivedFields(document: JsonObject | undefined): JsonObject | un
   return document && Object.fromEntries(Object.entries(document).filter(([key]) => !DERIVED_FIELDS.includes(key)));
 }
 
+/**
+ * Restores the ID high-water counters as the largest on any side. The legacy
+ * `last_modified_at` is left out of the result: CanopyTag no longer writes it.
+ */
 function preserveDerivedFields(merged: JsonObject, sources: readonly (JsonObject | undefined)[]): void {
-  const timestamps = sources.map(source => stringField(source, 'last_modified_at') ?? '').filter(value => Number.isFinite(Date.parse(value)));
-  timestamps.sort((a, b) => Date.parse(b) - Date.parse(a) || a.localeCompare(b));
-  if (timestamps.length) merged.last_modified_at = timestamps[0];
-  else if (sources.some(source => get(source, 'last_modified_at') !== undefined)) merged.last_modified_at = '';
   for (const key of DERIVED_FIELDS.slice(1)) {
     const counters = sources.map(source => get(source, key))
       .filter((value): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0);
@@ -465,6 +465,27 @@ function reconcile(base: Snapshot, ours: Snapshot, theirs: Snapshot): { preview:
 
 export function previewMetadataMerge(base: Snapshot, ours: Snapshot, theirs: Snapshot): MetadataMergePreview {
   return reconcile(base, ours, theirs).preview;
+}
+
+export type MetadataDocument = Document;
+
+/** The metadata document a path names, by file name, or undefined for any other file. */
+export function metadataDocumentFor(filePath: string): MetadataDocument | undefined {
+  const name = filePath.split(/[\\/]/).pop() ?? '';
+  return DOCUMENTS.find(document => document === name);
+}
+
+/**
+ * Three-way merge of one metadata document, as a Git merge driver sees it:
+ * each side parsed, undefined where the file is absent. The same rules as
+ * `merge --preview`; `content` is the merged document, set only when there
+ * are no conflicts.
+ */
+export function mergeMetadataDocument(
+  document: MetadataDocument, base: JsonObject | undefined, ours: JsonObject | undefined, theirs: JsonObject | undefined,
+): { content?: JsonObject; preview: MetadataMergePreview } {
+  const { preview, candidate } = reconcile({ [document]: base }, { [document]: ours }, { [document]: theirs });
+  return { preview, ...(preview.conflicts.length ? {} : { content: candidate[document] }) };
 }
 
 function git(repoRoot: string, args: string[]): string {

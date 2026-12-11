@@ -84,7 +84,6 @@ withCanopyMetadataLock(canopyJsonPath, () => {
   const empty: Canopy = {
     version: 1,
     repoRoot: '',
-    lastModifiedAt: '',
     files: {},
     features: {},
     projects: {},
