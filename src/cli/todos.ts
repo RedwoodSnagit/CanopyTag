@@ -701,9 +701,11 @@ async function runFromPr(args: string[]): Promise<void> {
   if (values.help) {
     console.log(`Usage: canopytag todos from-pr (--pr-json <file|-> | --body <file|-> --pr <ref> [--merged]) [options]
 
-Applies pull request descriptions to TODOs. "Closes: RT-012" means the pull
-request finishes RT-012: it is closed once the pull request has merged, with
-the pull request as its receipt. "Tracks: RT-012 · PRJ-002" means the pull
+Audits and repairs TODOs from pull request descriptions. Normally the pull
+request that does the work closes its own TODO on its branch (todo done <id>
+--receipt "#N"), so this finds the ones that did not. "Closes: RT-012" means
+the pull request finishes RT-012: once it has merged, an RT-012 still open is
+closed with the pull request as its receipt. "Tracks: RT-012 · PRJ-002" means the pull
 request works on RT-012 and leaves its status alone: an open RT-012 gets the
 pull request as a receipt. A done TODO is never written to; it is reported so
 you can reopen it or open a follow-up. Project IDs only group. The text is

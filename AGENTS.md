@@ -129,9 +129,13 @@ Use:
   the checkout that will carry the reviewed record.
 - Work on this checkout is planned as projects and TODOs in
   `canopytag/canopy.json` (`canopytag projects`). Commits and pull requests
-  that advance a TODO carry `Tracks: <TODO-id> · <PRJ-id>`. Record the TODO's
-  lane and acceptance with `todos update --owner/--acceptance`, link its pull
-  request with `todos update --pr`, and close it with a receipt when it lands.
+  that advance a TODO carry `Tracks: <TODO-id> · <PRJ-id>`, and a pull request
+  that finishes one adds `Closes: <TODO-id>`. Record the TODO's lane and
+  acceptance with `todos update --owner/--acceptance`. The pull request that
+  does the work closes its own TODO: once it has a number, run
+  `canopytag todo done <TODO-id> --receipt "#N"` on its branch and push, so the
+  TODO flips when the pull request merges. `todos from-pr` is for auditing and
+  repairing pull requests that merged without doing this.
   `canopytag status` gives the rollup for a status update; keep the project's
   state line current with `projects update --state --health`.
 
