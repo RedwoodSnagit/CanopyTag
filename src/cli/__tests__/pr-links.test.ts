@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parsePullRequestLinks, planPullRequestActions } from '../../backend/lib/pr-links';
 import { isPullRequestRef } from '../../backend/lib/todos';
-import { doneUpdate, pullRequestTexts, unlandedCommitWarning } from '../todos';
+import { doneUpdate, pullRequestTexts } from '../todos';
 
 describe('parsePullRequestLinks', () => {
   it('separates Closes: from Tracks:, and a closed ID is not also tracked', () => {
@@ -34,36 +34,13 @@ describe('pull request references', () => {
     for (const ref of ['abc1234', 'tests pass', 'https://example.com/docs']) expect(isPullRequestRef(ref)).toBe(false);
   });
 
-  it('maps a done receipt to a pull request, a commit, or a summary', () => {
+  it('maps a done receipt to a pull request or a summary; a SHA is only a summary', () => {
     expect(doneUpdate('#12')).toEqual({ status: 'done', pr: '#12' });
+    expect(doneUpdate('1234567')).toEqual({ status: 'done', pr: '1234567' });
     expect(doneUpdate('#12', 'Shipped the parser')).toEqual({ status: 'done', pr: '#12', receipt: 'Shipped the parser' });
-    expect(doneUpdate('A1B2C3D')).toEqual({ status: 'done', commit: 'A1B2C3D' });
+    expect(doneUpdate('A1B2C3D')).toEqual({ status: 'done', receipt: 'A1B2C3D' });
     expect(doneUpdate('Verified by hand on the demo')).toEqual({ status: 'done', receipt: 'Verified by hand on the demo' });
     expect(() => doneUpdate('notes', 'extra')).toThrow('--summary');
-  });
-
-  it('asks which one a run of seven or more digits means', () => {
-    expect(() => doneUpdate('1234567')).toThrow('could be a pull request or a commit');
-    expect(doneUpdate('#1234567')).toEqual({ status: 'done', pr: '#1234567' });
-    expect(doneUpdate('123')).toEqual({ status: 'done', pr: '123' });
-  });
-
-  it('warns when a commit receipt is not on the default branch yet', () => {
-    const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'canopytag-unlanded-'));
-    const git = (...args: string[]) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf-8' }).stdout.trim();
-    try {
-      git('init', '-q', '-b', 'main');
-      git('commit', '-q', '--allow-empty', '-m', 'base');
-      const landed = git('rev-parse', 'HEAD');
-      git('checkout', '-q', '-b', 'topic');
-      git('commit', '-q', '--allow-empty', '-m', 'topic');
-      const unlanded = git('rev-parse', 'HEAD');
-      expect(unlandedCommitWarning(repo, landed)).toBeUndefined();
-      expect(unlandedCommitWarning(repo, unlanded)).toContain('is not on main yet');
-      expect(unlandedCommitWarning(repo, 'deadbeefdeadbeef')).toBeUndefined();
-    } finally {
-      fs.rmSync(repo, { recursive: true, force: true });
-    }
   });
 
   it('reads gh-style pull request JSON, one object or a list', () => {
@@ -98,18 +75,21 @@ describe('planPullRequestActions', () => {
     expect(plan('Closes: RT-1', false)).toEqual(['link RT-1 (closes on merge)']);
   });
 
-  it('links tracked work, skips what is already linked or done, and reports what cannot apply', () => {
+  it('links tracked work, never writes to a done TODO, and reports what cannot apply', () => {
     expect(plan('Tracks: RT-1 · RT-2 · RT-3 · PRJ-001', true)).toEqual([
-      'link RT-1', 'unchanged RT-2 (already links this pull request)', 'link RT-3',
+      'link RT-1', 'unchanged RT-2 (already links this pull request)',
+      'done RT-3 (#9 works on done RT-3: reopen it or open a follow-up)',
     ]);
+    expect(plan('Closes: RT-3', true)).toEqual(['done RT-3 (#9 works on done RT-3: reopen it or open a follow-up)']);
     expect(plan('Closes: RT-404 · PRJ-001', true)).toEqual([
       'missing RT-404 (#9 names RT-404, which no live TODO has)', 'not-a-todo PRJ-001 (projects are not closed by a merge)',
     ]);
   });
 
-  it('closes a file TODO on merge but does not link it', () => {
+  it('treats a file TODO like a project TODO', () => {
     expect(plan('Closes: RT-4', true)).toEqual(['close RT-4']);
-    expect(plan('Tracks: RT-4', true)).toEqual(['unchanged RT-4 (file TODO; receipts are for project TODOs)']);
+    expect(plan('Tracks: RT-4', true)).toEqual(['link RT-4']);
+    expect(plan('Closes: RT-4', false)).toEqual(['link RT-4 (closes on merge)']);
   });
 });
 
@@ -145,41 +125,48 @@ describe('closing TODOs from the CLI', { timeout: 30_000 }, () => {
   });
   afterEach(() => fs.rmSync(repoRoot, { recursive: true, force: true }));
 
-  it('todos done closes a project TODO with a pull request or commit receipt and refuses one without evidence', () => {
+  it('todos done closes a TODO with a pull request or summary receipt and refuses a project TODO without evidence', () => {
     expect(todo(['done', 'RT-1']).stderr).toContain('pass --receipt');
     const closed = todo(['done', 'RT-1', '--receipt', 'https://github.com/o/r/pull/12', '--summary', 'Parser landed']);
     expect(closed.status, closed.stderr).toBe(0);
     expect(task('RT-1')).toMatchObject({ status: 'done', receipts: [{ kind: 'change', summary: 'Parser landed', resources: [{ kind: 'pull_request', ref: 'o/r#12' }] }] });
     expect(task('RT-1').completed_at).toBeTruthy();
 
-    expect(todo(['done', 'RT-2', '--receipt', 'ABCDEF1']).status).toBe(0);
-    expect(task('RT-2').receipts[0]).toMatchObject({ kind: 'commit', resources: [{ kind: 'commit', role: 'implements', ref: 'abcdef1' }] });
+    expect(todo(['done', 'RT-2', '--receipt', 'Checked by hand']).status).toBe(0);
+    expect(task('RT-2').receipts[0]).toMatchObject({ kind: 'change', summary: 'Checked by hand' });
+    expect(task('RT-2').receipts[0].resources).toBeUndefined();
 
-    expect(todo(['done', 'RT-4', '--receipt', '#3']).stderr).toContain('file TODO');
-    expect(todo(['done', 'RT-4']).status).toBe(0);
-    expect(canopy().files['src/a.ts'].todos[0].status).toBe('done');
+    const fileDone = todo(['done', 'RT-4', '--receipt', '#3']);
+    expect(fileDone.status, fileDone.stderr).toBe(0);
+    expect(canopy().files['src/a.ts'].todos[0]).toMatchObject({ status: 'done', receipts: [{ resources: [{ kind: 'pull_request', ref: '#3' }] }] });
   });
 
   it('todos from-pr closes on merge, links tracked work, and reports missing IDs', () => {
-    const pr = JSON.stringify({ number: 7, state: 'MERGED', body: 'Closes: RT-1 · RT-404\nTracks: RT-2 · PRJ-001' });
+    const pr = JSON.stringify({ number: 7, state: 'MERGED', body: 'Closes: RT-1 · RT-404\nTracks: RT-2 · RT-4 · PRJ-001' });
     const dry = todo(['from-pr', '--pr-json', '-', '--dry-run'], pr);
-    expect(dry.stdout).toContain('Plan: 1 closed, 1 linked, 0 unchanged, 1 missing');
+    expect(dry.stdout).toContain('Plan: 1 closed, 2 linked, 0 unchanged, 0 already done, 1 missing');
     expect(task('RT-1').status).toBe('open');
 
     const applied = todo(['from-pr', '--pr-json', '-'], pr);
     expect(applied.status, applied.stderr).toBe(0);
     expect(task('RT-1')).toMatchObject({ status: 'done', receipts: [{ summary: 'Closed by #7', resources: [{ kind: 'pull_request', ref: '#7' }] }] });
     expect(task('RT-2')).toMatchObject({ status: 'open', receipts: [{ summary: 'Linked pull request #7' }] });
+    expect(canopy().files['src/a.ts'].todos[0]).toMatchObject({ status: 'open', receipts: [{ resources: [{ role: 'implements', ref: '#7' }] }] });
     expect(applied.stdout).toContain('missing    RT-404');
 
     // One write for the whole pull request: one Activity entry per update, nothing for the rest.
     const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'canopytag', 'agent_manifest.json'), 'utf-8'));
     expect(manifest.entries.map((entry: { headline: string }) => entry.headline)).toEqual([
-      expect.stringContaining('RT-1'), expect.stringContaining('RT-2'),
+      expect.stringContaining('RT-1'), expect.stringContaining('RT-2'), expect.stringContaining('RT-4'),
     ]);
 
     const again = todo(['from-pr', '--pr-json', '-'], pr);
-    expect(again.stdout).toContain('Applied: 0 closed, 0 linked, 2 unchanged');
+    expect(again.stdout).toContain('Applied: 0 closed, 0 linked, 3 unchanged');
+
+    // A later pull request that names the now-done RT-1 is reported, not written.
+    const later = todo(['from-pr', '--pr-json', '-'], JSON.stringify({ number: 11, state: 'OPEN', body: 'Tracks: RT-1' }));
+    expect(later.stdout).toContain('#11 works on done RT-1: reopen it or open a follow-up');
+    expect(task('RT-1').receipts).toHaveLength(1);
 
     const body = path.join(repoRoot, 'body.md');
     fs.writeFileSync(body, 'Closes: RT-3');

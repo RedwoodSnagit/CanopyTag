@@ -13,7 +13,6 @@
  *   canopytag todos update <id> --help       # update one existing TODO
  */
 
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -257,9 +256,7 @@ export function buildTodoHistory(
   const lines = entries.map(({ item, filePath, projectId, archivedAt }) => {
     const source = item.sourceComment ? `\n  Source comment ${item.sourceComment.file}#${item.sourceComment.commentId}` : '';
     const prs = linkedPullRequests(item);
-    const commits = [...new Set((item.receipts ?? []).flatMap(receipt => receipt.resources ?? [])
-      .filter(resource => resource.kind === 'commit').map(resource => resource.ref.slice(0, 12)))];
-    const linked = (prs.length ? `\n  Pull requests: ${prs.join(', ')}` : '') + (commits.length ? `\n  Commits: ${commits.join(', ')}` : '');
+    const linked = prs.length ? `\n  Pull requests: ${prs.join(', ')}` : '';
     const history = archivedAt ? ` [archived ${archivedAt}]` : '';
     const briefed = briefedLines(item, '  ').map(line => `\n${line}`).join('');
     return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${briefed}${source}${linked}`;
@@ -291,7 +288,7 @@ function run() {
 Create one TODO: canopytag todos add --help
 Update one TODO: canopytag todos update <id> --help
 Reopen one TODO: canopytag todos restore <id> --help
-Close one TODO:  canopytag todos done <id> --receipt <pr|commit|summary>
+Close one TODO:  canopytag todos done <id> --receipt <pr|summary>
 Apply PR text:   canopytag todos from-pr --pr-json pr.json   (Closes: closes, Tracks: links)
 
 Options:
@@ -431,6 +428,7 @@ async function runUpdate(args: string[]): Promise<void> {
       brief: { type: 'string' },
       check: { type: 'string', multiple: true },
       'checks-json': { type: 'string' },
+      validates: { type: 'string' },
       'why-now': { type: 'string' },
       milestone: { type: 'string' },
       owner: { type: 'string', multiple: true },
@@ -459,15 +457,17 @@ The TODO's file or project is found from its ID; pass one when the ID is in more
   --difficulty <1-5|none>     Set or clear difficulty
   --tag <tag>                 Replace TODO tags (repeat for each tag)
   --clear-tags                Clear TODO tags
-  --brief <text>              Routing brief: ${BRIEF_MAX_WORDS} words or fewer, mostly links to docs
+  --brief <text>              Routing brief, mostly links (about ${BRIEF_MAX_WORDS} words; longer warns)
   --check <spec>              How the work is verified (repeat): objective|run|pass[|scope]
                               or subjective|principles|audit|judge (judge is a role)
   --checks-json <json>        Replace checks with a JSON array (when a command contains "|")
-
-Project TODOs only:
   --receipt <summary>         Append an evidence receipt
   --pr <ref>                  Link a pull request (#123, owner/repo#123, or its URL) with a receipt;
                               add --receipt to word its summary
+  --validates <check>         Record the receipt as evidence that one check held: the check's
+                              label or number. Combine with --pr and --receipt
+
+Project TODOs only:
   --why-now <text>            Why this work matters now
   --milestone <id>            A milestone in the same project
   --owner <lane>              Who should carry it: human, agent, or role:name (repeat)
@@ -510,6 +510,7 @@ Each list flag replaces the whole list, so pass every item to keep.
     checks: checksFromFlags(values.check, values['checks-json']),
     receipt: values.receipt,
     pr: values.pr,
+    validates: values.validates,
     why_now: values['why-now'],
     milestone_id: values.milestone,
     owners: values.owner?.map(parseOwner),
@@ -596,20 +597,16 @@ Log work for later or for someone else. Prints the new TODO ID.`);
 
 /**
  * The update that closes a TODO with one piece of evidence: a pull request
- * ("#12", "owner/repo#12", or a pull or merge request URL) or a commit SHA
- * becomes a linked receipt; anything else is the receipt's summary.
+ * ("#12", "owner/repo#12", or a pull or merge request URL) becomes a linked
+ * receipt; anything else is the receipt's summary. There is no commit
+ * receipt: CanopyTag does not track the Git tree, and a pull request is the
+ * reference that survives a squash or rebase.
  */
-export function doneUpdate(ref: string, summary?: string): { status: 'done'; pr?: string; commit?: string; receipt?: string } {
+export function doneUpdate(ref: string, summary?: string): { status: 'done'; pr?: string; receipt?: string } {
   const value = ref.trim();
-  if (!value) throw new Error('--receipt needs a pull request, commit, or short summary.');
-  // Seven or more bare digits could be a pull request number or an
-  // abbreviated commit SHA made only of digits; ask rather than guess.
-  if (/^\d{7,39}$/.test(value)) {
-    throw new Error(`"${value}" could be a pull request or a commit. Write "#${value}" for a pull request, or the full 40-character SHA for a commit.`);
-  }
+  if (!value) throw new Error('--receipt needs a pull request or a short summary.');
   if (isPullRequestRef(value)) return { status: 'done', pr: value, ...(summary ? { receipt: summary } : {}) };
-  if (/^[0-9a-f]{7,40}$/i.test(value)) return { status: 'done', commit: value, ...(summary ? { receipt: summary } : {}) };
-  if (summary) throw new Error('--summary words a pull request or commit receipt; pass free text as --receipt alone.');
+  if (summary) throw new Error('--summary words a pull request receipt; pass free text as --receipt alone.');
   return { status: 'done', receipt: value };
 }
 
@@ -632,10 +629,10 @@ async function runDone(args: string[]): Promise<void> {
 
 Marks a TODO done and records what finished it.
 
-  --receipt <ref>             A pull request (#12, owner/repo#12, or its URL), a commit SHA,
-                              or a short summary of the evidence. Required for project TODOs;
-                              file TODOs are closed without a receipt.
-  --summary <text>            Word the receipt for a pull request or commit
+  --receipt <ref>             A pull request (#12, owner/repo#12, or its URL) or a short
+                              summary of the evidence. Required for project TODOs;
+                              optional for file TODOs.
+  --summary <text>            Word the receipt for a pull request
   --file <path> | --project <id>   The TODO's owner, when its ID is in more than one place
   --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
   --agent-session <id>        Optional session identifier
@@ -651,11 +648,8 @@ To close TODOs from a merged pull request's Closes: lines, use canopytag todos f
   const id = positionals[0];
   const places = values.file || values.project ? [{ file: values.file, projectId: values.project }] : locateTodo(readCanopy(canopyPath), id);
   const isFileTodo = places.length === 1 && places[0].file !== undefined;
-  if (isFileTodo && values.receipt !== undefined) {
-    throw new Error(`${id} is a file TODO; file TODOs are closed without a receipt. Drop --receipt, or move the work to a project TODO.`);
-  }
   if (!isFileTodo && values.receipt === undefined && places.length === 1) {
-    throw new Error(`${id} is a project TODO; pass --receipt with the pull request, commit, or evidence that finished it.`);
+    throw new Error(`${id} is a project TODO; pass --receipt with the pull request or evidence that finished it.`);
   }
   const update = values.receipt === undefined ? { status: 'done' as const } : doneUpdate(values.receipt, values.summary);
   const { handleUpdateTodo } = await import('../mcp/tools/writes.js');
@@ -663,36 +657,6 @@ To close TODOs from a merged pull request's Closes: lines, use canopytag todos f
     id, file: values.file, project: values.project, ...update,
     agent_name: agentName, agent_session: values['agent-session'],
   }));
-  if (update.commit) {
-    const warning = unlandedCommitWarning(path.dirname(path.dirname(canopyPath)), update.commit);
-    if (warning) console.error(warning);
-  }
-}
-
-/**
- * A commit receipt outlives its branch only once the commit is on the default
- * branch: a squash or rebase leaves an unlanded SHA pointing at nothing. Warns
- * when Git can tell the commit is not there yet; stays quiet when it cannot.
- */
-export function unlandedCommitWarning(repoRoot: string, commit: string): string | undefined {
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-  let base: string | undefined;
-  for (const candidate of [() => git('symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'), () => 'origin/main', () => 'main']) {
-    try {
-      const ref = candidate();
-      git('rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`);
-      base = ref;
-      break;
-    } catch { /* try the next candidate */ }
-  }
-  if (!base) return undefined;
-  try {
-    git('merge-base', '--is-ancestor', '--end-of-options', commit, base);
-    return undefined;
-  } catch (error: any) {
-    if (error?.status !== 1) return undefined;  // unknown commit or no Git: nothing to say
-    return `Note: ${commit} is not on ${base} yet. If its branch is squashed or rebased, this receipt will name a commit that no longer exists; a pull request receipt survives that.`;
-  }
 }
 
 /** Pull request records from `gh pr view/list --json number,url,body,state,mergedAt`, or a compatible export from any host. */
@@ -737,10 +701,13 @@ async function runFromPr(args: string[]): Promise<void> {
   if (values.help) {
     console.log(`Usage: canopytag todos from-pr (--pr-json <file|-> | --body <file|-> --pr <ref> [--merged]) [options]
 
-Applies pull request descriptions to TODOs. A line "Closes: RT-012" closes RT-012
-once the pull request has merged, recording it as the receipt. A line
-"Tracks: RT-012 · PRJ-002" relates the work: the pull request is linked to
-RT-012 without closing it. The text is the input, so any Git host works.
+Applies pull request descriptions to TODOs. "Closes: RT-012" means the pull
+request finishes RT-012: it is closed once the pull request has merged, with
+the pull request as its receipt. "Tracks: RT-012 · PRJ-002" means the pull
+request works on RT-012 and leaves its status alone: an open RT-012 gets the
+pull request as a receipt. A done TODO is never written to; it is reported so
+you can reopen it or open a follow-up. Project IDs only group. The text is
+the input, so any Git host works. Run --dry-run first.
 
   --pr-json <file|->          JSON object or array with number (or ref), body, and state
                               or mergedAt, as from:
@@ -753,7 +720,7 @@ RT-012 without closing it. The text is the input, so any Git host works.
   --agent-session <id>        Optional session identifier
   --repo, -r <path>           Target repo (or REPO_ROOT)
 
-File TODOs are closed without a receipt. Missing IDs are reported, not created.`);
+File and project TODOs follow the same rule. Unknown or ambiguous IDs are reported, never guessed.`);
     return;
   }
   if (positionals.length) throw new Error('todos from-pr takes no positional arguments.');
@@ -802,7 +769,7 @@ File TODOs are closed without a receipt. Missing IDs are reported, not created.`
         }
         const scope = action.file !== undefined ? { file: action.file } : { project: action.projectId };
         const update = action.kind === 'close'
-          ? { status: 'done' as const, ...(action.projectId !== undefined ? { pr: action.pr, receipt: `Closed by ${action.pr}` } : {}) }
+          ? { status: 'done' as const, pr: action.pr, receipt: `Closed by ${action.pr}` }
           : { pr: action.pr };
         lines.push(describe(action), `  ${apply({ id: action.id, ...scope, ...update })}`);
       }
@@ -811,7 +778,7 @@ File TODOs are closed without a receipt. Missing IDs are reported, not created.`
   }
   const count = (kind: string) => actions.filter(action => action.kind === kind).length;
   lines.push(`${values['dry-run'] ? 'Plan' : 'Applied'}: ${count('close')} closed, ${count('link')} linked, ${count('unchanged')} unchanged, `
-    + `${count('missing')} missing, ${count('ambiguous')} ambiguous, ${count('not-a-todo')} not TODOs.`);
+    + `${count('done')} already done, ${count('missing')} missing, ${count('ambiguous')} ambiguous, ${count('not-a-todo')} not TODOs.`);
   console.log(lines.join('\n'));
 }
 

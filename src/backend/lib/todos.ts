@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type {
-  ActionReceipt, ArchivedTodo, Author, Canopy, CanopyArchive, Project, ResourceRef, Task, TaskPacketField,
+  ActionReceipt, ArchivedTodo, Author, Canopy, CanopyArchive, Check, Project, ResourceRef, Task, TaskPacketField,
   TodoCommentRef, TodoRecord, TodoUpdateFields,
 } from '../../shared/types.js';
 import {
@@ -51,11 +51,11 @@ export const todoUpdateSchema = z.object({
   difficulty: rating.nullable().optional().describe('Difficulty 1-5, or null to clear'),
   tags: tags.optional().describe('Replacement TODO tags. Send [] to clear.'),
   ...briefedInputSchema,
-  receipt: textSchema.optional().describe('Project TODO only. Append a short summary of completed work or evidence.'),
+  receipt: textSchema.optional().describe('Append a short summary of completed work or evidence.'),
   pr: textSchema.optional().describe(
-    'Project TODO only. Link a pull request ("#123", "owner/repo#123", or its URL) with a receipt. Combine with receipt to word the summary.'),
-  commit: textSchema.optional().describe(
-    'Project TODO only. Record a commit (a 7-40 character hex SHA) as a commit receipt. Combine with receipt to word the summary.'),
+    'Link a pull request ("#123", "owner/repo#123", or its URL) with a receipt. Combine with receipt to word the summary.'),
+  validates: textSchema.optional().describe(
+    'Name a check on this TODO, by label or 1-based number, that the receipt is evidence for. Records a validation receipt; combine with pr and receipt.'),
   why_now: textSchema.nullable().optional().describe('Project TODO only. Why this work matters now, or null to clear.'),
   milestone_id: textSchema.nullable().optional().describe('Project TODO only. A milestone ID in the same project, or null to clear.'),
   acceptance: textList.optional().describe(`Acceptance criteria. ${PACKET_ONLY}`),
@@ -101,13 +101,6 @@ export function normalizePullRequestRef(value: string): string {
   return ref;
 }
 
-/** A commit SHA in canonical form: lowercase hex, 7 to 40 characters. */
-export function normalizeCommitRef(value: string): string {
-  const ref = value.trim().toLowerCase();
-  if (!/^[0-9a-f]{7,40}$/.test(ref)) throw new TodoError(`Commit reference "${value}" must be a 7-40 character hex SHA.`);
-  return ref;
-}
-
 /** True when a reference names a pull request: "#123", "owner/repo#123", or a pull or merge request URL on any host. */
 export function isPullRequestRef(value: string): boolean {
   const ref = value.trim();
@@ -115,13 +108,32 @@ export function isPullRequestRef(value: string): boolean {
     || /^https?:\/\/\S+\/(pull|pulls|merge_requests|pull-requests)\/\d+/i.test(ref);
 }
 
-/** Pull requests a project TODO links, from its resources and receipts, in first-seen order. */
-export function linkedPullRequests(todo: Task): string[] {
+/** Pull requests a TODO links, from its resources and receipts, in first-seen order. */
+export function linkedPullRequests(todo: Pick<Task, 'resources' | 'receipts'>): string[] {
   const refs = [
     ...(todo.resources ?? []),
     ...(todo.receipts ?? []).flatMap(receipt => receipt.resources ?? []),
   ].filter(resource => resource.kind === 'pull_request').map(resource => resource.ref);
   return [...new Set(refs)];
+}
+
+/** How a receipt names a check: its label, or its 1-based number when it has none. */
+export function checkRef(checks: readonly Check[] | undefined, value: string, todoId: string): string {
+  const list = checks ?? [];
+  if (!list.length) throw new TodoError(`TODO ${todoId} has no checks to validate; add one with --check first.`);
+  const wanted = value.trim().replace(/^check\s+/i, '');
+  const index = /^\d+$/.test(wanted) ? Number(wanted) - 1 : list.findIndex(item => item.label?.toLowerCase() === wanted.toLowerCase());
+  const found = list[index];
+  if (!found) {
+    const names = list.map((item, position) => item.label ?? String(position + 1)).join(', ');
+    throw new TodoError(`TODO ${todoId} has no check "${value}". Its checks: ${names}.`);
+  }
+  return found.label ?? String(index + 1);
+}
+
+/** A receipt's check reference as prose: a label as written, a number as "check 2". */
+export function checkLabel(ref: string): string {
+  return /^\d+$/.test(ref) ? `check ${ref}` : ref;
 }
 
 export const todoRestoreSchema = z.object({
@@ -273,10 +285,10 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
   }
 
   const packetInputs = Object.values(PACKET_INPUTS).filter(input => params[input] !== undefined);
-  const projectOnly = [...packetInputs, ...(['receipt', 'pr', 'commit'] as const).filter(input => params[input] !== undefined)];
-  if (!owner.projectId && projectOnly.length) {
-    throw new TodoError(`${projectOnly.join(', ')}: available for project TODOs only. File TODOs keep the lightweight fields.`);
+  if (!owner.projectId && packetInputs.length) {
+    throw new TodoError(`${packetInputs.join(', ')}: available for project TODOs only. File TODOs keep the lightweight fields.`);
   }
+  const evidence = (['receipt', 'pr', 'validates'] as const).filter(input => params[input] !== undefined);
 
   const now = new Date().toISOString();
   const patch: TodoUpdateFields = {};
@@ -297,31 +309,36 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
   }
   if (owner.projectId) Object.assign(patch, packetPatch(owner.projectId, owner.record as Project, todo, params));
 
-  if (params.pr !== undefined && params.commit !== undefined) throw new TodoError('Record a pull request or a commit, not both.');
   const prRef = params.pr === undefined ? undefined : normalizePullRequestRef(params.pr);
-  const commitRef = params.commit === undefined ? undefined : normalizeCommitRef(params.commit);
-  const linked: ResourceRef | undefined = prRef ? { kind: 'pull_request', role: 'implements', ref: prRef }
-    : commitRef ? { kind: 'commit', role: 'implements', ref: commitRef } : undefined;
+  const check = params.validates === undefined ? undefined : checkRef(patch.checks ?? todo.checks, params.validates, todo.id);
   const summary = params.receipt
-    ?? (prRef && `Linked pull request ${prRef}`) ?? (commitRef && `Recorded commit ${commitRef.slice(0, 12)}`);
+    ?? (check !== undefined ? `${prRef ?? 'Evidence'} validates ${checkLabel(check)}` : prRef && `Linked pull request ${prRef}`);
   if (summary !== undefined) {
     const receipts = todo.receipts ?? [];
-    const links = (receipt: ActionReceipt) => !linked
-      || (receipt.resources ?? []).some(resource => resource.kind === linked.kind && resource.ref === linked.ref);
+    const linksPr = (receipt: ActionReceipt) =>
+      !prRef || (receipt.resources ?? []).some(resource => resource.kind === 'pull_request' && resource.ref === prRef);
     // Repeating a write records nothing new: the same summary from the same
-    // actor, or a bare --pr or --commit for a reference the TODO already has.
+    // actor, a bare --pr for a PR the TODO already links, or the same PR
+    // again as evidence for the same check.
     const duplicate = params.receipt === undefined
-      ? receipts.some(links) || (prRef !== undefined && linkedPullRequests(todo).includes(prRef))
-      : receipts.some(receipt => receipt.summary === params.receipt && isDeepStrictEqual(receipt.actor, author) && links(receipt));
+      ? check === undefined
+        ? linkedPullRequests(todo).includes(prRef!)
+        : receipts.some(receipt => receipt.check === check && linksPr(receipt))
+      : receipts.some(receipt => receipt.summary === params.receipt && isDeepStrictEqual(receipt.actor, author)
+        && linksPr(receipt) && receipt.check === check);
     if (!duplicate) {
       const receipt: ActionReceipt = {
-        id: createRecordId('AR'), kind: commitRef ? 'commit' : 'change', outcome: 'recorded', summary, actor: author, recordedAt: now,
+        id: createRecordId('AR'),
+        kind: check === undefined ? 'change' : 'validation',
+        outcome: check === undefined ? 'recorded' : 'passed',
+        summary, actor: author, recordedAt: now,
       };
-      if (linked) receipt.resources = [linked];
+      if (prRef) receipt.resources = [{ kind: 'pull_request', role: check === undefined ? 'implements' : 'validates', ref: prRef }];
+      if (check !== undefined) receipt.check = check;
       patch.receipts = [...receipts, receipt];
     }
   }
-  if (!projectOnly.length
+  if (!packetInputs.length && !evidence.length
     && [params.text, params.priority, params.difficulty, params.tags, params.status, params.brief, params.checks]
       .every(value => value === undefined)) {
     throw new TodoError('Provide at least one TODO field to update.');

@@ -25,7 +25,7 @@ import type {
 } from '../../shared/types.js';
 import { PROJECT_HEALTH, UNATTRIBUTED_AGENT_NAME, isUnattributedAgentName } from '../../shared/types.js';
 import { collectTags, levenshtein, normalizeSeparators } from './tags.js';
-import { briefValue, checksValue } from '../../backend/lib/briefs.js';
+import { briefValue, briefWarnings, checksValue } from '../../backend/lib/briefs.js';
 
 export interface AgentAttributionParams {
   agent_name?: string;
@@ -218,7 +218,7 @@ export function handleUpdateProject(canopyPath: string, params: {
       after,
     },
   });
-  return `Updated project ${project.id}: ${changed.join(', ')}`;
+  return [`Updated project ${project.id}: ${changed.join(', ')}`, ...briefWarnings(params.brief)].join('\n');
 }
 
 /**
@@ -443,7 +443,7 @@ function updateTodoInRecord(
     todo: { text: todo.text, priority: todo.priority, difficulty: todo.difficulty, tags: todo.tags },
     undo: { type: 'todo-update', todoId: todo.id, todoCreatedAt: todo.createdAt, before, after },
   });
-  return `${headline} in ${owner.label}${warning}`;
+  return [`${headline} in ${owner.label}${warning}`, ...briefWarnings(params.brief)].join('\n');
 }
 
 export function handleUpdateTodo(canopyPath: string, input: z.input<typeof todoUpdateSchema> & AgentAttributionParams): string {

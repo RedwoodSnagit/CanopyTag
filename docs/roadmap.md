@@ -24,17 +24,20 @@ Working now:
   dependencies, milestone, owned and excluded paths, resources and residual
   risks, validated against the project before the write
 - Optional `brief` and `checks` on projects, features, directories, and TODOs:
-  a brief of 60 words or fewer routes to the documents that hold the detail;
-  checks say how work is verified (objective: command and pass condition;
-  subjective: principles, audit structure, judging role). Written through
+  a brief of about 100 words (a guide that warns, never a limit) routes to the
+  documents that hold the detail; checks say how work is verified (objective:
+  command and pass condition; subjective: principles, audit structure, judging
+  role), and validation receipts name the check they are evidence for. Written through
   `todos update`, `projects update`, their MCP tools, and the web API; shown in
   `context`, `projects`, and `todos`; validated by `doctor`
 - Pull request links: a `Tracks: <TODO-id> · <PRJ-id>` line in PR bodies and
   commits, `todos update --pr` receipts, and linked PRs in `todos --id`
-- Closing by command: `todo done <id> --receipt <pr|commit|summary>` marks a
-  TODO done with a receipt, and `todos from-pr` applies a pull request's
-  `Closes:` lines (done on merge) and `Tracks:` lines (linked) from its text,
-  so any Git host works
+- Closing by command: `todo done <id> --receipt <pr|summary>` marks a TODO
+  done with a receipt, and `todos from-pr` applies a pull request's `Closes:`
+  lines (finishes: done on merge) and `Tracks:` lines (works on: an
+  `implements` receipt, status untouched) from its text, so any Git host
+  works. File and project TODOs follow one rule; a done TODO is reported, not
+  written to
 - `status`: a read-only per-project rollup (CLI and `canopytag_status`) that
   leads with a hand-written state line (`projects update --state --health`)
   and generates landed, in flight, needs a human and next ready lists from

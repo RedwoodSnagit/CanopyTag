@@ -3,8 +3,16 @@ import { TRACKABLE_RECORD_ID } from './record-id.js';
 /**
  * Record links written in a pull request description. Two line kinds count:
  *
- *   Tracks: RT-022, RT-023 · PRJ-002   the change relates to these records
+ *   Tracks: RT-022, RT-023 · PRJ-002   the change works on these records and
+ *                                      leaves their status alone
  *   Closes: RT-022                     merging the change finishes RT-022
+ *
+ * One rule for every TODO, file or project: an open TODO named on either
+ * line gets the pull request as an `implements` receipt, and a merged
+ * `Closes:` marks it done. A done TODO is never written to: a PR that names
+ * one is reported, so a person can reopen it or open a follow-up. Project
+ * IDs only group the PR; an unknown or ambiguous ID is reported, never
+ * guessed.
  *
  * The text is the input, so any Git host works: pass the description however
  * it was fetched. A line starts with the keyword (after list or quote marks
@@ -61,8 +69,9 @@ export interface PullRequestText {
 
 export type PullRequestActionKind =
   | 'close'          // merged and named on a Closes: line: mark done with the PR as receipt
-  | 'link'           // named on a Tracks: line, or Closes: before merge: record the PR as a receipt
-  | 'unchanged'      // already done, or already links this PR
+  | 'link'           // open, named on a Tracks: line or on Closes: before merge: record the PR as a receipt
+  | 'unchanged'      // already links this PR
+  | 'done'           // already done and does not link this PR: no write; reopen it or open a follow-up
   | 'missing'        // no live TODO has this ID
   | 'ambiguous'      // the ID is in more than one place
   | 'not-a-todo';    // a project ID on a Closes: line; projects are not closed by a merge
@@ -78,12 +87,17 @@ export interface PullRequestAction {
 }
 
 interface TodoPlace { file?: string; projectId?: string }
+
+/** The report for a pull request that names a TODO already done by other work. */
+export function worksOnDoneNote(pr: string, id: string): string {
+  return `${pr} works on done ${id}: reopen it or open a follow-up`;
+}
 interface PlannedTodo { status: string; receipts?: Array<{ resources?: Array<{ kind: string; ref: string }> }>; resources?: Array<{ kind: string; ref: string }> }
 
 /**
  * What applying pull request descriptions would do to TODOs. Pure: the
- * caller looks TODOs up and writes. A file TODO is closed but gets no
- * receipt, since receipts belong to project TODOs.
+ * caller looks TODOs up and writes. File and project TODOs follow the same
+ * rule.
  */
 export function planPullRequestActions(
   prs: PullRequestText[],
@@ -116,9 +130,11 @@ export function planPullRequestActions(
       const linksPr = [...(todo.resources ?? []), ...(todo.receipts ?? []).flatMap(receipt => receipt.resources ?? [])]
         .some(resource => resource.kind === 'pull_request' && resource.ref === pr.ref);
       const done = todo.status === 'done';
-      if (closing && pr.merged && !done) {
+      if (done && !linksPr) {
+        actions.push({ kind: 'done', id, pr: pr.ref, ...where, note: worksOnDoneNote(pr.ref, id) });
+      } else if (closing && pr.merged && !done) {
         actions.push({ kind: 'close', id, pr: pr.ref, ...where });
-      } else if (projectId !== undefined && !linksPr) {
+      } else if (!linksPr) {
         actions.push({
           kind: 'link', id, pr: pr.ref, ...where,
           ...(closing && !pr.merged ? { note: 'closes on merge' } : {}),
@@ -126,7 +142,7 @@ export function planPullRequestActions(
       } else {
         actions.push({
           kind: 'unchanged', id, pr: pr.ref, ...where,
-          note: done ? 'already done' : projectId === undefined ? 'file TODO; receipts are for project TODOs' : 'already links this pull request',
+          note: done ? 'already done' : 'already links this pull request',
         });
       }
     }

@@ -387,7 +387,7 @@ async function runUpdate(args: string[]): Promise<void> {
   --feature <id>              Replace feature IDs (repeatable)
   --file <path>               Replace files (repeatable)
   --question <text>           Replace open questions (repeatable)
-  --brief <text>              Routing brief: ${BRIEF_MAX_WORDS} words or fewer, mostly links to docs
+  --brief <text>              Routing brief, mostly links (about ${BRIEF_MAX_WORDS} words; longer warns)
   --clear-brief               Remove the brief
   --check <spec>              Replace checks (repeatable): objective|run|pass[|scope]
                               or subjective|principles|audit|judge (judge is a role)

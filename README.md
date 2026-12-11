@@ -592,11 +592,13 @@ For example, `authentication` can be a feature with a canonical starting page;
 card through a useful boundary and entry point; a shared subject can stay a tag.
 
 Projects, features, directories, and TODOs may also carry a `brief` and
-`checks`. A brief is 60 words or fewer and mostly links: it routes an agent to
-the documents that hold the detail instead of restating them. Checks say how
+`checks`. A brief is about 100 words at most and mostly links: it routes an
+agent to the documents that hold the detail instead of restating them. A
+longer brief is kept and warned about, never refused. Checks say how
 work there is verified: objective checks name a command and what passing looks
 like; subjective checks name the principles document, the audit structure, and
-the role that judges. CanopyTag never executes a check's command. See
+the role that judges. A receipt can name the check it is evidence for
+(`--validates`). CanopyTag never executes a check's command. See
 [the cheatsheet](docs/cli-cheatsheet.md#route-with-briefs-and-say-how-work-is-checked).
 
 ## Scoring Conventions

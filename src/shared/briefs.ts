@@ -1,4 +1,4 @@
-import type { Briefed, Check } from './types.js';
+import type { ActionReceipt, Briefed, Check } from './types.js';
 import { BRIEF_MAX_WORDS } from './types.js';
 
 const MARKDOWN_LINK = /\[([^\]]*)\]\(([^)\s]+)\)/g;
@@ -27,7 +27,14 @@ export function briefHasPointer(brief: string): boolean {
 }
 
 export function briefTooLongMessage(words: number): string {
-  return `Brief is ${words} words; keep it to ${BRIEF_MAX_WORDS} and link to the document that holds the detail.`;
+  return `Brief is ${words} words, over the ${BRIEF_MAX_WORDS}-word guide; move the detail into a document and link to it.`;
+}
+
+/** The warning write commands print and doctor reports, or undefined when the brief is within the guide. */
+export function briefLengthWarning(brief: string | undefined): string | undefined {
+  if (!brief) return undefined;
+  const words = countBriefWords(brief);
+  return words > BRIEF_MAX_WORDS ? briefTooLongMessage(words) : undefined;
 }
 
 /** One display line per check: `obj  <run> -> <pass>  [scope]` or `subj <principles> · audit: … · judge: …`. */
@@ -39,13 +46,29 @@ export function formatCheck(check: Check): string {
   return `subj  ${label}${check.principles} · audit: ${check.audit} · judge: ${check.judge}`;
 }
 
-/** Brief and checks as indented lines, for record detail views. */
-export function briefedLines(record: Briefed, indent = '  ', options: { checks?: boolean } = {}): string[] {
+/**
+ * Evidence recorded for one check: the pull requests of validation receipts
+ * that name it, or "recorded" for a receipt without one. Empty when none.
+ */
+export function checkEvidence(check: Check, index: number, receipts: readonly ActionReceipt[] | undefined): string[] {
+  const names = new Set([String(index + 1), ...(check.label ? [check.label.toLowerCase()] : [])]);
+  const evidence = (receipts ?? []).filter(receipt => receipt.check !== undefined && names.has(receipt.check.toLowerCase()))
+    .map(receipt => receipt.resources?.find(resource => resource.kind === 'pull_request')?.ref ?? 'recorded');
+  return [...new Set(evidence)];
+}
+
+/** Brief and checks as indented lines, for record detail views. A check with validation receipts names them. */
+export function briefedLines(
+  record: Briefed & { receipts?: ActionReceipt[] }, indent = '  ', options: { checks?: boolean } = {},
+): string[] {
   const lines: string[] = [];
   if (record.brief) lines.push(`${indent}Brief: ${record.brief.replace(/\s+/g, ' ').trim()}`);
   if (options.checks !== false && record.checks?.length) {
     lines.push(`${indent}Checks (${record.checks.length}):`);
-    for (const check of record.checks) lines.push(`${indent}  ${formatCheck(check)}`);
+    record.checks.forEach((check, index) => {
+      const evidence = checkEvidence(check, index, record.receipts);
+      lines.push(`${indent}  ${formatCheck(check)}${evidence.length ? `  [validated: ${evidence.join(', ')}]` : ''}`);
+    });
   }
   return lines;
 }
