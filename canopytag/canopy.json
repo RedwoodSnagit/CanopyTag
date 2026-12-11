@@ -3530,7 +3530,7 @@
       ]
     },
     "src/backend/lib/pr-links.ts": {
-      "summary": "Reads Closes: and Tracks: lines from a pull request description (text in, so any Git host works) and plans what applying them does: close on merge, link otherwise, and report missing or ambiguous IDs. Pure; the todos CLI writes.",
+      "summary": "Reads Closes: and Tracks: lines from a pull request description (text in, so any Git host works) and plans what applying them does, one rule for file and project TODOs: an open TODO gets the PR as an implements receipt and closes on a merged Closes:, a done TODO is reported and never written, and missing or ambiguous IDs are reported. Pure; the todos CLI writes.",
       "tags": [
         "coordination",
         "pull-requests"

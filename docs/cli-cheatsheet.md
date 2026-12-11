@@ -217,23 +217,33 @@ Close a TODO in one command, with what finished it as the receipt:
 
 ```bash
 canopytag todo done RT-002 --receipt 42 --agent-name "<model>"            # a pull request
-canopytag todo done RT-002 --receipt 3f9c2e1 --agent-name "<model>"       # a commit SHA
 canopytag todo done RT-002 --receipt "Verified on the demo" --agent-name "<model>"
 ```
 
-`--receipt` is required for project TODOs; file TODOs close without one. A pull
-request may name the TODOs it finishes with a `Closes:` line beside `Tracks:`:
+`--receipt` is required for project TODOs and optional for file TODOs. There
+is no commit receipt: CanopyTag does not track the Git tree, and a pull request
+reference survives a squash or rebase where a SHA may not. A pull request
+names the TODOs it finishes with a `Closes:` line beside `Tracks:`:
 
 ```text
 Closes: RT-002
 Tracks: RT-003 · PRJ-001
 ```
 
-`todos from-pr` reads that text and applies it. After a merge, `Closes:` marks
-each TODO done with the pull request as its receipt; `Tracks:` links the pull
-request without closing. Before a merge, `Closes:` only links. IDs that no live
-TODO has are reported, not created. The description is the input, so any Git
-host works; CanopyTag does not call a host's API:
+`Closes:` means the pull request finishes the TODO; `Tracks:` means it works
+on the TODO and leaves its status alone. `todos from-pr` reads that text and
+applies one rule to file and project TODOs alike:
+
+- An open TODO on either line gets the pull request as an `implements`
+  receipt. After a merge, `Closes:` also marks it done.
+- A done TODO is never written to. A pull request that names one is reported,
+  "#11 works on done RT-002: reopen it or open a follow-up", here and in
+  `status --glance`.
+- Project IDs only group the pull request. Unknown or ambiguous IDs are
+  reported, never guessed or created.
+
+Run `--dry-run` first. The description is the input, so any Git host works;
+CanopyTag does not call a host's API:
 
 ```bash
 gh pr view 42 --json number,body,state,mergedAt | canopytag todos from-pr --pr-json - --agent-name "<model>"
