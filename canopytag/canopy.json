@@ -4759,7 +4759,7 @@
           }
         },
         {
-          "id": "RT-XB01BE45BF489BB4DDF8E",
+          "id": "RT-XB01BE45BF4",
           "text": "Briefs and checks: optional brief (about 100 words, a guide that warns; mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
           "priority": 2,
           "status": "done",
@@ -4796,7 +4796,7 @@
           ],
           "receipts": [
             {
-              "id": "AR-XD5C606BD8CD9C2125197",
+              "id": "AR-XD5C606BD8C",
               "kind": "change",
               "outcome": "recorded",
               "summary": "Linked pull request #2",
@@ -4814,7 +4814,7 @@
               ]
             },
             {
-              "id": "AR-X00BF08D7C967370E4987",
+              "id": "AR-X00BF08D7C9",
               "kind": "change",
               "outcome": "recorded",
               "summary": "Done in #2: brief guide, checks on every record, validation receipts",
@@ -4835,7 +4835,7 @@
           "completed_at": "2026-12-11T08:31:25.787Z"
         },
         {
-          "id": "RT-XEAD6CDE9353D5165F8FB",
+          "id": "RT-XEAD6CDE935",
           "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
           "priority": 2,
           "status": "done",
@@ -4847,7 +4847,7 @@
           "completed_at": "2026-12-11T08:28:37.299Z",
           "receipts": [
             {
-              "id": "AR-X05734D5027330C19039F",
+              "id": "AR-X05734D5027",
               "kind": "change",
               "outcome": "recorded",
               "summary": "Done in #5: last_modified_at dropped; setup merge-driver and merge-driver added",
@@ -4867,7 +4867,7 @@
           ]
         },
         {
-          "id": "RT-X02FC0F281E8EDDCDE2A6",
+          "id": "RT-X02FC0F281E",
           "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
           "priority": 2,
           "status": "done",
@@ -4893,7 +4893,7 @@
           "completed_at": "2026-12-11T08:31:33.909Z",
           "receipts": [
             {
-              "id": "AR-XF00AEE8564FB39C134F8",
+              "id": "AR-XF00AEE8564",
               "kind": "change",
               "outcome": "recorded",
               "summary": "Done in #3: todo done, from-pr, one Tracks rule",
@@ -4913,7 +4913,7 @@
           ]
         },
         {
-          "id": "RT-X70CA2E55FE51674D8710",
+          "id": "RT-X70CA2E55FE",
           "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,
           "status": "open",
