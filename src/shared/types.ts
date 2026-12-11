@@ -543,7 +543,12 @@ export interface ScopeMembershipProposalArtifact {
 export interface Canopy {
   version: number;
   repoRoot: string;
-  lastModifiedAt: string;
+  /**
+   * Legacy. CanopyTag no longer writes it: a timestamp every write changes
+   * made any two branches that each wrote once conflict on the same line.
+   * Older files may still carry it; the next write drops it.
+   */
+  lastModifiedAt?: string;
   agentNotes?: AgentNote[];  // top-level handoff messages from agents
   files: Record<string, FileCanopy>;
   directories?: Record<string, DirectorySummary>;  // human-facing context only

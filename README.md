@@ -294,6 +294,7 @@ canopytag todos update RT-001 --brief "Read docs/auth.md first." --check "object
 canopytag comments --feature auth --type finding # recent comments in a feature
 canopytag comments inbox                 # read findings shared by linked worktrees
 canopytag merge --preview --theirs <ref> # inspect metadata reconciliation before a merge
+canopytag setup merge-driver --dry-run   # opt-in: let Git merge metadata record by record
 
 canopytag tags                           # browse tag usage
 canopytag tags --health                  # soft tag hygiene report
@@ -501,8 +502,9 @@ session. Linked worktrees then share claims and the live inbox there.
 Use the live inbox to share observations across linked worktrees without
 rewriting the reviewed map. Pick a checkout for promotion after reviewing the
 comment against its source. Existing code branches that already carry metadata
-can use the three-way merge preview to find which changes can be combined.
-See the [workflow and command examples](./docs/cli-cheatsheet.md#share-findings-and-preview-metadata-merges).
+can use the three-way merge preview to find which changes can be combined,
+and `canopytag setup merge-driver` (opt-in) lets Git merge the metadata files
+record by record. See the [workflow and command examples](./docs/cli-cheatsheet.md#share-findings-and-preview-metadata-merges).
 
 ## Claude Code Analytics Hook
 

@@ -123,8 +123,10 @@ Working now:
 - Dogfood active-work claims in real concurrent sessions. Keep them separate
   from heat and persistent TODO state; add Beads/task-system adapters only if a
   repeated durable coordination workflow justifies them.
-- Pilot the opt-in shared claims store, live comment inbox, and record-aware
-  merge preview across linked worktrees. Improve review and promotion from
+- Pilot the opt-in shared claims store, live comment inbox, record-aware
+  merge preview, and the opt-in metadata merge driver (`setup merge-driver`;
+  `last_modified_at` is no longer written) across linked worktrees. Per-entry
+  Activity files are a later step if the driver is not enough. Improve review and promotion from
   actual merge cases. Evaluate an explicit exchange format for disconnected
   clones after the local pilot.
 - Add a persisted manual `Stale` override/editor if the freshness workflow needs
