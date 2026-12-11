@@ -223,6 +223,12 @@ canopytag todo done RT-002 --receipt 42 --agent-name "<model>"            # a pu
 canopytag todo done RT-002 --receipt "Verified on the demo" --agent-name "<model>"
 ```
 
+`todo done`, `todos update` and `todos --id` also take a unique prefix of an
+`X`-form ID, such as `RT-XB01`, and save the full ID. Anywhere an ID is written
+down to be read later, such as `Closes:` and `Tracks:` lines, receipts and
+records, use the full ID: `from-pr` reports a prefix as "not a full ID" and
+never guesses.
+
 `--receipt` is required for project TODOs and optional for file TODOs. There
 is no commit receipt: CanopyTag does not track the Git tree, and a pull request
 reference survives a squash or rebase where a SHA may not. A pull request

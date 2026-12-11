@@ -28,15 +28,25 @@ export interface PullRequestLinks {
   closes: string[];
   /** IDs the change relates to without finishing; an ID that is also closed is listed only in closes. */
   tracks: string[];
+  /**
+   * ID-shaped parts that are not full IDs: a short prefix, or the earlier
+   * 20-character form. A saved reference must be a full ID, so these are
+   * reported and never matched against a TODO.
+   */
+  notFull: string[];
 }
+
+/** An X-form ID of the wrong length, such as a prefix: reported as "not a full ID". */
+const X_FORM = /^[A-Z][A-Z0-9]*-X[0-9A-F]+$/;
 
 const LINK_LINE = /^[ \t>-]*\**(Tracks|Closes):\**[ \t]*(.+)$/gim;
 
-function idsIn(list: string): string[] {
+function idsIn(list: string, notFull?: Set<string>): string[] {
   const ids: string[] = [];
   for (const part of list.split(/[·,;|]/)) {
     const id = part.trim().replace(/^[*`_]+|[*`_.]+$/g, '');
     if (TRACKABLE_RECORD_ID.test(id)) ids.push(id);
+    else if (X_FORM.test(id)) notFull?.add(id);
   }
   return ids;
 }
@@ -45,11 +55,12 @@ export function parsePullRequestLinks(body: string): PullRequestLinks {
   const text = body.replace(/<!--[\s\S]*?-->/g, '');
   const closes = new Set<string>();
   const tracks = new Set<string>();
+  const notFull = new Set<string>();
   for (const match of text.matchAll(LINK_LINE)) {
     const target = match[1].toLowerCase() === 'closes' ? closes : tracks;
-    for (const id of idsIn(match[2])) target.add(id);
+    for (const id of idsIn(match[2], notFull)) target.add(id);
   }
-  return { closes: [...closes], tracks: [...tracks].filter(id => !closes.has(id)) };
+  return { closes: [...closes], tracks: [...tracks].filter(id => !closes.has(id)), notFull: [...notFull] };
 }
 
 /** IDs named by `Tracks:` lines only, in first-seen order. */
@@ -76,6 +87,7 @@ export type PullRequestActionKind =
   | 'done'           // already done and does not link this PR: no write; reopen it or open a follow-up
   | 'missing'        // no live TODO has this ID
   | 'ambiguous'      // the ID is in more than one place
+  | 'not-full-id'    // a prefix or the earlier 20-character form: never matched, a saved reference is a full ID
   | 'not-a-todo';    // a project ID on a Closes: line; projects are not closed by a merge
 
 export interface PullRequestAction {
@@ -114,6 +126,9 @@ export function planPullRequestActions(
   const actions: PullRequestAction[] = [];
   for (const pr of prs) {
     const links = parsePullRequestLinks(pr.body);
+    for (const id of links.notFull) {
+      actions.push({ kind: 'not-full-id', id, pr: pr.ref, note: `${pr.ref} names ${id}, which is not a full ID; write the full ID` });
+    }
     const wanted = [
       ...links.closes.map(id => ({ id, closing: true })),
       ...links.tracks.map(id => ({ id, closing: false })),

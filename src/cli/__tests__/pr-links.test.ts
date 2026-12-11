@@ -10,12 +10,18 @@ import { doneUpdate, pullRequestTexts } from '../todos';
 describe('parsePullRequestLinks', () => {
   it('separates Closes: from Tracks:, and a closed ID is not also tracked', () => {
     const body = 'Summary\n\nCloses: RT-012, RT-013\nTracks: RT-012 · RT-020 · PRJ-002\n';
-    expect(parsePullRequestLinks(body)).toEqual({ closes: ['RT-012', 'RT-013'], tracks: ['RT-020', 'PRJ-002'] });
+    expect(parsePullRequestLinks(body)).toEqual({ closes: ['RT-012', 'RT-013'], tracks: ['RT-020', 'PRJ-002'], notFull: [] });
   });
 
   it('accepts list, quote, and bold forms and random IDs', () => {
     expect(parsePullRequestLinks('- **Closes:** RT-XA012345678.\n> closes: RT-7').closes)
       .toEqual(['RT-XA012345678', 'RT-7']);
+  });
+
+  it('reports a prefix or the 20-character form as not a full ID, and never matches it', () => {
+    expect(parsePullRequestLinks('Closes: RT-XB01 · RT-XA0123456789ABCDEF123 · RT-XA012345678')).toEqual({
+      closes: ['RT-XA012345678'], tracks: [], notFull: ['RT-XB01', 'RT-XA0123456789ABCDEF123'],
+    });
   });
 
   it('ignores prose, template placeholders, HTML comments, and other repositories', () => {
@@ -139,6 +145,30 @@ describe('closing TODOs from the CLI', { timeout: 30_000 }, () => {
     const fileDone = todo(['done', 'RT-4', '--receipt', '#3']);
     expect(fileDone.status, fileDone.stderr).toBe(0);
     expect(canopy().files['src/a.ts'].todos[0]).toMatchObject({ status: 'done', receipts: [{ resources: [{ kind: 'pull_request', ref: '#3' }] }] });
+  });
+
+  it('reading commands accept a unique ID prefix and save the full ID; from-pr does not', () => {
+    const record = canopy();
+    const base = record.projects['PRJ-001'].todos[0];
+    record.projects['PRJ-001'].todos.push(
+      { ...base, id: 'RT-XAB12345678', text: 'Prefix one', status: 'open' },
+      { ...base, id: 'RT-XAB98765432', text: 'Prefix two', status: 'open' },
+    );
+    fs.writeFileSync(path.join(repoRoot, 'canopytag', 'canopy.json'), JSON.stringify(record, null, 2));
+
+    expect(todo(['done', 'RT-XAB', '--receipt', '#5']).stderr).toContain('RT-XAB starts 2 TODO IDs (RT-XAB12345678, RT-XAB98765432)');
+    expect(todo(['done', 'RT-XFF', '--receipt', '#5']).stderr).toContain('No TODO ID starts with RT-XFF');
+    const done = todo(['done', 'RT-XAB1', '--receipt', '#5']);
+    expect(done.status, done.stderr).toBe(0);
+    expect(task('RT-XAB12345678')).toMatchObject({ status: 'done', receipts: [{ resources: [{ ref: '#5' }] }] });
+    expect(todo(['update', 'rt-xab9', '--project', 'PRJ-001', '--status', 'in_progress']).status).toBe(0);
+    expect(task('RT-XAB98765432').status).toBe('in_progress');
+    expect(todo(['--id', 'RT-XAB9']).stdout).toContain('Prefix two');
+
+    const prefixed = todo(['from-pr', '--body', '-', '--pr', '#9'], 'Tracks: RT-XAB9');
+    expect(prefixed.stdout).toContain('#9 names RT-XAB9, which is not a full ID; write the full ID');
+    expect(prefixed.stdout).toContain('1 not full IDs');
+    expect(task('RT-XAB98765432').receipts ?? []).toHaveLength(0);
   });
 
   it('todos from-pr closes on merge, links tracked work, and reports missing IDs', () => {
