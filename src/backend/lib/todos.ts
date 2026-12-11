@@ -10,7 +10,7 @@ import {
 import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
 import { unsafeRepoPathReason } from '../../shared/repo-paths.js';
 import { reserveTodoId } from './canopy.js';
-import { createRecordId } from './record-id.js';
+import { createRecordId, TRACKABLE_RECORD_ID } from './record-id.js';
 import { BriefError, briefedInputSchema, briefValue, checksValue } from './briefs.js';
 
 const scopeSchema = {
@@ -259,6 +259,27 @@ export function locateTodo(canopy: Canopy, id: string): Array<{ file?: string; p
   const inProjects = Object.entries(canopy.projects ?? {}).flatMap(([projectId, project]) =>
     (project.todos ?? []).some(todo => todo.id === id) ? [{ projectId }] : []);
   return [...inFiles, ...inProjects];
+}
+
+const X_PREFIX = /^[A-Z][A-Z0-9]*-X[0-9A-F]{1,9}$/;
+
+/**
+ * Expand a unique prefix of a TODO's X-form ID, such as RT-XB01, for
+ * commands a person types (todo done, todos update, todos --id). A full ID
+ * or any other text passes through unchanged. Nothing saves a prefix: callers
+ * pass the expanded ID on, and records, receipts and merge output hold full IDs.
+ */
+export function expandTodoId(canopy: Canopy, ref: string): string {
+  const typed = ref.trim().toUpperCase();
+  if (TRACKABLE_RECORD_ID.test(typed) || !X_PREFIX.test(typed)) return ref;
+  const ids = new Set([
+    ...Object.values(canopy.files).flatMap(card => card.todos ?? []),
+    ...Object.values(canopy.projects ?? {}).flatMap(project => project.todos ?? []),
+  ].map(todo => todo.id).filter(id => id.startsWith(typed)));
+  if (ids.size === 1) return [...ids][0];
+  if (ids.size === 0) throw new TodoError(`No TODO ID starts with ${ref}.`, 404);
+  const shown = [...ids].sort().slice(0, 5).join(', ');
+  throw new TodoError(`${ref} starts ${ids.size} TODO IDs (${shown}${ids.size > 5 ? ', ...' : ''}); type more of the ID.`, 409);
 }
 
 function scopeFromId(canopy: Canopy, id: string): { file?: string; project?: string } {

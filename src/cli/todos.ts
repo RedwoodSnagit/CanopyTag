@@ -18,7 +18,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
 import {
-  isPullRequestRef, linkedPullRequests, locateTodo, normalizePullRequestRef, todoCreateSchema, todoRecords, todoUpdateSchema,
+  expandTodoId, isPullRequestRef, linkedPullRequests, locateTodo, normalizePullRequestRef, todoCreateSchema, todoRecords, todoUpdateSchema,
 } from '../backend/lib/todos.js';
 import { planPullRequestActions, type PullRequestAction, type PullRequestText } from '../backend/lib/pr-links.js';
 import type { Briefed, Canopy, CanopyArchive, Check, FileCanopy, Priority } from '../shared/types.js';
@@ -235,6 +235,14 @@ export function buildTodos(
   return lines.join('\n');
 }
 
+/** A unique prefix of an X-form ID names that ID; anything else is looked up as typed. */
+function idFromPrefix(ids: string[], ref: string): string {
+  const typed = ref.trim().toUpperCase();
+  if (ids.includes(ref) || !/^[A-Z][A-Z0-9]*-X[0-9A-F]{1,9}$/.test(typed)) return ref;
+  const matches = new Set(ids.filter(id => id.startsWith(typed)));
+  return matches.size === 1 ? [...matches][0] : ref;
+}
+
 export function buildTodoHistory(
   canopy: Canopy,
   archive: CanopyArchive,
@@ -243,8 +251,10 @@ export function buildTodoHistory(
   const project = opts.project
     ? Object.keys(canopy.projects ?? {}).find(key => key === opts.project || canopy.projects![key].id === opts.project) ?? opts.project
     : undefined;
-  const rows = todoRecords(canopy, archive, opts.archive).filter(row =>
-    (!opts.id || row.item.id === opts.id) && (!opts.file || row.filePath === opts.file)
+  const records = todoRecords(canopy, archive, opts.archive);
+  const wantedId = opts.id === undefined ? undefined : idFromPrefix(records.map(row => row.item.id), opts.id);
+  const rows = records.filter(row =>
+    (!wantedId || row.item.id === wantedId) && (!opts.file || row.filePath === opts.file)
     && (!project || row.projectId === project)
     && (!opts.sourceFile || row.item.sourceComment?.file === opts.sourceFile)
     && (!opts.sourceComment || row.item.sourceComment?.commentId === opts.sourceComment));
@@ -496,7 +506,7 @@ Each list flag replaces the whole list, so pass every item to keep.
 
   const { handleUpdateTodo } = await import('../mcp/tools/writes.js');
   const input = {
-    id: positionals[0],
+    id: expandTodoId(readCanopy(resolveCanopyPath(values.repo)), positionals[0]),
     file: values.file,
     project: values.project,
     status: values.status,
@@ -645,8 +655,9 @@ To close TODOs from a merged pull request's Closes: lines, use canopytag todos f
   const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
   if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
   const canopyPath = resolveCanopyPath(values.repo);
-  const id = positionals[0];
-  const places = values.file || values.project ? [{ file: values.file, projectId: values.project }] : locateTodo(readCanopy(canopyPath), id);
+  const canopy = readCanopy(canopyPath);
+  const id = expandTodoId(canopy, positionals[0]);
+  const places = values.file || values.project ? [{ file: values.file, projectId: values.project }] : locateTodo(canopy, id);
   const isFileTodo = places.length === 1 && places[0].file !== undefined;
   if (!isFileTodo && values.receipt === undefined && places.length === 1) {
     throw new Error(`${id} is a project TODO; pass --receipt with the pull request or evidence that finished it.`);
@@ -705,7 +716,8 @@ Audits and repairs TODOs from pull request descriptions. Normally the pull
 request that does the work closes its own TODO on its branch (todo done <id>
 --receipt "#N"), so this finds the ones that did not. "Closes: RT-012" means
 the pull request finishes RT-012: once it has merged, an RT-012 still open is
-closed with the pull request as its receipt. "Tracks: RT-012 · PRJ-002" means the pull
+closed with the pull request as its receipt. IDs must be full IDs: a prefix
+is reported as not a full ID, never matched. "Tracks: RT-012 · PRJ-002" means the pull
 request works on RT-012 and leaves its status alone: an open RT-012 gets the
 pull request as a receipt. A done TODO is never written to; it is reported so
 you can reopen it or open a follow-up. Project IDs only group. The text is
@@ -780,7 +792,8 @@ File and project TODOs follow the same rule. Unknown or ambiguous IDs are report
   }
   const count = (kind: string) => actions.filter(action => action.kind === kind).length;
   lines.push(`${values['dry-run'] ? 'Plan' : 'Applied'}: ${count('close')} closed, ${count('link')} linked, ${count('unchanged')} unchanged, `
-    + `${count('done')} already done, ${count('missing')} missing, ${count('ambiguous')} ambiguous, ${count('not-a-todo')} not TODOs.`);
+    + `${count('done')} already done, ${count('missing')} missing, ${count('ambiguous')} ambiguous, ${count('not-a-todo')} not TODOs, `
+    + `${count('not-full-id')} not full IDs.`);
   console.log(lines.join('\n'));
 }
 
