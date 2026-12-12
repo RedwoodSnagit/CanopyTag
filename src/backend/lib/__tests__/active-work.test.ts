@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -11,6 +12,7 @@ import {
   readActiveWork,
   releaseWorkClaim,
   renewWorkClaim,
+  resolveActiveWorkPath,
   resolveTodoLink,
 } from '../active-work.js';
 
@@ -30,7 +32,31 @@ afterEach(() => {
   fs.rmSync(repoRoot, { recursive: true, force: true });
 });
 
-describe('active work claims', () => {
+describe('active work claims', { timeout: 30_000 }, () => {
+  it('uses one opt-in store for conflicting claims across linked worktrees', () => {
+    const git = (...args: string[]) => execFileSync('git', ['-C', repoRoot, ...args], { stdio: 'pipe' });
+    git('init');
+    git('-c', 'user.name=CanopyTag', '-c', 'user.email=test@example.com',
+      '-c', 'commit.gpgsign=false', 'commit', '--allow-empty', '-m', 'base');
+    const sibling = path.join(repoRoot, 'sibling');
+    git('worktree', 'add', '--detach', sibling);
+    expect(resolveActiveWorkPath(repoRoot)).toBe(activeWorkPath);
+    expect(resolveActiveWorkPath(sibling)).toBe(path.join(sibling, 'canopytag', '.active_work.json'));
+
+    git('config', '--local', 'canopytag.sharedWork', 'true');
+    const sharedPath = resolveActiveWorkPath(repoRoot);
+    expect(resolveActiveWorkPath(sibling)).toBe(sharedPath);
+    const first = claimWork(repoRoot, sharedPath, {
+      paths: ['src/two.ts'], owner: 'codex', summary: 'First claim',
+    });
+    const second = claimWork(sibling, resolveActiveWorkPath(sibling), {
+      paths: ['src/two.ts'], owner: 'claude', summary: 'Overlapping claim',
+    });
+    expect(first.claim).toBeDefined();
+    expect(second.conflicts.map(claim => claim.id)).toEqual([first.claim?.id]);
+    expect(fs.existsSync(activeWorkPath)).toBe(false);
+  });
+
   it('writes local snake_case state and reads it back', () => {
     const result = claimWork(repoRoot, activeWorkPath, {
       paths: ['src\\two.ts'],

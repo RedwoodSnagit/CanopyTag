@@ -12,7 +12,7 @@ Working now:
 - Web UI with Explorer, Table, Projects, Graph, Analytics, and Activity views
 - Visible per-repo `canopytag/` metadata folder
 - CLI: `init`, `stats`, `ls`, `query`, `context`, `compare`, `projects`, `todos`,
-  `comments`, `health`, `doctor`, `work`, `analytics`, `coverage`, `mcp`, `hook`,
+  `comments`, `merge`, `health`, `doctor`, `work`, `analytics`, `coverage`, `mcp`, `hook`,
   `publish-check`, and `status`
 - CLI creation of projects and file or project TODOs (`projects add`,
   `todos add`), with the same lock, attribution and Activity entries as the
@@ -107,9 +107,10 @@ Working now:
 - Dogfood active-work claims in real concurrent sessions. Keep them separate
   from heat and persistent TODO state; add Beads/task-system adapters only if a
   repeated durable coordination workflow justifies them.
-- If concurrent work across separate Git worktrees becomes routine, evaluate an
-  explicit shared-store or coordinator adapter; the default checkout-local
-  sidecar intentionally does not pretend to coordinate across worktrees.
+- Pilot the opt-in shared claims store, live comment inbox, and record-aware
+  merge preview across linked worktrees. Improve review and promotion from
+  actual merge cases. Evaluate an explicit exchange format for disconnected
+  clones after the local pilot.
 - Add a persisted manual `Stale` override/editor if the freshness workflow needs
   a human-confirmed stale state beyond `Review Drift`.
 - Complete the staged [document lifecycle marks](./design/document-lifecycle-marks.md)

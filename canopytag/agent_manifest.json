@@ -2237,6 +2237,56 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-XBFDA6C847DF99DDF52E6",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-07T06:44:31.697Z",
+      "author": {
+        "role": "agent",
+        "name": "Codex",
+        "session": "01a24f30-7e2f-78c2-9c3e-f557d3910473"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-026 (open → in_progress)",
+      "fields": [
+        "todos.status",
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Claims across Git worktrees: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, opted into per repository, with the checkout-local sidecar as the default.",
+        "priority": 3,
+        "difficulty": 3,
+        "tags": [
+          "active-work",
+          "multi-agent"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-026",
+        "todo_created_at": "2026-11-26T21:59:24.195Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "in_progress",
+          "acceptance": [
+            "Linked worktrees see the same exclusive claims when opted in.",
+            "Checkout-local claims remain available by default."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      }
     }
   ]
 }

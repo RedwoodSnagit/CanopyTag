@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   detectHumanAuthor,
@@ -11,17 +12,20 @@ import {
   writeProfile,
 } from '../lib/profile';
 
-const TEST_DIR = path.join(import.meta.dirname, '__test_profile_workspace__');
-const LINKED_TEST_DIR = path.join(import.meta.dirname, '__test_profile_linked_workspace__');
+let scratch: string;
+let TEST_DIR: string;
+let LINKED_TEST_DIR: string;
 
 beforeEach(() => {
-  fs.mkdirSync(TEST_DIR, { recursive: true });
+  scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'canopytag-profile-test-'));
+  TEST_DIR = path.join(scratch, 'repo');
+  LINKED_TEST_DIR = path.join(scratch, 'linked');
+  fs.mkdirSync(TEST_DIR);
 });
 
 afterEach(() => {
   delete process.env.CANOPYTAG_AUTHOR_NAME;
-  fs.rmSync(TEST_DIR, { recursive: true, force: true });
-  fs.rmSync(LINKED_TEST_DIR, { recursive: true, force: true });
+  fs.rmSync(scratch, { recursive: true, force: true });
 });
 
 describe('profile local identity', { timeout: 30_000 }, () => {

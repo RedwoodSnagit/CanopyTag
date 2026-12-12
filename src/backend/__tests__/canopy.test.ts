@@ -1,15 +1,20 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
+import os from 'node:os';
 import path from 'path';
-import { readCanopy, readSettings, readArchive, writeCanopy, nextProjectId, nextTodoId } from '../lib/canopy';
+import { readCanopy, readSettings, readArchive, writeCanopy, ensureCommentIds } from '../lib/canopy';
+import { createRecordId, TRACKABLE_RECORD_ID } from '../lib/record-id';
 
-const TEST_DIR = path.join(import.meta.dirname, '__test_workspace__');
-const TEST_CANOPY = path.join(TEST_DIR, 'canopy.json');
-const TEST_SETTINGS = path.join(TEST_DIR, 'settings.json');
-const TEST_ARCHIVE = path.join(TEST_DIR, 'canopy_archive.json');
+let TEST_DIR: string;
+let TEST_CANOPY: string;
+let TEST_SETTINGS: string;
+let TEST_ARCHIVE: string;
 
 beforeEach(() => {
-  fs.mkdirSync(TEST_DIR, { recursive: true });
+  TEST_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'canopytag-metadata-test-'));
+  TEST_CANOPY = path.join(TEST_DIR, 'canopy.json');
+  TEST_SETTINGS = path.join(TEST_DIR, 'settings.json');
+  TEST_ARCHIVE = path.join(TEST_DIR, 'canopy_archive.json');
 });
 
 afterEach(() => {
@@ -291,34 +296,26 @@ describe('writeCanopy atomic write', () => {
   });
 });
 
-describe('nextTodoId', () => {
-  it('returns RT-001 for empty canopy', () => {
-    expect(nextTodoId({ version: 1, repoRoot: '', lastModifiedAt: '', files: {}, features: {} }))
-      .toBe('RT-001');
+describe('record IDs', () => {
+  it('generates independent IDs and retains the kind prefix', () => {
+    for (const kind of ['RT', 'RC', 'PRJ', 'AM', 'AR'] as const) {
+      const first = createRecordId(kind);
+      const second = createRecordId(kind);
+      expect(first).toMatch(TRACKABLE_RECORD_ID);
+      expect(first.startsWith(kind + '-X')).toBe(true);
+      expect(first).not.toBe(second);
+    }
   });
 
-  it('increments past existing IDs', () => {
+  it('repairs missing legacy comment IDs without changing existing IDs', () => {
     const canopy = {
-      version: 1, repoRoot: '', lastModifiedAt: '', features: {},
-      files: {
-        'a.py': { todos: [{ id: 'RT-003', text: '', priority: 1 as const, status: 'open' as const, createdAt: '', createdBy: 'human' as const }] }
-      }
+      version: 1, repoRoot: '', lastModifiedAt: '', features: {}, commentIdHighWater: 8,
+      files: { 'a.py': { comments: [
+        { id: 'RC-003', text: 'Existing', createdAt: '', author: 'human' as const },
+        { text: 'Missing an ID', createdAt: '', author: 'human' as const },
+      ] } },
     };
-    expect(nextTodoId(canopy)).toBe('RT-004');
-  });
-
-  it('scans project-owned TODO IDs too', () => {
-    const canopy = {
-      version: 1, repoRoot: '', lastModifiedAt: '', files: {}, features: {},
-      projects: {
-        'PRJ-004': {
-          id: 'PRJ-004', name: 'Test', status: 'active' as const,
-          createdAt: '', createdBy: 'human' as const,
-          todos: [{ id: 'RT-012', text: '', priority: 2 as const, status: 'open' as const, createdAt: '', createdBy: 'human' as const }],
-        },
-      },
-    };
-    expect(nextTodoId(canopy)).toBe('RT-013');
-    expect(nextProjectId(canopy)).toBe('PRJ-005');
+    ensureCommentIds(canopy);
+    expect(canopy.files['a.py'].comments.map(comment => comment.id)).toEqual(['RC-003', 'RC-009']);
   });
 });

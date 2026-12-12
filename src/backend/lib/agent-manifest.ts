@@ -3,7 +3,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { snakeToCamel, camelToSnake } from '../../shared/case-transform';
-import { nextCommentId, parseJsonFile, readCanopy, readRepoArchive, reserveCommentId, reserveTodoId, withCanopyMetadataLock, writeCanopyAndSidecar } from './canopy.js';
+import { parseJsonFile, readCanopy, readRepoArchive, reserveCommentId, reserveTodoId, withCanopyMetadataLock, writeCanopyAndSidecar } from './canopy.js';
+import { createRecordId } from './record-id.js';
 import type {
   AgentManifest,
   AgentManifestEntry,
@@ -88,17 +89,6 @@ export function writeCanopyWithActivity(canopyPath: string, canopy: Canopy, mani
   writeCanopyAndSidecar(canopyPath, canopy, () => writeAgentManifest(manifestPath, manifest));
 }
 
-export function nextManifestEntryId(manifest: AgentManifest): string {
-  let max = 0;
-  for (const entry of manifest.entries) {
-    const match = entry.id.match(/^AM-(\d+)$/);
-    if (match) {
-      max = Math.max(max, parseInt(match[1], 10));
-    }
-  }
-  return `AM-${String(max + 1).padStart(3, '0')}`;
-}
-
 function normalizeManifestEntry(entry: AgentManifestEntry): AgentManifestEntry {
   const legacyStatus = entry.status as string;
   const status = legacyStatus === 'accepted'
@@ -111,10 +101,10 @@ function normalizeManifestEntry(entry: AgentManifestEntry): AgentManifestEntry {
 
 export function appendAgentManifestEntry(
   manifestPath: string,
-  buildEntry: (manifest: AgentManifest) => AgentManifestEntry,
+  newEntry: AgentManifestEntry,
 ): AgentManifestEntry {
   const manifest = readAgentManifest(manifestPath);
-  const entry = normalizeManifestEntry(buildEntry(manifest));
+  const entry = normalizeManifestEntry(newEntry);
   manifest.entries.push(entry);
   writeAgentManifest(manifestPath, manifest);
   return entry;
@@ -222,7 +212,7 @@ function applyStagedSuggestion(canopyPath: string, entry: AgentManifestEntry, to
   const archive = readRepoArchive(canopyPath);
   if (entry.comment?.trim()) {
     (file.comments ??= []).push({
-      id: nextCommentId(canopy, archive), text: entry.comment.trim(), author: entry.author,
+      id: createRecordId('RC'), text: entry.comment.trim(), author: entry.author,
       createdAt: new Date().toISOString(), type: 'note',
     });
   }
@@ -377,7 +367,7 @@ function addHumanFixComment(canopyPath: string, filePath: string, note: string, 
   if (!file.comments) file.comments = [];
 
   const comment: Comment = {
-    id: nextCommentId(canopy, readRepoArchive(canopyPath)),
+    id: createRecordId('RC'),
     text: note.trim(),
     author: reviewer,
     createdAt: new Date().toISOString(),

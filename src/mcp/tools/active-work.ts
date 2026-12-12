@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { camelToSnake } from '../../shared/case-transform.js';
 import {
   claimWork,
+  ensureActiveWorkIgnored,
   listWorkClaims,
   parseTtl,
   readActiveWork,
@@ -12,7 +13,6 @@ import {
   resolveTodoLink,
 } from '../../backend/lib/active-work.js';
 import { readCanopy } from '../../backend/lib/canopy.js';
-import { ensureLocalFileIgnored } from '../../backend/lib/profile.js';
 import { resolveCanopyPath, resolveRepoRoot } from '../../cli/shared.js';
 
 function clean(value: string | undefined): string | undefined {
@@ -51,7 +51,7 @@ const attributionFields = {
 export function registerActiveWorkTools(server: McpServer): void {
   server.tool(
     'canopytag_active_work',
-    'Check same-checkout, local expiring work claims before editing. Filter by paths or owner; this is advisory coordination, not persistent WIP or cross-worktree state. Persistent unfinished state belongs in TODO/status/lifecycle metadata.',
+    'Check expiring work claims before editing. Filter by paths or owner. Claims use checkout-local storage by default and can be shared across linked Git worktrees. Persistent unfinished state belongs in TODO/status/lifecycle metadata.',
     {
       paths: z.array(z.string()).optional().describe('Repository-relative files or directories to check'),
       owner: z.string().optional().describe('Only claims owned by this agent/worker'),
@@ -74,7 +74,7 @@ export function registerActiveWorkTools(server: McpServer): void {
 
   server.tool(
     'canopytag_claim_work',
-    'Create a same-checkout, local expiring claim before editing files. Claims can link to a CanopyTag TODO but never modify or complete it.',
+    'Create an expiring claim in the configured coordination store before editing files. Claims can link to a CanopyTag TODO but never modify or complete it.',
     {
       paths: z.array(z.string()).min(1).describe('Repository-relative files or directories being edited; end a planned directory with /'),
       summary: z.string().min(1).describe('Short purpose of this work'),
@@ -93,7 +93,7 @@ export function registerActiveWorkTools(server: McpServer): void {
         if ((params.todo_file || params.todo_project) && !params.todo_id) {
           throw new Error('todo_file and todo_project require todo_id.');
         }
-        ensureLocalFileIgnored(repoRoot, activeWorkPath, '# CanopyTag local active work', '*');
+        ensureActiveWorkIgnored(repoRoot, activeWorkPath);
         const todo = params.todo_id
           ? resolveTodoLink(readCanopy(resolveCanopyPath(repoRoot)), params.todo_id, params.todo_file, params.todo_project)
           : undefined;
@@ -133,7 +133,7 @@ export function registerActiveWorkTools(server: McpServer): void {
         const actor = identity(params);
         const repoRoot = resolveRepoRoot();
         const activeWorkPath = resolveActiveWorkPath(repoRoot);
-        ensureLocalFileIgnored(repoRoot, activeWorkPath, '# CanopyTag local active work', '*');
+        ensureActiveWorkIgnored(repoRoot, activeWorkPath);
         const claim = renewWorkClaim(activeWorkPath, params.claim_id, {
           ...actor,
           ttlSeconds: parseTtl(params.ttl),
@@ -160,7 +160,7 @@ export function registerActiveWorkTools(server: McpServer): void {
         const actor = identity(params);
         const repoRoot = resolveRepoRoot();
         const activeWorkPath = resolveActiveWorkPath(repoRoot);
-        ensureLocalFileIgnored(repoRoot, activeWorkPath, '# CanopyTag local active work', '*');
+        ensureActiveWorkIgnored(repoRoot, activeWorkPath);
         const claim = releaseWorkClaim(activeWorkPath, params.claim_id, {
           ...actor,
           note: params.note,

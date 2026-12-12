@@ -9,7 +9,8 @@ import {
 } from '../../shared/types.js';
 import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
 import { unsafeRepoPathReason } from '../../shared/repo-paths.js';
-import { nextTodoId, reserveTodoId } from './canopy.js';
+import { reserveTodoId } from './canopy.js';
+import { createRecordId } from './record-id.js';
 
 const scopeSchema = {
   file: z.string().min(1).optional().describe('Exact repo-relative file path. Mutually exclusive with project.'),
@@ -153,7 +154,7 @@ export function createTodo(canopy: Canopy, archive: CanopyArchive, params: z.out
   const owner = todoOwner(canopy, params);
   const sourceComment = params.source_comment && resolveCommentRef(canopy, archive, params.source_comment);
   const todo: Task = {
-    id: nextTodoId(canopy, archive), text: params.text, priority: params.priority,
+    id: createRecordId('RT'), text: params.text, priority: params.priority,
     difficulty: params.difficulty, tags: params.tags, status: 'open',
     createdAt: new Date().toISOString(), createdBy: author, sourceComment,
   };
@@ -283,12 +284,8 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
       ? linkedPullRequests(todo).includes(prRef!)
       : receipts.some(receipt => receipt.summary === params.receipt && isDeepStrictEqual(receipt.actor, author) && linksPr(receipt));
     if (!duplicate) {
-      const used = new Set(receipts.map(receipt => receipt.id));
-      const receiptId = (number: number) => `AR-${todo.id.replaceAll('-', '')}-${String(number).padStart(3, '0')}`;
-      let number = 1;
-      while (used.has(receiptId(number))) number += 1;
       const receipt: ActionReceipt = {
-        id: receiptId(number), kind: 'change', outcome: 'recorded', summary, actor: author, recordedAt: now,
+        id: createRecordId('AR'), kind: 'change', outcome: 'recorded', summary, actor: author, recordedAt: now,
       };
       if (prRef) receipt.resources = [{ kind: 'pull_request', role: 'implements', ref: prRef }];
       patch.receipts = [...receipts, receipt];

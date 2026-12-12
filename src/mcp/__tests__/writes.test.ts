@@ -20,6 +20,8 @@ let tmpDir: string;
 let canopyPath: string;
 let manifestPath: string;
 
+const activityId = (index: number) => readAgentManifest(manifestPath).entries[index].id;
+
 function seedCanopy() {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-write-'));
   const canopyDir = path.join(tmpDir, 'canopytag');
@@ -62,7 +64,9 @@ describe('handleUpdateTodo', () => {
 
   function seedTodo() {
     handleAddTodo(canopyPath, { ...target, text: 'Add tests', priority: 2, difficulty: 3, tags: ['auth'] });
-    return readCanopy(canopyPath).files[target.file].todos![0];
+    const todo = readCanopy(canopyPath).files[target.file].todos![0];
+    target.id = todo.id;
+    return todo;
   }
 
   it('records status transitions, preserves authorship, and avoids duplicate activity on retries', () => {
@@ -79,12 +83,12 @@ describe('handleUpdateTodo', () => {
     expect(handleUpdateTodo(canopyPath, { ...target, status: 'done' })).toContain('already matches');
     expect(readAgentManifest(manifestPath).entries).toHaveLength(2);
     expect(readCanopy(canopyPath).files[target.file].todos![0]).toEqual(done);
-    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'reject' }))
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: activityId(0), action: 'reject' }))
       .toThrow('changed after creation');
 
     handleUpdateTodo(canopyPath, { ...target, status: 'in_progress', expected_status: 'done' });
     expect(readCanopy(canopyPath).files[target.file].todos![0]).toEqual({ ...original, status: 'in_progress' });
-    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-003', action: 'reject' });
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: activityId(2), action: 'reject' });
     expect(readCanopy(canopyPath).files[target.file].todos![0]).toEqual(done);
   });
 
@@ -112,7 +116,7 @@ describe('handleUpdateTodo', () => {
     });
     expect(readAgentManifest(manifestPath).entries[1]).toMatchObject({ projectId: 'PRJ-001' });
     handleUpdateTodo(canopyPath, { id: target.id, project: 'PRJ-001', priority: 1 });
-    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-002', action: 'reject' });
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: activityId(1), action: 'reject' });
     expect(readCanopy(canopyPath).projects!['PRJ-001'].todos![0]).toEqual({ ...task, priority: 1 });
   });
 
@@ -157,7 +161,7 @@ describe('handleUpdateTodo', () => {
     seedTodo();
     handleUpdateTodo(canopyPath, { ...target, status: 'in_progress' });
     handleUpdateTodo(canopyPath, { ...target, status: 'deferred' });
-    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-002', action: 'reject' }))
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: activityId(1), action: 'reject' }))
       .toThrow('status changed afterward');
 
     const before = fs.readFileSync(canopyPath, 'utf-8');
@@ -234,9 +238,9 @@ describe('project TODO execution packets', () => {
     expect(cleared).not.toHaveProperty('owners');
     expect(cleared.reviewers).toEqual(['human']);
 
-    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-002', action: 'reject' });
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: activityId(1), action: 'reject' });
     expect(project().todos![1]).toEqual(written);
-    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'reject' });
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: activityId(0), action: 'reject' });
     expect(project().todos![1]).toEqual(task('RT-002'));
   });
 
@@ -268,7 +272,7 @@ describe('project TODO execution packets', () => {
   it('links pull requests with receipts and records each link once', () => {
     handleUpdateTodo(canopyPath, { ...second, pr: '#12' });
     expect(project().todos![1].receipts).toEqual([expect.objectContaining({
-      id: 'AR-RT002-001', kind: 'change', outcome: 'recorded', summary: 'Linked pull request #12',
+      id: expect.stringMatching(/^AR-X[0-9A-F]{20}$/), kind: 'change', outcome: 'recorded', summary: 'Linked pull request #12',
       resources: [{ kind: 'pull_request', role: 'implements', ref: '#12' }],
     })]);
     expect(handleUpdateTodo(canopyPath, { ...second, pr: '12' })).toContain('already matches');
@@ -291,7 +295,7 @@ describe('handleAddComment', () => {
       agent_name: 'codex',
       agent_session: 'run-42',
     });
-    expect(result).toContain('RC-001');
+    expect(result).toMatch(/RC-X[0-9A-F]{20}/);
 
     const canopy = readCanopy(canopyPath);
     const comments = canopy.files['src/auth.ts'].comments!;
@@ -317,7 +321,7 @@ describe('handleAddComment', () => {
       text: 'Observation',
       type: 'note',
     });
-    expect(result).toContain('RC-001');
+    expect(result).toMatch(/RC-X[0-9A-F]{20}/);
   });
 
   it('creates file entry if not exists', () => {
@@ -326,7 +330,7 @@ describe('handleAddComment', () => {
       text: 'Found this',
       type: 'finding',
     });
-    expect(result).toContain('RC-001');
+    expect(result).toMatch(/RC-X[0-9A-F]{20}/);
     const canopy = readCanopy(canopyPath);
     expect(canopy.files['src/new.ts']).toBeDefined();
     expect(canopy.files['src/new.ts'].comments).toHaveLength(1);
@@ -384,7 +388,7 @@ describe('handleAddTodo', () => {
       priority: 2,
       difficulty: 3,
     });
-    expect(result).toContain('RT-001');
+    expect(result).toMatch(/RT-X[0-9A-F]{20}/);
 
     const manifest = readAgentManifest(manifestPath);
     expect(manifest.entries[0]).toMatchObject({
@@ -439,6 +443,7 @@ describe('handleRenameTag', () => {
 describe('project writes', () => {
   it('creates and updates a project through reviewable manifest entries', () => {
     const created = handleAddProject(canopyPath, {
+      id: 'PRJ-001',
       name: 'Context layer',
       description: 'Connect work across files.',
       files: ['src/auth.ts'],
@@ -470,7 +475,7 @@ describe('project writes', () => {
       featureIds: ['core'],
       openQuestions: ['What is the smallest useful UI?'],
     });
-    expect(canopy.projects?.['PRJ-001'].todos?.[0].id).toBe('RT-001');
+    expect(canopy.projects?.['PRJ-001'].todos?.[0].id).toMatch(/^RT-X[0-9A-F]{20}$/);
 
     const manifest = readAgentManifest(manifestPath);
     expect(manifest.entries.map(entry => entry.kind)).toEqual(['project-create', 'todo', 'project-update']);
@@ -479,7 +484,7 @@ describe('project writes', () => {
   });
 
   it('writes, amends, clears, and rejects the hand-written state line', () => {
-    handleAddProject(canopyPath, { name: 'Rollup', agent_name: 'Test Model' });
+    handleAddProject(canopyPath, { id: 'PRJ-001', name: 'Rollup', agent_name: 'Test Model' });
     const stateLine = () => readCanopy(canopyPath).projects!['PRJ-001'].stateLine;
     const update = (state_line: { outcome?: string; health?: 'on_track' | 'at_risk' | 'waiting_on_human' } | null) =>
       handleUpdateProject(canopyPath, { project: 'PRJ-001', state_line, agent_name: 'Test Model' });
@@ -498,7 +503,7 @@ describe('project writes', () => {
 
     update(null);
     expect(stateLine()).toBeUndefined();
-    reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-004', action: 'reject' });
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: activityId(3), action: 'reject' });
     expect(stateLine()).toMatchObject({ outcome: 'Ship the rollup', health: 'at_risk' });
   });
 });
@@ -545,13 +550,13 @@ describe('handleStageSuggestion', () => {
       rationale: 'Holding this in the sidecar until a human confirms the rewrite settled.',
     });
 
-    expect(result).toContain('AM-001');
+    expect(result).toMatch(/AM-X[0-9A-F]{20}/);
     expect(result).toContain('agent_manifest.json');
 
     const manifest = readAgentManifest(manifestPath);
     expect(manifest.entries).toHaveLength(1);
     expect(manifest.entries[0]).toMatchObject({
-      id: 'AM-001',
+      id: expect.stringMatching(/^AM-X[0-9A-F]{20}$/),
       file: 'src/auth.ts',
       status: 'pending',
       suggestedFreshness: 'stale',

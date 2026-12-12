@@ -15,6 +15,7 @@
  *   canopytag tags [options]
  *   canopytag todos [options]
  *   canopytag comments [options]
+ *   canopytag merge --preview --theirs <ref> [options]
  *   canopytag projects [project] [options]
  *   canopytag status [project] [options]   # rollup for a status update
  *   canopytag health [options]
@@ -47,6 +48,7 @@ const COMMANDS = {
   tags:      join(cliDir, 'tags.ts'),
   todos:     join(cliDir, 'todos.ts'),
   comments:  join(cliDir, 'comments.ts'),
+  merge:     join(cliDir, 'merge.ts'),
   projects:  join(cliDir, 'projects.ts'),
   status:    join(cliDir, 'status.ts'),
   health:    join(cliDir, 'health.ts'),
@@ -72,6 +74,7 @@ Commands:
   tags        Browse tags and report tag hygiene
   todos       List, create, or update file and project TODOs
   comments    Review existing file comments newest-first with bounded filters
+  merge       Preview a three-way merge of committed CanopyTag records
   projects    List, inspect, create, or update multi-file work contexts
   status      Per-project rollup: state line, landed, in flight, needs a human, next
   health      Authority vs quality mismatch detection

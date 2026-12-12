@@ -45,8 +45,9 @@ inside it. The lock coordinates writers using CanopyTag in the same checkout.
 
 The archive retains the original TODO ID and file or project owner. Reopening
 restores the item with status `open` and keeps its creation record, evidence,
-and source comment. ID high-water marks in `canopy.json` keep retired IDs
-reserved. New IDs also account for IDs in older archives.
+and source comment. New IDs are allocated independently in each branch.
+Legacy numeric IDs and their high-water marks remain readable and keep their
+existing references.
 
 Rejecting an annotation, project update, or TODO update restores its recorded fields only
 while those fields still match the activity's applied snapshot. If a later edit
@@ -78,8 +79,17 @@ These files are local operating state and should not be committed:
 - `canopytag/.active_work.json` - local, expiring advisory work claims for
   concurrent agents or humans. Claims may link to shared TODO IDs, but the claim
   state itself is not durable project status. The default file is shared by
-  processes in one checkout, not across separate Git worktrees. Released and
-  expired history is pruned after seven days and capped at 500 records.
+  processes in one checkout. Setting `git config --local canopytag.sharedWork true`
+  selects one store under the Git common directory for linked worktrees.
+  Released and expired history is pruned after seven days and capped at 500 records.
+- `canopytag-comment-inbox/` in the Git common directory holds immutable live
+  submissions. A promoted comment carries its submission ID, source commit,
+  and exact source fingerprint into the selected worktree's reviewed map.
+
+Set `CANOPYTAG_COORDINATION_DIR` to an absolute writable directory outside
+tracked source to put shared claims and the live inbox there. CanopyTag
+namespaces the state by the Git common directory. Every participating session
+needs the same setting, including the environment of a local MCP server.
 - `.mcp.json` - MCP launch config; the generated file contains absolute local
   paths to this CanopyTag checkout and the target repo.
 - `.claude/settings.json` when installed by `canopytag hook install` - may

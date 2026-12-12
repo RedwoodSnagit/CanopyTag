@@ -49,19 +49,20 @@ describe('reviewAgentManifestEntry', () => {
       file, summary: 'Proposed summary', comment: 'Supporting evidence', todo_text: 'Follow through',
       agent_name: 'Test Model',
     });
+    const id = readAgentManifest(manifestPath).entries[0].id;
     const canopy = readCanopy(canopyPath);
     canopy.files[file].tags = ['later-unrelated-tag'];
     writeCanopy(canopyPath, canopy);
 
-    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'agree' })).toThrow('Apply or Dismiss');
-    const preview = getStagedSuggestionPreview(canopyPath, manifestPath, 'AM-001');
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id, action: 'agree' })).toThrow('Apply or Dismiss');
+    const preview = getStagedSuggestionPreview(canopyPath, manifestPath, id);
     expect(preview).toMatchObject({ canApply: true, changes: [
       { field: 'summary', before: 'Original auth module', after: 'Proposed summary' },
       { field: 'New comment', after: 'Supporting evidence' },
       { field: 'New TODO', after: { text: 'Follow through' } },
     ] });
     const entry = reviewAgentManifestEntry(canopyPath, manifestPath, {
-      id: 'AM-001', action: 'apply', token: preview.token, reviewer: { role: 'human', name: 'Reviewer' },
+      id, action: 'apply', token: preview.token, reviewer: { role: 'human', name: 'Reviewer' },
     });
     expect(entry).toMatchObject({ status: 'agreed', applied: true, reviewer: { name: 'Reviewer' } });
     expect(readCanopy(canopyPath).files[file]).toMatchObject({
@@ -69,18 +70,19 @@ describe('reviewAgentManifestEntry', () => {
       comments: [{ text: 'Supporting evidence', author: { name: 'Test Model' } }],
       todos: [{ text: 'Follow through', priority: 3, createdBy: { name: 'Test Model' } }],
     });
-    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'apply' })).toThrow('no available');
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id, action: 'apply' })).toThrow('no available');
   });
 
   it('blocks a stale staged patch and lets a reviewer dismiss it', () => {
     const file = 'src/auth.ts';
     handleStageSuggestion(canopyPath, manifestPath, { file, summary: 'Proposed summary' });
+    const id = readAgentManifest(manifestPath).entries[0].id;
     const canopy = readCanopy(canopyPath);
     canopy.files[file].summary = 'Later human summary';
     writeCanopy(canopyPath, canopy);
-    expect(getStagedSuggestionPreview(canopyPath, manifestPath, 'AM-001')).toMatchObject({ canApply: false });
-    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'apply' })).toThrow('changed since staging');
-    expect(reviewAgentManifestEntry(canopyPath, manifestPath, { id: 'AM-001', action: 'dismiss' }))
+    expect(getStagedSuggestionPreview(canopyPath, manifestPath, id)).toMatchObject({ canApply: false });
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id, action: 'apply' })).toThrow('changed since staging');
+    expect(reviewAgentManifestEntry(canopyPath, manifestPath, { id, action: 'dismiss' }))
       .toMatchObject({ status: 'rejected', applied: false });
     expect(readCanopy(canopyPath).files[file].summary).toBe('Later human summary');
   });
@@ -262,7 +264,7 @@ describe('reviewAgentManifestEntry', () => {
   });
 
   it('rejects a project update by restoring only its reviewed fields', () => {
-    handleAddProject(canopyPath, { name: 'Context layer', files: ['src/auth.ts'], agent_name: 'ChatGPT 5.6 Sol' });
+    handleAddProject(canopyPath, { id: 'PRJ-001', name: 'Context layer', files: ['src/auth.ts'], agent_name: 'ChatGPT 5.6 Sol' });
     let manifest = readAgentManifest(manifestPath);
     reviewAgentManifestEntry(canopyPath, manifestPath, { id: manifest.entries[0].id, action: 'agree' });
 
@@ -277,7 +279,7 @@ describe('reviewAgentManifestEntry', () => {
   });
 
   it('refuses to reject project creation after the project changed', () => {
-    handleAddProject(canopyPath, { name: 'Context layer', agent_name: 'ChatGPT 5.6 Sol' });
+    handleAddProject(canopyPath, { id: 'PRJ-001', name: 'Context layer', agent_name: 'ChatGPT 5.6 Sol' });
     const manifest = readAgentManifest(manifestPath);
     const canopy = readCanopy(canopyPath);
     canopy.projects!['PRJ-001'].description = 'A later human change.';

@@ -1,10 +1,10 @@
 import path from 'node:path';
 import { createTodo, updateTodo, todoCreateSchema, todoUpdateSchema, todoRestoreSchema, restoreTodo } from '../../backend/lib/todos.js';
 import { z } from 'zod';
-import { readCanopy, writeCanopy, nextCommentId, nextProjectId, readRepoArchive, withCanopyMetadataLock, writeArchive, writeCanopyAndSidecar } from '../../backend/lib/canopy.js';
+import { readCanopy, writeCanopy, readRepoArchive, withCanopyMetadataLock, writeArchive, writeCanopyAndSidecar } from '../../backend/lib/canopy.js';
+import { createRecordId, PROJECT_ID } from '../../backend/lib/record-id.js';
 import {
   appendAgentManifestEntry,
-  nextManifestEntryId,
   readAgentManifest,
   resolveAgentManifestPathFromCanopyPath,
   snapshotSuggestedFields,
@@ -84,8 +84,8 @@ export function handleAddProject(canopyPath: string, params: {
   const author = resolveAgentAuthor(params);
   const canopy = readCanopy(canopyPath);
   if (!canopy.projects) canopy.projects = {};
-  const id = params.id?.trim() || nextProjectId(canopy);
-  if (!/^PRJ-\d+$/.test(id)) throw new Error('Project ID must use the form PRJ-001.');
+  const id = params.id?.trim() || createRecordId('PRJ');
+  if (!PROJECT_ID.test(id)) throw new Error('Use a legacy PRJ-001-style ID or a generated CanopyTag project ID.');
   if (canopy.projects[id] || Object.values(canopy.projects).some(project => project.id === id)) {
     throw new Error(`Project already exists: ${id}`);
   }
@@ -111,8 +111,8 @@ export function handleAddProject(canopyPath: string, params: {
   writeCanopy(canopyPath, canopy);
 
   const manifestPath = resolveAgentManifestPathFromCanopyPath(canopyPath);
-  appendAgentManifestEntry(manifestPath, manifest => ({
-    id: nextManifestEntryId(manifest),
+  appendAgentManifestEntry(manifestPath, {
+    id: createRecordId('AM'),
     projectId: id,
     createdAt: now,
     author,
@@ -123,7 +123,7 @@ export function handleAddProject(canopyPath: string, params: {
     applied: true,
     canReject: true,
     undo: { type: 'project-create', projectId: id, project: cloneValue(project) },
-  }));
+  });
   return `Created project ${id}: ${name}`;
 }
 
@@ -191,8 +191,8 @@ export function handleUpdateProject(canopyPath: string, params: {
   writeCanopy(canopyPath, canopy);
 
   const manifestPath = resolveAgentManifestPathFromCanopyPath(canopyPath);
-  appendAgentManifestEntry(manifestPath, manifest => ({
-    id: nextManifestEntryId(manifest),
+  appendAgentManifestEntry(manifestPath, {
+    id: createRecordId('AM'),
     projectId: project.id,
     createdAt: new Date().toISOString(),
     author,
@@ -208,7 +208,7 @@ export function handleUpdateProject(canopyPath: string, params: {
       before,
       after,
     },
-  }));
+  });
   return `Updated project ${project.id}: ${changed.join(', ')}`;
 }
 
@@ -262,7 +262,7 @@ export function handleAddComment(canopyPath: string, params: {
   const file = canopy.files[params.file];
   if (!file.comments) file.comments = [];
 
-  const id = nextCommentId(canopy, readRepoArchive(canopyPath));
+  const id = createRecordId('RC');
   const comment: Comment = {
     id,
     text: params.text,
@@ -273,8 +273,8 @@ export function handleAddComment(canopyPath: string, params: {
   };
   file.comments.push(comment);
   writeCanopy(canopyPath, canopy);
-  appendAgentManifestEntry(manifestPath, (manifest) => ({
-    id: nextManifestEntryId(manifest),
+  appendAgentManifestEntry(manifestPath, {
+    id: createRecordId('AM'),
     file: params.file,
     createdAt: comment.createdAt,
     author,
@@ -290,7 +290,7 @@ export function handleAddComment(canopyPath: string, params: {
       commentId: comment.id!,
       comment: cloneValue(comment),
     },
-  }));
+  });
   return `Added comment ${id} to ${params.file}`;
 }
 
@@ -346,8 +346,8 @@ export function handleAnnotate(canopyPath: string, params: {
     for (const field of updated) {
       (afterSnapshot as any)[field] = cloneValue((fc as any)[field]);
     }
-    appendAgentManifestEntry(manifestPath, (manifest) => ({
-      id: nextManifestEntryId(manifest),
+    appendAgentManifestEntry(manifestPath, {
+      id: createRecordId('AM'),
       file: params.file,
       createdAt: new Date().toISOString(),
       author,
@@ -373,7 +373,7 @@ export function handleAnnotate(canopyPath: string, params: {
         before: beforeSnapshot,
         after: afterSnapshot,
       },
-    }));
+    });
   }
   const tagWarning = vocabBefore ? warnNewTagsWithVocab(vocabBefore, params.tags!) : '';
   return `Updated ${params.file}: ${updated.join(', ')}${tagWarning}`;
@@ -388,7 +388,7 @@ export function handleAddTodo(canopyPath: string, input: z.input<typeof todoCrea
   const { owner, todo } = createTodo(canopy, readRepoArchive(canopyPath), params, author);
   const manifest = readAgentManifest(manifestPath);
   manifest.entries.push({
-    id: nextManifestEntryId(manifest),
+    id: createRecordId('AM'),
     file: owner.file,
     projectId: owner.projectId,
     createdAt: todo.createdAt,
@@ -420,7 +420,7 @@ export function handleUpdateTodo(canopyPath: string, input: z.input<typeof todoU
     const manifestPath = resolveAgentManifestPathFromCanopyPath(canopyPath);
     const manifest = readAgentManifest(manifestPath);
     manifest.entries.push({
-      id: nextManifestEntryId(manifest),
+      id: createRecordId('AM'),
       file: owner.file,
       projectId: owner.projectId,
       createdAt: now,
@@ -479,8 +479,8 @@ export function handleRenameTag(canopyPath: string, params: {
   }
 
   writeCanopy(canopyPath, canopy);
-  appendAgentManifestEntry(manifestPath, (manifest) => ({
-    id: nextManifestEntryId(manifest),
+  appendAgentManifestEntry(manifestPath, {
+    id: createRecordId('AM'),
     file: fileChanges[0]?.path ?? '',
     createdAt: new Date().toISOString(),
     author,
@@ -499,7 +499,7 @@ export function handleRenameTag(canopyPath: string, params: {
       newTag: params.new_tag,
       files: fileChanges,
     },
-  }));
+  });
   return `Renamed "${params.old_tag}" \u2192 "${params.new_tag}" in ${filesUpdated} file${filesUpdated !== 1 ? 's' : ''}.`;
 }
 
@@ -579,7 +579,7 @@ export function handleStageSuggestion(canopyPath: string, manifestPath: string, 
   if (params.related_files !== undefined) { proposal.relatedFiles = params.related_files as any; staged.push('relatedFiles'); }
 
   const entry: AgentManifestEntry = {
-    id: nextManifestEntryId(manifest),
+    id: createRecordId('AM'),
     file: params.file,
     createdAt: new Date().toISOString(),
     author,

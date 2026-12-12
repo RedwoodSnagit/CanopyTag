@@ -13,6 +13,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readActiveWork, resolveActiveWorkPath } from '../backend/lib/active-work.js';
 import { readCanopy } from '../backend/lib/canopy.js';
+import { TRACKABLE_RECORD_ID } from '../backend/lib/record-id.js';
 import { linkedPullRequests } from '../backend/lib/todos.js';
 import { resolveProjectTaskReadiness } from '../shared/project-tasks.js';
 import type { Canopy, Project, ProjectStateLine, Task, WorkClaim } from '../shared/types.js';
@@ -73,7 +74,6 @@ export interface StatusOptions {
 }
 
 const TRACKS_LINE = /^[ \t>-]*\**Tracks:\**[ \t]*(.+)$/gim;
-const LOCAL_ID = /^[A-Z][A-Z0-9]*-\d+$/;
 
 /**
  * IDs named by `Tracks:` lines, as in "Tracks: RT-022, RT-023 · PRJ-002".
@@ -87,7 +87,7 @@ export function parseTracks(body: string): string[] {
   for (const match of text.matchAll(TRACKS_LINE)) {
     for (const part of match[1].split(/[·,;|]/)) {
       const id = part.trim().replace(/^[*`_]+|[*`_.]+$/g, '');
-      if (LOCAL_ID.test(id)) ids.push(id);
+      if (TRACKABLE_RECORD_ID.test(id)) ids.push(id);
     }
   }
   return [...new Set(ids)];

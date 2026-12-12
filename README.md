@@ -228,8 +228,8 @@ The intended loop is:
    context is why they belong together.
 8. Check `work` before editing shared paths, claim the paths you will change,
    and release the claim when finished or handed off.
-9. Let agents update `canopy.json` through MCP as they learn.
-10. Review recent agent activity in the UI when practical.
+9. Use the live comment inbox to share findings during linked-worktree work.
+10. Promote reviewed findings into the map and review other agent edits in Activity.
 11. Run `doctor` periodically or before committing shared metadata.
 
 Active work and activity heat answer different questions. A work claim records
@@ -288,6 +288,8 @@ canopytag todos update RT-001 --project PRJ-001 --status in_progress --agent-nam
 canopytag todos update RT-001 --project PRJ-001 --owner agent:codex --acceptance "Retries once" --agent-name "<model>"
 canopytag todos update RT-001 --project PRJ-001 --pr 42 --agent-name "<model>"   # link a pull request
 canopytag comments --feature auth --type finding # recent comments in a feature
+canopytag comments inbox                 # read findings shared by linked worktrees
+canopytag merge --preview --theirs <ref> # inspect metadata reconciliation before a merge
 
 canopytag tags                           # browse tag usage
 canopytag tags --health                  # soft tag hygiene report
@@ -413,6 +415,9 @@ or to a client settings file that supports `mcpServers`:
 | `canopytag_ls` | List annotated files by score, authority, or attention |
 | `canopytag_query` | Bounded authored catalogue search and progressive relationship exploration |
 | `canopytag_comments` | Read recent comments with author, type, text, file, and feature filters |
+| `canopytag_submit_live_comment` | Stage an attributed, source-anchored comment in the shared inbox |
+| `canopytag_comment_inbox` | Read staged comments and their applicability in the current checkout |
+| `canopytag_promote_live_comment` | Record a selected inbox comment in the current checkout's map |
 | `canopytag_context` | Compact context for files, features, or projects |
 | `canopytag_compare` | Compare exact files by authority, quality, review, and trust order |
 | `canopytag_todos` | List TODOs, look up exact IDs, browse archives, and find linked follow-ups |
@@ -465,6 +470,10 @@ canopytag work release AW-... --owner codex --session thread-123 \
   --note "Implementation and focused tests complete"
 ```
 
+To share claims across linked worktrees, release any checkout-local claims and
+run `git config --local canopytag.sharedWork true` in the target repository.
+All its linked worktrees then use one Git-local claims store.
+
 Use an `in_progress` TODO, draft/experimental status, or lifecycle mark when the
 repository itself is unfinished. Use active work only for the ephemeral fact
 that a particular worker is editing paths now. Claims do not block Git writes,
@@ -479,10 +488,17 @@ checked again. End a planned directory path with `/` to give it directory scope.
 Released and expired history is retained locally for seven days, capped at 500
 records.
 
-The default sidecar coordinates processes using the same checkout. Separate Git
-worktrees have separate sidecars; use the same working directory for shared
-claims today. Cross-worktree coordination belongs in a future adapter or shared
-store only if that workflow becomes common enough to justify it.
+For managed checkouts with read-only Git internals, set
+`CANOPYTAG_COORDINATION_DIR` to the same absolute writable directory in each
+session. Linked worktrees then share claims and the live inbox there.
+
+### Live Findings And Merge Preview
+
+Use the live inbox to share observations across linked worktrees without
+rewriting the reviewed map. Pick a checkout for promotion after reviewing the
+comment against its source. Existing code branches that already carry metadata
+can use the three-way merge preview to find which changes can be combined.
+See the [workflow and command examples](./docs/cli-cheatsheet.md#share-findings-and-preview-metadata-merges).
 
 ## Claude Code Analytics Hook
 

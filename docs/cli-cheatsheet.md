@@ -361,6 +361,52 @@ Expired claims must be claimed again so conflicts are rechecked. End planned
 directory paths with `/`. Local released/expired history is retained for seven
 days, up to 500 records.
 
+Release existing checkout-local claims before enabling or disabling the
+shared store. Use `git config --local canopytag.sharedWork true` to share claims
+across linked worktrees of the current repository. Set it to `false` to use
+checkout-local claims again.
+For a managed checkout with read-only Git internals, set
+`CANOPYTAG_COORDINATION_DIR` to the same absolute, writable directory in each
+participating session. Choose an ignored directory or a location outside the
+checkout. This selects both the shared claims store and the live inbox.
+
+## Share Findings And Preview Metadata Merges
+
+```bash
+canopytag comments add --live --file src/auth/token.ts --type finding \
+  --text "The refresh test uses a fixed clock" --agent-name codex --operation-id refresh-clock
+canopytag comments inbox --file src/auth/token.ts
+canopytag comments promote <artifact-id>
+canopytag merge --preview --theirs feature/auth --ours HEAD
+canopytag merge --preview --theirs feature/auth --format json --write ../metadata-candidate
+```
+
+Each live submission stores an immutable, attributed observation in the Git
+common directory. Reuse the same operation ID and submission fields when
+retrying. Inbox results identify the source commit and show whether the
+current checkout has matching, changed, or missing file contents, and whether
+the observation is pending, promoted, or archived there. Matching
+uses the exact file bytes, including line endings. Promotion checks them
+again and writes the comment to the selected checkout's `canopy.json`.
+Retrying promotion in a checkout that already carries the comment returns
+the same comment, including when it has been archived.
+
+MCP clients can use `canopytag_submit_live_comment`,
+`canopytag_comment_inbox`, and `canopytag_promote_live_comment`.
+Linked worktrees share the same inbox. Separate clones have their own
+inboxes. Review promoted records through the repo's normal Git workflow.
+
+The merge preview compares committed versions of `canopy.json`,
+`agent_manifest.json`, and `canopy_archive.json`. It finds the Git merge base
+automatically. Use `--base <ref>` to supply an explicit ancestor. Preview
+leaves the working tree and index untouched. Conflicts identify the record or
+field and the preview prints the three commits for inspecting its values.
+An eligible `--write` exports a candidate into a new directory for inspection
+during an ordinary Git merge.
+Exit 2 means records need review. Exit 1 means the command could not run.
+Legacy IDs are preserved. New records receive branch-independent IDs at
+creation, including the project and TODO IDs used in `Tracks:` lines.
+
 ## Install Agent Hooks
 
 ```bash

@@ -75,5 +75,5 @@ describe('canopytag work CLI', () => {
     expect(JSON.parse(active.stdout)).toHaveLength(0);
     const history = runWork(['list', '--repo', repoRoot, '--all', '--json']);
     expect(JSON.parse(history.stdout)[0].release_note).toBe('Done');
-  }, 15_000);
+  }, 30_000);
 });

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { resolveCanopyPath } from '../../cli/shared.js';
 import { resolveAgentManifestPathFromCanopyPath } from '../../backend/lib/agent-manifest.js';
 import { withCanopyMetadataLock } from '../../backend/lib/canopy.js';
+import { PROJECT_ID } from '../../backend/lib/record-id.js';
 import {
   handleAddComment,
   handleAddProject,
@@ -145,7 +146,7 @@ export function registerWriteTools(server: McpServer): void {
     'canopytag_add_project',
     'Create a thin multi-file work/context umbrella. This is not a board, sprint, or nested project tree.',
     {
-      id: z.string().regex(/^PRJ-\d+$/).optional().describe('Optional explicit ID such as PRJ-001; generated when omitted'),
+      id: z.string().regex(PROJECT_ID).optional().describe('Optional explicit project ID; generated when omitted'),
       name: z.string().min(1),
       description: z.string().optional().describe('Why this work exists and what outcome it advances'),
       status: z.enum(['active', 'paused', 'done']).optional(),
