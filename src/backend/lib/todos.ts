@@ -11,7 +11,7 @@ import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
 import { unsafeRepoPathReason } from '../../shared/repo-paths.js';
 import { reserveTodoId } from './canopy.js';
 import { createRecordId } from './record-id.js';
-import { BriefError, briefedInputSchema, briefValue, checksValue } from './briefs.js';
+import { BriefError, briefedInputSchema, briefValue, checksValue, labelChecks } from './briefs.js';
 
 const scopeSchema = {
   file: z.string().min(1).optional().describe('Exact repo-relative file path. Mutually exclusive with project.'),
@@ -303,6 +303,11 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
   if (owner.projectId) Object.assign(patch, packetPatch(owner.projectId, owner.record as Project, todo, params));
 
   const prRef = params.pr === undefined ? undefined : normalizePullRequestRef(params.pr);
+  // A check named by number gets its stored label now, so the receipt keeps
+  // naming the same check if the list is reordered later.
+  if (params.validates !== undefined && (patch.checks ?? todo.checks)?.some(item => !item.label)) {
+    patch.checks = labelChecks(patch.checks ?? todo.checks!);
+  }
   const check = params.validates === undefined ? undefined : checkRef(patch.checks ?? todo.checks, params.validates, todo.id);
   const summary = params.receipt
     ?? (check !== undefined ? `${prRef ?? 'Evidence'} validates ${checkLabel(check)}` : prRef && `Linked pull request ${prRef}`);

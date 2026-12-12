@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { briefValue, briefWarnings, checksFromFlags, parseCheckSpec } from '../../backend/lib/briefs.js';
-import { readCanopy } from '../../backend/lib/canopy.js';
+import { readCanopy, writeCanopy } from '../../backend/lib/canopy.js';
 import { handleAddProject, handleAddTodo, handleUpdateProject, handleUpdateTodo } from '../../mcp/tools/writes.js';
 import { briefedMarker, briefHasPointer, countBriefWords, formatCheck } from '../../shared/briefs.js';
 import { camelToSnake, snakeToCamel } from '../../shared/case-transform.js';
@@ -41,12 +41,19 @@ describe('brief word count', () => {
 describe('check specs', () => {
   it('parses objective and subjective CLI specs', () => {
     expect(parseCheckSpec('objective|npm test -- --run|exit 0|src/cli')).toEqual({
-      kind: 'objective', run: 'npm test -- --run', pass: 'exit 0', scope: 'src/cli',
+      kind: 'objective', run: 'npm test -- --run', pass: 'exit 0', scope: 'src/cli', label: 'npm-test-run',
     });
-    expect(parseCheckSpec('objective|npm run build|exit 0')).toEqual({ kind: 'objective', run: 'npm run build', pass: 'exit 0' });
+    expect(parseCheckSpec('objective|npm run build|exit 0')).toEqual({ kind: 'objective', run: 'npm run build', pass: 'exit 0', label: 'npm-run-build' });
     expect(parseCheckSpec('subjective|docs/style.md|review sheet|design-reviewer')).toEqual({
-      kind: 'subjective', principles: 'docs/style.md', audit: 'review sheet', judge: 'design-reviewer',
+      kind: 'subjective', principles: 'docs/style.md', audit: 'review sheet', judge: 'design-reviewer', label: 'docs-style-md',
     });
+    expect(parseCheckSpec('build: objective|npm run build|exit 0')).toEqual({ kind: 'objective', run: 'npm run build', pass: 'exit 0', label: 'build' });
+  });
+
+  it('labels each check once, from its content, so receipts survive reordering', () => {
+    expect(checksFromFlags(['objective|npm test|exit 0', 'objective|npm test|no failures', 'lint: objective|npm run lint|exit 0'], undefined)!
+      .map(check => check.label)).toEqual(['npm-test', 'npm-test-2', 'lint']);
+    expect(() => checksFromFlags(['a: objective|x|y', 'A: objective|z|w'], undefined)).toThrow('Two checks share the label "a"');
   });
 
   it('rejects malformed specs and a judge that is not a role', () => {
@@ -57,7 +64,7 @@ describe('check specs', () => {
 
   it('takes JSON for commands containing a pipe, but not both forms at once', () => {
     expect(checksFromFlags(undefined, '[{"kind":"objective","run":"rg -n foo | wc -l","pass":"0"}]')).toEqual([
-      { kind: 'objective', run: 'rg -n foo | wc -l', pass: '0' },
+      { kind: 'objective', run: 'rg -n foo | wc -l', pass: '0', label: 'rg-n-foo-wc' },
     ]);
     expect(() => checksFromFlags(['objective|a|b'], '[]')).toThrow('not both');
     expect(() => checksFromFlags(undefined, '{"kind":"objective"}')).toThrow('JSON array');
@@ -126,7 +133,7 @@ describe('brief and checks writes', () => {
       agent_name: 'Test Model',
     });
     expect(readCanopy(canopyPath).projects!['PRJ-001'].todos![0].checks).toEqual([
-      { kind: 'subjective', principles: 'docs/style.md', audit: 'rubric', judge: 'owner' },
+      { kind: 'subjective', principles: 'docs/style.md', audit: 'rubric', judge: 'owner', label: 'docs-style-md' },
     ]);
   });
 
@@ -150,14 +157,33 @@ describe('brief and checks writes', () => {
         resources: [{ kind: 'pull_request', role: 'implements', ref: '#12' }] },
       { kind: 'validation', outcome: 'passed', summary: '#12 validates tests', check: 'tests',
         resources: [{ kind: 'pull_request', role: 'validates', ref: '#12' }] },
-      { kind: 'validation', outcome: 'passed', summary: 'Style review passed', check: '2', resources: undefined },
+      { kind: 'validation', outcome: 'passed', summary: 'Style review passed', check: 'docs-style-md', resources: undefined },
     ]);
     expect(() => handleUpdateTodo(canopyPath, { id, validates: 'lint', agent_name: 'Test Model' }))
-      .toThrow('has no check "lint". Its checks: tests, 2.');
+      .toThrow('has no check "lint". Its checks: tests, docs-style-md.');
 
-    const detail = buildContext(readCanopy(canopyPath), { file: 'src/a.ts' });
+    let detail = buildContext(readCanopy(canopyPath), { file: 'src/a.ts' });
     expect(detail).toContain('obj   tests: npm test -> exit 0  [validated: #12]');
-    expect(detail).toContain('subj  docs/style.md · audit: rubric · judge: owner  [validated: recorded]');
+    expect(detail).toContain('subj  docs-style-md: docs/style.md · audit: rubric · judge: owner  [validated: recorded]');
+
+    // Reordered, each receipt still names the check it validated.
+    const [first, second] = readCanopy(canopyPath).files['src/a.ts'].todos![0].checks!;
+    handleUpdateTodo(canopyPath, { id, checks: [second, first], agent_name: 'Test Model' });
+    detail = buildContext(readCanopy(canopyPath), { file: 'src/a.ts' });
+    expect(detail).toContain('obj   tests: npm test -> exit 0  [validated: #12]');
+    expect(detail).toContain('subj  docs-style-md: docs/style.md · audit: rubric · judge: owner  [validated: recorded]');
+  });
+
+  it('labels an older unlabelled list when a check is validated by number', () => {
+    handleAddTodo(canopyPath, { file: 'src/a.ts', text: 'Fix A', priority: 2, agent_name: 'Test Model' });
+    const stored = readCanopy(canopyPath);
+    const todo = stored.files['src/a.ts'].todos![0];
+    todo.checks = [{ kind: 'objective', run: 'npm test', pass: 'exit 0' }, { kind: 'objective', run: 'npm run lint', pass: 'exit 0' }];
+    writeCanopy(canopyPath, stored);
+    handleUpdateTodo(canopyPath, { id: todo.id, validates: '2', receipt: 'Lint clean', agent_name: 'Test Model' });
+    const after = readCanopy(canopyPath).files['src/a.ts'].todos![0];
+    expect(after.checks!.map(check => check.label)).toEqual(['npm-test', 'npm-run-lint']);
+    expect(after.receipts!.at(-1)).toMatchObject({ check: 'npm-run-lint' });
   });
 
   it('sets and clears brief and checks on a project, and shows them in project detail', () => {
@@ -170,7 +196,7 @@ describe('brief and checks writes', () => {
     });
     const detail = buildProjectDetail(readCanopy(canopyPath), 'PRJ-001');
     expect(detail).toContain('Brief: Plan: [design](docs/design.md).');
-    expect(detail).toContain('obj   npm run build -> exit 0  [src/]');
+    expect(detail).toContain('obj   npm-run-build: npm run build -> exit 0  [src/]');
 
     expect(() => handleUpdateProject(canopyPath, {
       project: 'PRJ-001', checks: [{ kind: 'subjective', principles: 'p.md', audit: 'a', judge: 'Pat' }], agent_name: 'Test Model',
