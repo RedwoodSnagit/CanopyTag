@@ -50,6 +50,8 @@ interface ArrayPolicy {
   entryKey: EntryKey;
   exclusiveId?: boolean;
   unordered?: boolean;
+  /** Rows without an ID are keyed by content (comments from before IDs). */
+  legacyKeyed?: boolean;
 }
 
 function isObject(value: Value): value is JsonObject {
@@ -108,7 +110,7 @@ function arrayPolicy({ document, path }: Location): ArrayPolicy | undefined {
       if (collection === 'todos' || collection === 'lifecycle_marks') return ID_ROWS;
       if (collection === 'tags') return STRING_ROWS;
       if (collection === 'comments') {
-        return { entryKey: value => isObject(value) ? idKey(value) ?? legacyKey(value) : undefined, exclusiveId: true };
+        return { entryKey: value => isObject(value) ? idKey(value) ?? legacyKey(value) : undefined, exclusiveId: true, legacyKeyed: true };
       }
     }
     if (section === 'projects') {
@@ -141,6 +143,7 @@ function childOf(location: Location, key: string): Location {
 
 function orderRows(
   rows: Map<string, Json>, backbone: string[], baseRows: Map<string, Json>, branches: Map<string, Json>[],
+  preference: string[],
 ): Json[] | undefined {
   const outgoing = new Map<string, Set<string>>([...rows.keys()].map(key => [key, new Set()]));
   const incoming = new Map([...rows.keys()].map(key => [key, 0]));
@@ -159,10 +162,17 @@ function orderRows(
       if (!baseRows.has(left) || !baseRows.has(right)) connect(left, right);
     }
   }
+  // Among rows that may come next, take the one earliest in `preference`
+  // (ours, then theirs), so each side's appended run stays together instead
+  // of alternating row by row.
+  const rank = new Map(preference.map((key, index) => [key, index]));
+  const rankOf = (key: string) => rank.get(key) ?? Number.MAX_SAFE_INTEGER;
   const ready = [...incoming].filter(([, count]) => count === 0).map(([key]) => key);
   const ordered: Json[] = [];
-  for (let i = 0; i < ready.length; i++) {
-    const key = ready[i];
+  while (ready.length) {
+    let best = 0;
+    for (let i = 1; i < ready.length; i++) if (rankOf(ready[i]) < rankOf(ready[best])) best = i;
+    const [key] = ready.splice(best, 1);
     ordered.push(rows.get(key)!);
     for (const next of outgoing.get(key)!) {
       const remaining = incoming.get(next)! - 1;
@@ -178,6 +188,15 @@ function mergeArray(
 ): Json[] | undefined {
   const policy = arrayPolicy(location);
   if (!policy) return undefined;
+  const legacyRows = (rows: Json[]) => rows.filter(row => isObject(row) && idKey(row) === undefined);
+  if (policy.legacyKeyed && !isDeepStrictEqual(legacyRows(base), legacyRows(ours))
+    && !isDeepStrictEqual(legacyRows(base), legacyRows(theirs)) && !isDeepStrictEqual(ours, theirs)) {
+    // A comment without an ID is keyed by its content, so any edit to it,
+    // or an ID backfilled on one side, reads as a delete plus an add. When
+    // both sides changed those comments, let a person merge the list.
+    preview.conflicts.push({ ...location, kind: 'different-edits' });
+    return ours;
+  }
   const baseRows = indexArray(base, policy.entryKey);
   const ourRows = indexArray(ours, policy.entryKey);
   const theirRows = indexArray(theirs, policy.entryKey);
@@ -204,7 +223,7 @@ function mergeArray(
   }
   if (policy.unordered) return [...merged.values()];
   const backbone = [...first.keys()].filter(key => baseRows.has(key) && merged.has(key));
-  const ordered = orderRows(merged, backbone, baseRows, [ourRows, theirRows]);
+  const ordered = orderRows(merged, backbone, baseRows, [ourRows, theirRows], [...keys]);
   if (!ordered || (oursReordered && theirsReordered && !isDeepStrictEqual(ourOrder, theirOrder))) {
     preview.conflicts.push({ ...location, kind: 'array-order' });
     return [...merged.values()];
@@ -359,6 +378,9 @@ function validateTaskReferences(project: Json, location: Location, conflicts: Me
   }
 }
 
+/** A reference issue and the full reference value it is about, for comparing issues across snapshots. */
+const referenceValues = new WeakMap<MetadataMergeConflict, Json>();
+
 function findReferenceConflicts(snapshot: Snapshot, ids: Map<string, OwnedId>): MetadataMergeConflict[] {
   const conflicts: MetadataMergeConflict[] = [];
   for (const { kind, records } of ids.values()) {
@@ -374,7 +396,9 @@ function findReferenceConflicts(snapshot: Snapshot, ids: Map<string, OwnedId>): 
         return comment.owner === file && date && (!createdAt || date === createdAt);
       });
       if (matches?.length !== 1) {
-        conflicts.push({ ...childOf(location, 'source_comment'), kind: 'dangling-reference', id });
+        const issue: MetadataMergeConflict = { ...childOf(location, 'source_comment'), kind: 'dangling-reference', id };
+        referenceValues.set(issue, source);
+        conflicts.push(issue);
       }
     }
   }
@@ -410,11 +434,11 @@ function withoutDerivedFields(document: JsonObject | undefined): JsonObject | un
   return document && Object.fromEntries(Object.entries(document).filter(([key]) => !DERIVED_FIELDS.includes(key)));
 }
 
+/**
+ * Restores the ID high-water counters as the largest on any side. The legacy
+ * `last_modified_at` is left out of the result: CanopyTag no longer writes it.
+ */
 function preserveDerivedFields(merged: JsonObject, sources: readonly (JsonObject | undefined)[]): void {
-  const timestamps = sources.map(source => stringField(source, 'last_modified_at') ?? '').filter(value => Number.isFinite(Date.parse(value)));
-  timestamps.sort((a, b) => Date.parse(b) - Date.parse(a) || a.localeCompare(b));
-  if (timestamps.length) merged.last_modified_at = timestamps[0];
-  else if (sources.some(source => get(source, 'last_modified_at') !== undefined)) merged.last_modified_at = '';
   for (const key of DERIVED_FIELDS.slice(1)) {
     const counters = sources.map(source => get(source, key))
       .filter((value): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0);
@@ -457,14 +481,62 @@ function reconcile(base: Snapshot, ours: Snapshot, theirs: Snapshot): { preview:
     }
   }
   if (!preview.conflicts.length) {
-    const preexisting = new Set(findReferenceConflicts(base, baseIds).map(issue => JSON.stringify(issue)));
-    preview.conflicts.push(...findReferenceConflicts(merged, mergedIds).filter(issue => !preexisting.has(JSON.stringify(issue))));
+    // Blame the merge only for reference problems it made. A dangling
+    // reference already on either side (an archived linked comment, whose
+    // archive a one-document merge cannot see) is not new. The comparison
+    // uses the whole reference, so a different target at the same TODO still
+    // counts. A dependency cycle counts as pre-existing only in base:
+    // combining two sides' edges is how a merge makes one.
+    const issueKey = (issue: MetadataMergeConflict) => JSON.stringify([issue, referenceValues.get(issue) ?? null]);
+    const preexisting = new Set([
+      ...findReferenceConflicts(base, baseIds),
+      ...[ours, theirs].flatMap(side => findReferenceConflicts(side, collectIds(side)))
+        .filter(issue => issue.kind === 'dangling-reference'),
+    ].map(issueKey));
+    preview.conflicts.push(...findReferenceConflicts(merged, mergedIds).filter(issue => !preexisting.has(issueKey(issue))));
   }
   return { preview, candidate: merged };
 }
 
+/**
+ * How many records a merge changed: Activity entries, TODOs, comments and
+ * so on, plus top-level fields, rather than every field-level change.
+ */
+export function countChangedRecords(changes: MetadataMergeChange[]): number {
+  const records = new Set(changes.map(change => {
+    for (let depth = 1; depth < change.path.length; depth++) {
+      if (arrayPolicy({ document: change.document, path: change.path.slice(0, depth) })) {
+        return JSON.stringify([change.document, change.path.slice(0, depth + 1)]);
+      }
+    }
+    return JSON.stringify([change.document, change.path]);
+  }));
+  return records.size;
+}
+
 export function previewMetadataMerge(base: Snapshot, ours: Snapshot, theirs: Snapshot): MetadataMergePreview {
   return reconcile(base, ours, theirs).preview;
+}
+
+export type MetadataDocument = Document;
+
+/** The metadata document a path names, by file name, or undefined for any other file. */
+export function metadataDocumentFor(filePath: string): MetadataDocument | undefined {
+  const name = filePath.split(/[\\/]/).pop() ?? '';
+  return DOCUMENTS.find(document => document === name);
+}
+
+/**
+ * Three-way merge of one metadata document, as a Git merge driver sees it:
+ * each side parsed, undefined where the file is absent. The same rules as
+ * `merge --preview`; `content` is the merged document, set only when there
+ * are no conflicts.
+ */
+export function mergeMetadataDocument(
+  document: MetadataDocument, base: JsonObject | undefined, ours: JsonObject | undefined, theirs: JsonObject | undefined,
+): { content?: JsonObject; preview: MetadataMergePreview } {
+  const { preview, candidate } = reconcile({ [document]: base }, { [document]: ours }, { [document]: theirs });
+  return { preview, ...(preview.conflicts.length ? {} : { content: candidate[document] }) };
 }
 
 function git(repoRoot: string, args: string[]): string {

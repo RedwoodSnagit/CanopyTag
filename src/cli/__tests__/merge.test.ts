@@ -224,7 +224,8 @@ describe('merge preview through the CLI', { timeout: 45_000 }, () => {
       const canopy = JSON.parse(fs.readFileSync(path.join(output, 'canopy.json'), 'utf8'));
       const activity = JSON.parse(fs.readFileSync(path.join(output, 'agent_manifest.json'), 'utf8'));
       expect(canopy.files['a.md'].todos.map((todo: { id: string }) => todo.id)).toEqual(['RT-001', 'RT-NEWA', 'RT-002', 'RT-NEWB']);
-      expect(canopy).toMatchObject({ last_modified_at: '2026-01-03T00:00:00Z', todo_id_high_water: 16 });
+      expect(canopy).toMatchObject({ todo_id_high_water: 16 });
+      expect(canopy.last_modified_at).toBeUndefined();  // legacy: no longer written
       expect(activity.entries).toEqual([{ id: 'AM-NEWA' }, { id: 'AM-NEWB' }]);
       expect(fs.readdirSync(output).sort()).toEqual(['agent_manifest.json', 'canopy.json']);
       expect(fs.readFileSync(path.join(repo, 'canopytag', 'canopy.json'), 'utf8')).toBe(contents);

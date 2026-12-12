@@ -289,7 +289,7 @@ absolute workstation paths portable metadata.
 export interface Canopy {
   version: number;
   repoRoot: string;
-  lastModifiedAt: string;
+  lastModifiedAt?: string;  // legacy: no longer written; Git history dates the record
   agentNotes?: AgentNote[];
   files: Record<string, FileCanopy>;
   directories?: Record<string, DirectorySummary>;

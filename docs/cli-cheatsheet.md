@@ -407,6 +407,41 @@ Exit 2 means records need review. Exit 1 means the command could not run.
 Legacy IDs are preserved. New records receive branch-independent IDs at
 creation, including the project and TODO IDs used in `Tracks:` lines.
 
+### Merge Metadata Record By Record
+
+Two branches that each wrote CanopyTag metadata used to conflict on the same
+lines: the Activity list's tail in `agent_manifest.json`, and a timestamp at
+the top of `canopy.json`. The timestamp is gone: `last_modified_at` is no
+longer written, and the next write drops it from older files. For the
+Activity tail, register the merge preview's rules as a Git merge driver:
+
+```bash
+canopytag setup merge-driver --dry-run    # print what it would write
+canopytag setup merge-driver              # this clone: .git/config and .git/info/attributes
+canopytag setup merge-driver --shared     # write .gitattributes instead, to commit
+canopytag setup merge-driver --remove     # undo setup: config and .git/info/attributes
+canopytag setup merge-driver --remove --shared   # undo setup --shared: config and .gitattributes
+```
+
+Setup is opt-in: it is the only CanopyTag command that writes Git config or
+attributes. It sets `merge.canopytag.driver` to run the Node and CanopyTag that
+ran it, at whatever branch that checkout has out, so run it from a stable
+install rather than a worktree you will delete or switch. If the driver cannot
+run, the registered command falls back to Git's line merge, and `doctor`
+reports the missing paths. Linked worktrees share the clone's config and
+`info/attributes`, so once per clone is enough. Without the config, Git falls
+back to its line merge, so a committed `.gitattributes` is safe for clones
+that never run setup.
+
+During a merge, the driver merges `canopy.json` and `agent_manifest.json`
+record by record, keeping each branch's new Activity entries together. When
+records truly conflict, it lists the conflicting records and the merge stops
+as usual. The file then holds Git's line merge, usually with conflict
+markers. When the line merge itself was clean, for example the same ID added
+on two cards, there are no markers: fix the listed records before `git add`.
+Git does not pass `-X ours` or `-X theirs` to a merge driver, and a Git
+host's merge button never runs local drivers.
+
 ## Install Agent Hooks
 
 ```bash
