@@ -36,7 +36,7 @@ export interface PullRequestLinks {
   notFull: string[];
   /**
    * ID-shaped tokens inside a part that is not a bare ID, such as
-   * "RT-053, RT-060 and RT-058" or "RT-077 / PRJ-014". Reported, never
+   * "RT-101, RT-102 and RT-103" or "RT-104 / PRJ-004". Reported, never
    * linked: guessing from prose can link the wrong record.
    */
   unparsed: string[];
@@ -56,7 +56,7 @@ const NAMED_ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
 const ID_TOKEN = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g;
 /** A part qualified with another repository's name, such as "CanopyTag PRJ-002": skipped. */
 const QUALIFIED = /^[A-Za-z][\w.-]*\s+[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
-/** A part that starts with an ID and a parenthesised note, such as "PRJ-013 (launch polish)". */
+/** A part that starts with an ID and a parenthesised note, such as "PRJ-003 (launch polish)". */
 const ID_THEN_NOTE = /^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)\s*\((.*)$/;
 
 const LINK_LINE = /^[ \t>-]*\**(Tracks|Closes):\**[ \t]*(.+)$/gim;

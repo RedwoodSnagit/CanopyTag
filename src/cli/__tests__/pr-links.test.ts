@@ -37,13 +37,13 @@ describe('parsePullRequestLinks', () => {
   });
 
   it('accepts hand-named record IDs and reports IDs in prose or small letters instead of dropping them', () => {
-    expect(parsePullRequestLinks('Tracks: RELEASE-BRIDGE · PRJ-008').tracks).toEqual(['RELEASE-BRIDGE', 'PRJ-008']);
+    expect(parsePullRequestLinks('Tracks: RELEASE-BRIDGE · PRJ-006').tracks).toEqual(['RELEASE-BRIDGE', 'PRJ-006']);
     expect(parsePullRequestLinks('Tracks: RT-X94').notFull).toEqual(['RT-X94']);
     expect(parsePullRequestLinks('Tracks: CanopyTag PRJ-002')).toMatchObject({ tracks: [], unparsed: [] });
-    expect(parsePullRequestLinks('Closes: RT-053, RT-060 and RT-058')).toMatchObject({ closes: ['RT-053'], unparsed: ['RT-060', 'RT-058'] });
-    expect(parsePullRequestLinks('Tracks: RT-077 / PRJ-014').unparsed).toEqual(['RT-077', 'PRJ-014']);
-    expect(parsePullRequestLinks('Tracks: PRJ-015 (records live on the other branch')).toMatchObject({ tracks: ['PRJ-015'], unparsed: [] });
-    expect(parsePullRequestLinks('Tracks: PRJ-013 (see RT-075)')).toMatchObject({ tracks: ['PRJ-013'], unparsed: ['RT-075'] });
+    expect(parsePullRequestLinks('Closes: RT-101, RT-102 and RT-103')).toMatchObject({ closes: ['RT-101'], unparsed: ['RT-102', 'RT-103'] });
+    expect(parsePullRequestLinks('Tracks: RT-104 / PRJ-004').unparsed).toEqual(['RT-104', 'PRJ-004']);
+    expect(parsePullRequestLinks('Tracks: PRJ-005 (records live on the other branch')).toMatchObject({ tracks: ['PRJ-005'], unparsed: [] });
+    expect(parsePullRequestLinks('Tracks: PRJ-003 (see RT-105)')).toMatchObject({ tracks: ['PRJ-003'], unparsed: ['RT-105'] });
     expect(parsePullRequestLinks('Closes: rt-xab12345678')).toMatchObject({ closes: [], lowercase: ['rt-xab12345678'] });
   });
 

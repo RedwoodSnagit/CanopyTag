@@ -256,7 +256,7 @@ applies one rule to file and project TODOs alike:
 - Any record ID works on these lines, including hand-named ones; CanopyTag
   mints the `X` form. Write each ID as its own part. IDs inside prose
   ("RT-1 and RT-2", "RT-1 / PRJ-2") or in small letters are reported as
-  `unparsed`, never linked. A part such as `PRJ-013 (launch polish)` counts
+  `unparsed`, never linked. A part such as `PRJ-003 (launch polish)` counts
   its leading ID. A pull request closed without merging links nothing.
 
 `from-pr` is the audit and repair path, not the usual way to close. Run it on
