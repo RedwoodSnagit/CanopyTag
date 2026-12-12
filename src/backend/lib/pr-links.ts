@@ -34,19 +34,58 @@ export interface PullRequestLinks {
    * reported and never matched against a TODO.
    */
   notFull: string[];
+  /**
+   * ID-shaped tokens inside a part that is not a bare ID, such as
+   * "RT-053, RT-060 and RT-058" or "RT-077 / PRJ-014". Reported, never
+   * linked: guessing from prose can link the wrong record.
+   */
+  unparsed: string[];
+  /** Parts that would be IDs in capitals, such as "rt-022". Reported, never matched. */
+  lowercase: string[];
 }
 
 /** An X-form ID of the wrong length, such as a prefix: reported as "not a full ID". */
 const X_FORM = /^[A-Z][A-Z0-9]*-X[0-9A-F]+$/;
+/**
+ * A hand-named record ID, such as RELEASE-BRIDGE or WEB-GPS-HOLDS. CanopyTag
+ * mints only the X form, but records may hold other IDs; the record decides
+ * whether one exists.
+ */
+const NAMED_ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
+/** An ID-shaped token anywhere in text. */
+const ID_TOKEN = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g;
+/** A part qualified with another repository's name, such as "CanopyTag PRJ-002": skipped. */
+const QUALIFIED = /^[A-Za-z][\w.-]*\s+[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
+/** A part that starts with an ID and a parenthesised note, such as "PRJ-013 (launch polish)". */
+const ID_THEN_NOTE = /^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)\s*\((.*)$/;
 
 const LINK_LINE = /^[ \t>-]*\**(Tracks|Closes):\**[ \t]*(.+)$/gim;
 
-function idsIn(list: string, notFull?: Set<string>): string[] {
+interface LinkSinks { notFull: Set<string>; unparsed: Set<string>; lowercase: Set<string> }
+
+function idsIn(list: string, sinks?: LinkSinks): string[] {
   const ids: string[] = [];
+  const take = (id: string) => {
+    if (TRACKABLE_RECORD_ID.test(id)) ids.push(id);
+    else if (X_FORM.test(id)) sinks?.notFull.add(id);
+    else if (NAMED_ID.test(id)) ids.push(id);
+    else return false;
+    return true;
+  };
   for (const part of list.split(/[·,;|]/)) {
     const id = part.trim().replace(/^[*`_]+|[*`_.]+$/g, '');
-    if (TRACKABLE_RECORD_ID.test(id)) ids.push(id);
-    else if (X_FORM.test(id)) notFull?.add(id);
+    if (!id || take(id)) continue;
+    if (id !== id.toUpperCase() && /^[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+$/.test(id) && NAMED_ID.test(id.toUpperCase())) {
+      sinks?.lowercase.add(id);
+      continue;
+    }
+    if (QUALIFIED.test(id)) continue;
+    const noted = ID_THEN_NOTE.exec(id);
+    if (noted && take(noted[1])) {
+      for (const token of noted[2].match(ID_TOKEN) ?? []) sinks?.unparsed.add(token);
+      continue;
+    }
+    for (const token of id.match(ID_TOKEN) ?? []) sinks?.unparsed.add(token);
   }
   return ids;
 }
@@ -55,12 +94,15 @@ export function parsePullRequestLinks(body: string): PullRequestLinks {
   const text = body.replace(/<!--[\s\S]*?-->/g, '');
   const closes = new Set<string>();
   const tracks = new Set<string>();
-  const notFull = new Set<string>();
+  const sinks: LinkSinks = { notFull: new Set(), unparsed: new Set(), lowercase: new Set() };
   for (const match of text.matchAll(LINK_LINE)) {
     const target = match[1].toLowerCase() === 'closes' ? closes : tracks;
-    for (const id of idsIn(match[2], notFull)) target.add(id);
+    for (const id of idsIn(match[2], sinks)) target.add(id);
   }
-  return { closes: [...closes], tracks: [...tracks].filter(id => !closes.has(id)), notFull: [...notFull] };
+  return {
+    closes: [...closes], tracks: [...tracks].filter(id => !closes.has(id)), notFull: [...sinks.notFull],
+    unparsed: [...sinks.unparsed].filter(id => !closes.has(id) && !tracks.has(id)), lowercase: [...sinks.lowercase],
+  };
 }
 
 /** IDs named by `Tracks:` lines only, in first-seen order. */
@@ -78,6 +120,28 @@ export interface PullRequestText {
   ref: string;
   body: string;
   merged: boolean;
+  /** When it merged, if known: a pull request that merged before its TODO closed is history, not news. */
+  mergedAt?: string;
+  /** Closed without merging: nothing is linked or closed. */
+  closed?: boolean;
+}
+
+/**
+ * True when a TODO lives in a project, the pull request names at least one
+ * project, and none of them is the TODO's. Then the citation is wrong, often
+ * a numbered ID reused on another branch, and nothing is written. File TODOs
+ * never count. Shared by from-pr and the glance so the rules cannot drift.
+ */
+export function wrongProjectFor(home: string | undefined, prProjects: readonly string[]): boolean {
+  return home !== undefined && prProjects.length > 0 && !prProjects.includes(home);
+}
+
+/** True when a pull request merged at or before its TODO was completed: it is part of the history. */
+export function mergedBeforeDone(mergedAt: string | undefined, completedAt: string | undefined): boolean {
+  if (!mergedAt || !completedAt) return false;
+  const merged = Date.parse(mergedAt);
+  const completed = Date.parse(completedAt);
+  return Number.isFinite(merged) && Number.isFinite(completed) && merged <= completed;
 }
 
 export type PullRequestActionKind =
@@ -88,6 +152,9 @@ export type PullRequestActionKind =
   | 'missing'        // no live TODO has this ID
   | 'ambiguous'      // the ID is in more than one place
   | 'not-full-id'    // a prefix or the earlier 20-character form: never matched, a saved reference is a full ID
+  | 'unparsed'       // an ID in prose or in small letters: reported, never linked
+  | 'wrong-project'  // the TODO is in a project the pull request does not name: no write
+  | 'closed-unmerged' // the pull request was closed without merging: nothing is linked
   | 'not-a-todo';    // a project ID on a Closes: line; projects are not closed by a merge
 
 export interface PullRequestAction {
@@ -111,7 +178,7 @@ export function closeOnBranchNote(pr: string, id: string): string {
 export function worksOnDoneNote(pr: string, id: string): string {
   return `${pr} works on done ${id}: reopen it or open a follow-up`;
 }
-interface PlannedTodo { status: string; receipts?: Array<{ resources?: Array<{ kind: string; ref: string }> }>; resources?: Array<{ kind: string; ref: string }> }
+interface PlannedTodo { status: string; completedAt?: string; receipts?: Array<{ resources?: Array<{ kind: string; ref: string }> }>; resources?: Array<{ kind: string; ref: string }> }
 
 /**
  * What applying pull request descriptions would do to TODOs. Pure: the
@@ -126,6 +193,17 @@ export function planPullRequestActions(
   const actions: PullRequestAction[] = [];
   for (const pr of prs) {
     const links = parsePullRequestLinks(pr.body);
+    if (pr.closed && !pr.merged) {
+      actions.push({ kind: 'closed-unmerged', id: '-', pr: pr.ref, note: `${pr.ref} was closed without merging; nothing is linked` });
+      continue;
+    }
+    for (const id of links.unparsed) {
+      actions.push({ kind: 'unparsed', id, pr: pr.ref, note: `${pr.ref} mentions ${id} in prose; to link it, list it as its own part, such as "Tracks: ${id} · PRJ-001"` });
+    }
+    for (const id of links.lowercase) {
+      actions.push({ kind: 'unparsed', id, pr: pr.ref, note: `${pr.ref} names ${id}; write IDs in capitals` });
+    }
+    const prProjects = [...links.closes, ...links.tracks].filter(isProjectId);
     for (const id of links.notFull) {
       const short = LEGACY_LONG_X_ID.exec(id)?.[1];
       const note = short
@@ -153,10 +231,19 @@ export function planPullRequestActions(
       }
       const [{ todo, file, projectId }] = places;
       const where = { ...(file !== undefined ? { file } : {}), ...(projectId !== undefined ? { projectId } : {}) };
+      if (wrongProjectFor(projectId, prProjects)) {
+        actions.push({
+          kind: 'wrong-project', id, pr: pr.ref, ...where,
+          note: `${pr.ref} cites ${id} under ${prProjects.join(', ')}; the record has it in ${projectId}`,
+        });
+        continue;
+      }
       const linksPr = [...(todo.resources ?? []), ...(todo.receipts ?? []).flatMap(receipt => receipt.resources ?? [])]
         .some(resource => resource.kind === 'pull_request' && resource.ref === pr.ref);
       const done = todo.status === 'done';
-      if (done && !linksPr) {
+      if (done && !linksPr && pr.merged && mergedBeforeDone(pr.mergedAt, todo.completedAt)) {
+        actions.push({ kind: 'unchanged', id, pr: pr.ref, ...where, note: 'merged before the TODO closed' });
+      } else if (done && !linksPr) {
         actions.push({ kind: 'done', id, pr: pr.ref, ...where, note: worksOnDoneNote(pr.ref, id) });
       } else if (closing && pr.merged && !done) {
         actions.push({ kind: 'close', id, pr: pr.ref, ...where });

@@ -18,7 +18,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
 import {
-  expandTodoId, isPullRequestRef, linkedPullRequests, locateTodo, normalizePullRequestRef, todoCreateSchema, todoRecords, todoUpdateSchema,
+  ambiguousPrefixMessage, expandTodoId, isPullRequestRef, todoIdCandidates, linkedPullRequests, locateTodo, normalizePullRequestRef, todoCreateSchema, todoRecords, todoUpdateSchema,
 } from '../backend/lib/todos.js';
 import { planPullRequestActions, type PullRequestAction, type PullRequestText } from '../backend/lib/pr-links.js';
 import type { Briefed, Canopy, CanopyArchive, Check, FileCanopy, Priority } from '../shared/types.js';
@@ -237,12 +237,6 @@ export function buildTodos(
 }
 
 /** A unique prefix of an X-form ID names that ID; anything else is looked up as typed. */
-function idFromPrefix(ids: string[], ref: string): string {
-  const typed = ref.trim().toUpperCase();
-  if (ids.includes(ref) || !/^[A-Z][A-Z0-9]*-X[0-9A-F]{1,9}$/.test(typed)) return ref;
-  const matches = new Set(ids.filter(id => id.startsWith(typed)));
-  return matches.size === 1 ? [...matches][0] : ref;
-}
 
 export function buildTodoHistory(
   canopy: Canopy,
@@ -253,9 +247,10 @@ export function buildTodoHistory(
     ? Object.keys(canopy.projects ?? {}).find(key => key === opts.project || canopy.projects![key].id === opts.project) ?? opts.project
     : undefined;
   const records = todoRecords(canopy, archive, opts.archive);
-  const wantedId = opts.id === undefined ? undefined : idFromPrefix(records.map(row => row.item.id), opts.id);
+  const candidates = opts.id === undefined ? [] : todoIdCandidates(records.map(row => row.item.id), opts.id);
+  const wanted = opts.id === undefined ? undefined : candidates.length ? candidates : [opts.id];
   const rows = records.filter(row =>
-    (!wantedId || row.item.id === wantedId) && (!opts.file || row.filePath === opts.file)
+    (!wanted || wanted.includes(row.item.id)) && (!opts.file || row.filePath === opts.file)
     && (!project || row.projectId === project)
     && (!opts.sourceFile || row.item.sourceComment?.file === opts.sourceFile)
     && (!opts.sourceComment || row.item.sourceComment?.commentId === opts.sourceComment));
@@ -272,7 +267,8 @@ export function buildTodoHistory(
     const briefed = briefedLines(item, '  ').map(line => `\n${line}`).join('');
     return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${briefed}${source}${linked}`;
   });
-  if (opts.id && rows.length > 1) lines.push(`\n${rows.length} matches for ${opts.id}. Use the owning scope to disambiguate.`);
+  if (candidates.length > 1) lines.push(`\n${ambiguousPrefixMessage(opts.id!, candidates)}`);
+  else if (opts.id && rows.length > 1) lines.push(`\n${rows.length} matches for ${opts.id}. Use the owning scope to disambiguate.`);
   if (omitted) lines.push(`\n${omitted} more TODOs. Use --limit ${rows.length} to see all.`);
   return lines.join('\n');
 }
@@ -299,7 +295,7 @@ function run() {
 Create one TODO: canopytag todos add --help
 Update one TODO: canopytag todos update <id> --help
 Reopen one TODO: canopytag todos restore <id> --help
-Close one TODO:  canopytag todos done <id> --receipt <pr|summary>
+Close one TODO:  canopytag todo done <id> --receipt <pr|summary>
 Apply PR text:   canopytag todos from-pr --pr-json pr.json   (Closes: closes, Tracks: links)
 
 Options:
@@ -636,7 +632,7 @@ async function runDone(args: string[]): Promise<void> {
     },
   });
   if (values.help) {
-    console.log(`Usage: canopytag todos done <id> --receipt <ref> [--summary <text>] [options]
+    console.log(`Usage: canopytag todo done <id> --receipt <ref> [--summary <text>] [options]
 
 Marks a TODO done and records what finished it.
 
@@ -652,7 +648,7 @@ Marks a TODO done and records what finished it.
 To close TODOs from a merged pull request's Closes: lines, use canopytag todos from-pr.`);
     return;
   }
-  if (positionals.length !== 1) throw new Error('Provide one TODO ID. See canopytag todos done --help.');
+  if (positionals.length !== 1) throw new Error('Provide one TODO ID. See canopytag todo done --help.');
   const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
   if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
   const canopyPath = resolveCanopyPath(values.repo);
@@ -685,10 +681,13 @@ export function pullRequestTexts(json: string, source: string): PullRequestText[
     const { number, ref, body, state, mergedAt, merged } = record as Record<string, unknown>;
     const prRef = typeof ref === 'string' && ref.trim() ? ref.trim() : Number.isInteger(number) ? `#${number}` : undefined;
     if (!prRef) throw new Error(`Pull request ${index + 1} in ${source} needs a numeric "number" or a "ref".`);
+    const isMerged = merged === true || Boolean(mergedAt) || String(state ?? '').toUpperCase() === 'MERGED';
     return {
       ref: prRef,
       body: typeof body === 'string' ? body : '',
-      merged: merged === true || Boolean(mergedAt) || String(state ?? '').toUpperCase() === 'MERGED',
+      merged: isMerged,
+      ...(typeof mergedAt === 'string' && mergedAt ? { mergedAt } : {}),
+      ...(!isMerged && String(state ?? '').toUpperCase() === 'CLOSED' ? { closed: true } : {}),
     };
   });
 }
@@ -794,7 +793,8 @@ File and project TODOs follow the same rule. Unknown or ambiguous IDs are report
   const count = (kind: string) => actions.filter(action => action.kind === kind).length;
   lines.push(`${values['dry-run'] ? 'Plan' : 'Applied'}: ${count('close')} closed, ${count('link')} linked, ${count('unchanged')} unchanged, `
     + `${count('done')} already done, ${count('missing')} missing, ${count('ambiguous')} ambiguous, ${count('not-a-todo')} not TODOs, `
-    + `${count('not-full-id')} not full IDs.`);
+    + `${count('not-full-id')} not full IDs, ${count('unparsed')} unparsed, ${count('wrong-project')} wrong project, `
+    + `${count('closed-unmerged')} closed unmerged.`);
   console.log(lines.join('\n'));
 }
 
@@ -824,7 +824,9 @@ if (isDirectRun) {
     else if (process.argv[2] === 'restore') await runRestore(process.argv.slice(3));
     else if (process.argv[2] === 'done') await runDone(process.argv.slice(3));
     else if (process.argv[2] === 'from-pr') await runFromPr(process.argv.slice(3));
-    else run();
+    else if (process.argv[2] !== undefined && !process.argv[2].startsWith('-')) {
+      throw new Error(`Unknown todos subcommand "${process.argv[2]}". Use add, update, restore, done or from-pr; see canopytag todos --help.`);
+    } else run();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

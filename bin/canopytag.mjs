@@ -93,7 +93,7 @@ Commands:
   publish-check  Scan unpushed commits and changes for private terms
 
 Run \`canopytag <command> --help\` for command-specific options.
-Global: --repo <path> or REPO_ROOT env to target a specific repo.
+Global: --repo <path> or REPO_ROOT env to target a specific repo. --version prints the version.
 
 Opening the web UI (humans):
   From a CanopyTag checkout, run \`npm run dev\` and open http://localhost:5180
@@ -105,6 +105,14 @@ Opening the web UI (humans):
 `;
 
 const command = process.argv[2];
+
+if (command === '--version' || command === '-v') {
+  const { version } = require('../package.json');
+  const commit = spawnSync('git', ['-C', join(__dirname, '..'), 'rev-parse', '--short', 'HEAD'], { encoding: 'utf-8' });
+  const sha = commit.status === 0 ? commit.stdout.trim() : '';
+  process.stdout.write(`canopytag ${version}${sha ? ` (${sha})` : ''}\n`);
+  process.exit(0);
+}
 
 if (!command || command === '--help' || command === '-h') {
   process.stdout.write(HELP);
