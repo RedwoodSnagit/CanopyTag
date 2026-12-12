@@ -36,6 +36,7 @@ import {
   TASK_DEPENDENCY_TYPES as TASK_DEPENDENCY_TYPE_VALUES,
 } from '../shared/types.js';
 import { discoverTrackedFiles } from './coverage.js';
+import { inspectMergeDriverSetup } from './setup.js';
 import {
   resolveCanopyPath,
   resolveRepoRoot,
@@ -85,6 +86,8 @@ export interface DoctorEvidence {
   gitDates?: Map<string, string>;
   pendingAgentReviews?: number;
   manifestError?: string;
+  /** Findings about a registered metadata merge driver (setup.ts inspectMergeDriverSetup). */
+  mergeDriverIssues?: DoctorIssue[];
   pathExists?: (relativePath: string) => boolean;
   pathKind?: (relativePath: string) => 'file' | 'directory' | undefined;
   issueLimit?: number;
@@ -914,6 +917,7 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
       suggestion: 'Review canopytag/agent_manifest.json or use the Activity view.',
     });
   }
+  for (const issue of evidence.mergeDriverIssues ?? []) add(issue);
   if (evidence.manifestError) {
     add({
       severity: 'error',
@@ -1090,6 +1094,7 @@ export function buildDoctorFromRepo(
     gitDates,
     pendingAgentReviews,
     manifestError,
+    mergeDriverIssues: (() => { try { return inspectMergeDriverSetup(repoRoot); } catch { return []; } })(),
     issueLimit,
     pathKind: relativePath => repoPathKind(repoRoot, relativePath),
     pathExists: relativePath => repoPathKind(repoRoot, relativePath) !== undefined,
