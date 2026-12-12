@@ -11,7 +11,7 @@ import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
 import { unsafeRepoPathReason } from '../../shared/repo-paths.js';
 import { reserveTodoId } from './canopy.js';
 import { createRecordId } from './record-id.js';
-import { BriefError, briefedInputSchema, briefValue, checksValue, labelChecks } from './briefs.js';
+import { BriefError, briefedInputSchema, briefValue, checkContent, checksValue, labelChecks } from './briefs.js';
 
 const scopeSchema = {
   file: z.string().min(1).optional().describe('Exact repo-relative file path. Mutually exclusive with project.'),
@@ -122,6 +122,21 @@ export function checkRef(checks: readonly Check[] | undefined, value: string, to
     throw new TodoError(`TODO ${todoId} has no check "${value}". Its checks: ${names}.`);
   }
   return found.label ?? String(index + 1);
+}
+
+/**
+ * Receipts that name a check by number, written before checks had labels,
+ * are rewritten to name the label of the check at that number, matched to
+ * the new list by content. Numbers would otherwise drift when the list moves.
+ */
+export function pinNumberedReceipts(receipts: readonly ActionReceipt[], before: readonly Check[], after: readonly Check[]): ActionReceipt[] {
+  const content = checkContent;
+  return receipts.map(receipt => {
+    if (receipt.check === undefined || !/^\d+$/.test(receipt.check)) return receipt;
+    const old = before[Number(receipt.check) - 1];
+    const now = old && after.find(item => content(item) === content(old));
+    return now?.label ? { ...receipt, check: now.label } : receipt;
+  });
 }
 
 /** A receipt's check reference as prose: a label as written, a number as "check 2". */
@@ -291,7 +306,7 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
   if (params.tags !== undefined) patch.tags = params.tags;
   try {
     if (params.brief !== undefined) patch.brief = briefValue(params.brief);
-    if (params.checks !== undefined) patch.checks = checksValue(params.checks);
+    if (params.checks !== undefined) patch.checks = checksValue(params.checks, todo.checks);
   } catch (error) {
     if (error instanceof BriefError) throw new TodoError(error.message);
     throw error;
@@ -308,11 +323,15 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
   if (params.validates !== undefined && (patch.checks ?? todo.checks)?.some(item => !item.label)) {
     patch.checks = labelChecks(patch.checks ?? todo.checks!);
   }
+  if (patch.checks && todo.receipts?.some(receipt => receipt.check !== undefined && /^\d+$/.test(receipt.check))) {
+    const pinned = pinNumberedReceipts(todo.receipts, todo.checks ?? [], patch.checks);
+    if (!isDeepStrictEqual(pinned, todo.receipts)) patch.receipts = pinned;
+  }
   const check = params.validates === undefined ? undefined : checkRef(patch.checks ?? todo.checks, params.validates, todo.id);
   const summary = params.receipt
     ?? (check !== undefined ? `${prRef ?? 'Evidence'} validates ${checkLabel(check)}` : prRef && `Linked pull request ${prRef}`);
   if (summary !== undefined) {
-    const receipts = todo.receipts ?? [];
+    const receipts = patch.receipts ?? todo.receipts ?? [];
     const linksPr = (receipt: ActionReceipt) =>
       !prRef || (receipt.resources ?? []).some(resource => resource.kind === 'pull_request' && resource.ref === prRef);
     // Repeating a write records nothing new: the same summary from the same

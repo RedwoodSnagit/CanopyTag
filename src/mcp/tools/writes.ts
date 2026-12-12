@@ -158,7 +158,7 @@ export function handleUpdateProject(canopyPath: string, params: {
     stateLine = { outcome, health, updatedAt: new Date().toISOString(), updatedBy: author };
   }
   const brief = params.brief === undefined ? undefined : briefValue(params.brief);
-  const checks = params.checks === undefined ? undefined : checksValue(params.checks);
+  const checks = params.checks === undefined ? undefined : checksValue(params.checks, project.checks);
   const before: Partial<Project> = {};
   const changed: Array<keyof Project> = [];
 
