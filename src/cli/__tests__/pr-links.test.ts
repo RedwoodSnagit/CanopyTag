@@ -7,10 +7,22 @@ import { parsePullRequestLinks, planPullRequestActions } from '../../backend/lib
 import { isPullRequestRef } from '../../backend/lib/todos';
 import { doneUpdate, pullRequestTexts } from '../todos';
 
+describe('pullRequestTexts', () => {
+  it('keeps the merge time and marks a pull request closed without merging', () => {
+    expect(pullRequestTexts(JSON.stringify([
+      { number: 1, state: 'CLOSED', mergedAt: null, body: 'Tracks: RT-1' },
+      { number: 2, state: 'MERGED', mergedAt: '2026-12-01T00:00:00Z', body: '' },
+    ]), 'test')).toEqual([
+      { ref: '#1', body: 'Tracks: RT-1', merged: false, closed: true },
+      { ref: '#2', body: '', merged: true, mergedAt: '2026-12-01T00:00:00Z' },
+    ]);
+  });
+});
+
 describe('parsePullRequestLinks', () => {
   it('separates Closes: from Tracks:, and a closed ID is not also tracked', () => {
     const body = 'Summary\n\nCloses: RT-012, RT-013\nTracks: RT-012 · RT-020 · PRJ-002\n';
-    expect(parsePullRequestLinks(body)).toEqual({ closes: ['RT-012', 'RT-013'], tracks: ['RT-020', 'PRJ-002'], notFull: [] });
+    expect(parsePullRequestLinks(body)).toEqual({ closes: ['RT-012', 'RT-013'], tracks: ['RT-020', 'PRJ-002'], notFull: [], unparsed: [], lowercase: [] });
   });
 
   it('accepts list, quote, and bold forms and random IDs', () => {
@@ -20,8 +32,19 @@ describe('parsePullRequestLinks', () => {
 
   it('reports a prefix or the 20-character form as not a full ID, and never matches it', () => {
     expect(parsePullRequestLinks('Closes: RT-XB01 · RT-XA0123456789ABCDEF123 · RT-XA012345678')).toEqual({
-      closes: ['RT-XA012345678'], tracks: [], notFull: ['RT-XB01', 'RT-XA0123456789ABCDEF123'],
+      closes: ['RT-XA012345678'], tracks: [], notFull: ['RT-XB01', 'RT-XA0123456789ABCDEF123'], unparsed: [], lowercase: [],
     });
+  });
+
+  it('accepts hand-named record IDs and reports IDs in prose or small letters instead of dropping them', () => {
+    expect(parsePullRequestLinks('Tracks: RELEASE-BRIDGE · PRJ-008').tracks).toEqual(['RELEASE-BRIDGE', 'PRJ-008']);
+    expect(parsePullRequestLinks('Tracks: RT-X94').notFull).toEqual(['RT-X94']);
+    expect(parsePullRequestLinks('Tracks: CanopyTag PRJ-002')).toMatchObject({ tracks: [], unparsed: [] });
+    expect(parsePullRequestLinks('Closes: RT-053, RT-060 and RT-058')).toMatchObject({ closes: ['RT-053'], unparsed: ['RT-060', 'RT-058'] });
+    expect(parsePullRequestLinks('Tracks: RT-077 / PRJ-014').unparsed).toEqual(['RT-077', 'PRJ-014']);
+    expect(parsePullRequestLinks('Tracks: PRJ-015 (records live on the other branch')).toMatchObject({ tracks: ['PRJ-015'], unparsed: [] });
+    expect(parsePullRequestLinks('Tracks: PRJ-013 (see RT-075)')).toMatchObject({ tracks: ['PRJ-013'], unparsed: ['RT-075'] });
+    expect(parsePullRequestLinks('Closes: rt-xab12345678')).toMatchObject({ closes: [], lowercase: ['rt-xab12345678'] });
   });
 
   it('ignores prose, template placeholders, HTML comments, and other repositories', () => {
@@ -29,6 +52,45 @@ describe('parsePullRequestLinks', () => {
     expect(parsePullRequestLinks('Closes: <TODO-id>').closes).toEqual([]);
     expect(parsePullRequestLinks('<!--\nCloses: RT-001\n-->').closes).toEqual([]);
     expect(parsePullRequestLinks('Closes: RT-004 · OtherRepo RT-009').closes).toEqual(['RT-004']);
+  });
+});
+
+describe('planPullRequestActions', () => {
+  type Place = { file?: string; projectId?: string; todo: { status: string; completedAt?: string } };
+  const places: Record<string, Place> = {
+    'RT-1': { projectId: 'PRJ-A', todo: { status: 'open' } },
+    'FT-1': { file: 'src/a.ts', todo: { status: 'open' } },
+    'RT-D': { projectId: 'PRJ-A', todo: { status: 'done', completedAt: '2026-12-05T00:00:00Z' } },
+    'RELEASE-BRIDGE': { projectId: 'PRJ-A', todo: { status: 'open' } },
+  };
+  const kinds = (body: string, pr: Partial<{ merged: boolean; mergedAt: string; closed: boolean }> = {}) =>
+    planPullRequestActions([{ ref: '#9', body, merged: false, ...pr }], id => places[id] ? [places[id]] : [], id => id.startsWith('PRJ-'))
+      .map(action => `${action.kind} ${action.id}`);
+
+  it('skips a project TODO cited under another project, for links and closes alike, never for file TODOs', () => {
+    expect(kinds('Tracks: RT-1 · PRJ-B')).toEqual(['wrong-project RT-1']);
+    expect(kinds('Tracks: RT-1 · PRJ-A, PRJ-B')).toEqual(['link RT-1']);
+    expect(kinds('Tracks: RT-1')).toEqual(['link RT-1']);
+    expect(kinds('Tracks: FT-1 · PRJ-B')).toEqual(['link FT-1']);
+    expect(kinds('Closes: RT-1\nTracks: PRJ-B', { merged: true })).toEqual(['wrong-project RT-1']);
+    const [action] = planPullRequestActions([{ ref: '#9', body: 'Tracks: RT-1 · PRJ-B', merged: false }],
+      id => places[id] ? [places[id]] : [], id => id.startsWith('PRJ-'));
+    expect(action).toMatchObject({ projectId: 'PRJ-A', note: '#9 cites RT-1 under PRJ-B; the record has it in PRJ-A' });
+  });
+
+  it('links a hand-named ID, reports an unknown one, and reports IDs in prose', () => {
+    expect(kinds('Tracks: RELEASE-BRIDGE · PRJ-A')).toEqual(['link RELEASE-BRIDGE']);
+    expect(kinds('Tracks: HISTORY-BACKLOG')).toEqual(['missing HISTORY-BACKLOG']);
+    expect(kinds('Closes: RT-1, FT-1 and RT-D')).toEqual(['unparsed FT-1', 'unparsed RT-D', 'link RT-1']);
+  });
+
+  it('does nothing for a pull request closed without merging', () => {
+    expect(kinds('Tracks: RT-1', { closed: true })).toEqual(['closed-unmerged -']);
+  });
+
+  it('treats a pull request that merged before its TODO closed as history, not as work on a done TODO', () => {
+    expect(kinds('Tracks: RT-D', { merged: true, mergedAt: '2026-12-04T00:00:00Z' })).toEqual(['unchanged RT-D']);
+    expect(kinds('Tracks: RT-D', { merged: true, mergedAt: '2026-12-06T00:00:00Z' })).toEqual(['done RT-D']);
   });
 });
 

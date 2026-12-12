@@ -232,3 +232,30 @@ describe('todos table', () => {
     expect(lines[header + 1].length).toBeGreaterThanOrEqual(lines[header].trimEnd().length);
   });
 });
+
+describe('TODO IDs typed by a person', () => {
+  const task = (id: string) => ({ id, text: `Task ${id}`, priority: 2 as const, status: 'open' as const, createdAt: '2026-08-01T00:00:00Z', createdBy: 'human' as const });
+  const canopy: Canopy = {
+    version: 1, repoRoot: '', features: {},
+    files: { 'src/a.ts': { todos: [task('RT-XAB12345678'), task('RT-XAB98765432'), task('RT-XAB')] } },
+  };
+
+  it('resolves exact as typed, then in capitals, then by prefix', async () => {
+    const { expandTodoId } = await import('../../backend/lib/todos');
+    expect(expandTodoId(canopy, 'rt-xab12345678')).toBe('RT-XAB12345678');
+    expect(expandTodoId(canopy, 'RT-XAB9')).toBe('RT-XAB98765432');
+    expect(expandTodoId(canopy, 'RT-XAB')).toBe('RT-XAB');  // an exact ID beats a prefix of others
+    expect(() => expandTodoId(canopy, 'RT-XAB1234567')).not.toThrow();
+    expect(() => expandTodoId({ ...canopy, files: { 'src/a.ts': { todos: [task('RT-XAB12345678'), task('RT-XAB98765432')] } } }, 'RT-XA'))
+      .toThrow('RT-XA starts 2 TODO IDs (RT-XAB12345678, RT-XAB98765432); type more of the ID.');
+  });
+
+  it('todos --id with a shared prefix lists the candidates instead of "No TODOs match."', () => {
+    const shared: Canopy = { ...canopy, files: { 'src/a.ts': { todos: [task('RT-XAB12345678'), task('RT-XAB98765432')] } } };
+    const output = buildTodoHistory(shared, { version: 1, items: [] }, { id: 'rt-xab' });
+    expect(output).toContain('RT-XAB12345678');
+    expect(output).toContain('RT-XAB98765432');
+    expect(output).toContain('rt-xab starts 2 TODO IDs');
+    expect(output).not.toContain('No TODOs match.');
+  });
+});
