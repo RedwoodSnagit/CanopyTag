@@ -230,10 +230,10 @@ describe('loadPullRequests', () => {
     const { loadPullRequests } = await import('../status');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'canopytag-prs-'));
     try {
-      fs.writeFileSync(path.join(dir, 'open.json'), JSON.stringify([{ number: 495, state: 'OPEN', body: '' }, { number: 700, state: 'OPEN', body: '' }]));
-      fs.writeFileSync(path.join(dir, 'merged.json'), JSON.stringify([{ number: 700, state: 'MERGED', mergedAt: '2026-12-09T00:00:00Z', body: '' }]));
+      fs.writeFileSync(path.join(dir, 'open.json'), JSON.stringify([{ number: 41, state: 'OPEN', body: '' }, { number: 42, state: 'OPEN', body: '' }]));
+      fs.writeFileSync(path.join(dir, 'merged.json'), JSON.stringify([{ number: 42, state: 'MERGED', mergedAt: '2026-12-09T00:00:00Z', body: '' }]));
       const records = loadPullRequests(['open.json', 'merged.json'], dir);
-      expect(records.map(record => `${record.number} ${record.state}`)).toEqual(['495 OPEN', '700 MERGED']);
+      expect(records.map(record => `${record.number} ${record.state}`)).toEqual(['41 OPEN', '42 MERGED']);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
