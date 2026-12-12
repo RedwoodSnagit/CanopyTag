@@ -248,8 +248,16 @@ applies one rule to file and project TODOs alike:
 - A done TODO is never written to. A pull request that names one is reported,
   "#11 works on done RT-002: reopen it or open a follow-up", here and in
   `status --glance`.
-- Project IDs only group the pull request. Unknown or ambiguous IDs are
+- Project IDs group the pull request and guard it: a project TODO cited
+  under projects that do not include its own is reported as `wrong-project`
+  and not written, since a numbered ID may have been reused on another
+  branch. File TODOs are not checked this way. Unknown or ambiguous IDs are
   reported, never guessed or created.
+- Any record ID works on these lines, including hand-named ones; CanopyTag
+  mints the `X` form. Write each ID as its own part. IDs inside prose
+  ("RT-1 and RT-2", "RT-1 / PRJ-2") or in small letters are reported as
+  `unparsed`, never linked. A part such as `PRJ-013 (launch polish)` counts
+  its leading ID. A pull request closed without merging links nothing.
 
 `from-pr` is the audit and repair path, not the usual way to close. Run it on
 the default branch over recently merged pull requests: a merged `Closes:` whose

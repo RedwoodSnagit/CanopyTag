@@ -193,6 +193,17 @@ describe('closing TODOs from the CLI', { timeout: 30_000 }, () => {
   });
   afterEach(() => fs.rmSync(repoRoot, { recursive: true, force: true }));
 
+  it('rejects an unknown todos subcommand, and the CLI reports its version', () => {
+    const bogus = todo(['bogus', 'RT-1']);
+    expect(bogus.status).toBe(1);
+    expect(bogus.stderr).toContain('Unknown todos subcommand "bogus"');
+    const bin = path.resolve(__dirname, '..', '..', '..', 'bin', 'canopytag.mjs');
+    const { version } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', '..', 'package.json'), 'utf-8'));
+    const shown = spawnSync(process.execPath, [bin, '--version'], { encoding: 'utf-8' });
+    expect(shown.status).toBe(0);
+    expect(shown.stdout).toMatch(new RegExp(`^canopytag ${version.replace(/\./g, '\\.')}( \\([0-9a-f]+\\))?\\n$`));
+  });
+
   it('todos done closes a TODO with a pull request or summary receipt and refuses a project TODO without evidence', () => {
     expect(todo(['done', 'RT-1']).stderr).toContain('pass --receipt');
     const closed = todo(['done', 'RT-1', '--receipt', 'https://github.com/o/r/pull/12', '--summary', 'Parser landed']);

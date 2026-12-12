@@ -295,7 +295,7 @@ function run() {
 Create one TODO: canopytag todos add --help
 Update one TODO: canopytag todos update <id> --help
 Reopen one TODO: canopytag todos restore <id> --help
-Close one TODO:  canopytag todos done <id> --receipt <pr|summary>
+Close one TODO:  canopytag todo done <id> --receipt <pr|summary>
 Apply PR text:   canopytag todos from-pr --pr-json pr.json   (Closes: closes, Tracks: links)
 
 Options:
@@ -632,7 +632,7 @@ async function runDone(args: string[]): Promise<void> {
     },
   });
   if (values.help) {
-    console.log(`Usage: canopytag todos done <id> --receipt <ref> [--summary <text>] [options]
+    console.log(`Usage: canopytag todo done <id> --receipt <ref> [--summary <text>] [options]
 
 Marks a TODO done and records what finished it.
 
@@ -648,7 +648,7 @@ Marks a TODO done and records what finished it.
 To close TODOs from a merged pull request's Closes: lines, use canopytag todos from-pr.`);
     return;
   }
-  if (positionals.length !== 1) throw new Error('Provide one TODO ID. See canopytag todos done --help.');
+  if (positionals.length !== 1) throw new Error('Provide one TODO ID. See canopytag todo done --help.');
   const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
   if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
   const canopyPath = resolveCanopyPath(values.repo);
@@ -824,7 +824,9 @@ if (isDirectRun) {
     else if (process.argv[2] === 'restore') await runRestore(process.argv.slice(3));
     else if (process.argv[2] === 'done') await runDone(process.argv.slice(3));
     else if (process.argv[2] === 'from-pr') await runFromPr(process.argv.slice(3));
-    else run();
+    else if (process.argv[2] !== undefined && !process.argv[2].startsWith('-')) {
+      throw new Error(`Unknown todos subcommand "${process.argv[2]}". Use add, update, restore, done or from-pr; see canopytag todos --help.`);
+    } else run();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
