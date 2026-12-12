@@ -207,16 +207,17 @@ export function buildTodos(
   const maxFileCol = 40;
   const fileWidth = Math.min(fileCol, maxFileCol);
   const featureWidth = Math.min(24, Math.max(10, ...shown.map(row => row.feature.length)));
+  const idWidth = Math.max(7, ...shown.map(row => row.id.length));
 
   lines.push(
-    `${'ID'.padEnd(7)}  ${'P'.padEnd(2)}  ${'D'.padEnd(2)}  ${'STATUS'.padEnd(11)}  ${'SCOPE'.padEnd(fileWidth)}  ${'KIND'.padEnd(7)}  ${'FEATURE'.padEnd(featureWidth)}  TEXT`
+    `${'ID'.padEnd(idWidth)}  ${'P'.padEnd(2)}  ${'D'.padEnd(2)}  ${'STATUS'.padEnd(11)}  ${'SCOPE'.padEnd(fileWidth)}  ${'KIND'.padEnd(7)}  ${'FEATURE'.padEnd(featureWidth)}  TEXT`
   );
-  lines.push('-'.repeat(7 + 2 + 2 + 2 + 2 + 2 + 11 + 2 + fileWidth + 2 + 7 + 2 + featureWidth + 2 + 4));
+  lines.push('-'.repeat(idWidth + 2 + 2 + 2 + 2 + 2 + 11 + 2 + fileWidth + 2 + 7 + 2 + featureWidth + 2 + 4));
 
   for (const r of shown) {
     const fileTrunc = truncate(r.scope, fileWidth);
     lines.push(
-      `${r.id.padEnd(7)}  P${r.priority}  ${r.difficulty.padEnd(2)}  ${r.status.padEnd(11)}  ${fileTrunc.padEnd(fileWidth)}  ${r.scopeKind.padEnd(7)}  ${truncate(r.feature, featureWidth).padEnd(featureWidth)}  ${truncate(r.text, 60)}${briefedMarker(r)}`
+      `${r.id.padEnd(idWidth)}  P${r.priority}  ${r.difficulty.padEnd(2)}  ${r.status.padEnd(11)}  ${fileTrunc.padEnd(fileWidth)}  ${r.scopeKind.padEnd(7)}  ${truncate(r.feature, featureWidth).padEnd(featureWidth)}  ${truncate(r.text, 60)}${briefedMarker(r)}`
     );
   }
 

@@ -1,4 +1,4 @@
-import { TRACKABLE_RECORD_ID } from './record-id.js';
+import { LEGACY_LONG_X_ID, TRACKABLE_RECORD_ID } from './record-id.js';
 
 /**
  * Record links written in a pull request description. Two line kinds count:
@@ -127,7 +127,11 @@ export function planPullRequestActions(
   for (const pr of prs) {
     const links = parsePullRequestLinks(pr.body);
     for (const id of links.notFull) {
-      actions.push({ kind: 'not-full-id', id, pr: pr.ref, note: `${pr.ref} names ${id}, which is not a full ID; write the full ID` });
+      const short = LEGACY_LONG_X_ID.exec(id)?.[1];
+      const note = short
+        ? `${pr.ref} names ${id}, the earlier 20-character form; once the record is renamed (canopytag doctor lists it), write ${short}`
+        : `${pr.ref} names ${id}, which is not a full ID; write the full ID`;
+      actions.push({ kind: 'not-full-id', id, pr: pr.ref, note });
     }
     const wanted = [
       ...links.closes.map(id => ({ id, closing: true })),
