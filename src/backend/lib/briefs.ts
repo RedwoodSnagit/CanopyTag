@@ -54,9 +54,32 @@ export function briefWarnings(brief: string | null | undefined): string[] {
 export function checksValue(checks: readonly unknown[]): Check[] | undefined {
   const parsed = z.array(checkSchema).safeParse(checks);
   if (!parsed.success) throw new BriefError(`Invalid checks: ${parsed.error.issues.map(issue => `${issue.path.join('.')} ${issue.message}`).join('; ')}`);
-  return parsed.data.length ? parsed.data.map(check => Object.fromEntries(
+  const labels = parsed.data.map(check => check.label?.toLowerCase()).filter(Boolean);
+  const twice = labels.find((label, index) => labels.indexOf(label) !== index);
+  if (twice) throw new BriefError(`Two checks share the label "${twice}"; a label names one check.`);
+  return parsed.data.length ? labelChecks(parsed.data.map(check => Object.fromEntries(
     Object.entries(check).filter(([, value]) => value !== undefined),
-  ) as unknown as Check) : undefined;
+  ) as unknown as Check)) : undefined;
+}
+
+/**
+ * Gives each check without a label one made from its content, such as
+ * npm-test-run for `npm test -- --run`, so a validation receipt names the
+ * check itself and keeps naming it when the list is reordered. The same
+ * content gives the same label, so replacing the list keeps the labels.
+ */
+export function labelChecks(checks: readonly Check[]): Check[] {
+  const taken = new Set(checks.flatMap(check => check.label ? [check.label.toLowerCase()] : []));
+  return checks.map(check => {
+    if (check.label) return check;
+    const source = check.kind === 'objective' ? check.run : check.principles;
+    const base = source.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      .split('-').filter(Boolean).slice(0, 4).join('-').slice(0, 32).replace(/-+$/, '') || 'check';
+    let label = base;
+    for (let n = 2; taken.has(label); n++) label = `${base}-${n}`;
+    taken.add(label);
+    return { ...check, label };
+  });
 }
 
 /**
@@ -65,17 +88,26 @@ export function checksValue(checks: readonly unknown[]): Check[] | undefined {
  * itself contains "|".
  */
 export function parseCheckSpec(value: string): Check {
-  const [kind, ...parts] = value.split('|').map(part => part.trim());
+  return checksValue([checkFromSpec(value)])![0];
+}
+
+/** One spec as a check object, labelled only if the spec names it. */
+function checkFromSpec(value: string): Record<string, string | undefined> {
+  const [head, ...parts] = value.split('|').map(part => part.trim());
+  // "label: objective|..." names the check; validation receipts use the name.
+  const named = /^(.+?)\s*:\s*(objective|subjective)$/.exec(head);
+  const kind = named ? named[2] : head;
+  const label = named ? { label: named[1] } : {};
   if (kind === 'objective' && (parts.length === 2 || parts.length === 3)) {
     const [run, pass, scope] = parts;
-    return checksValue([{ kind, run, pass, ...(scope ? { scope } : {}) }])![0];
+    return { kind, run, pass, ...(scope ? { scope } : {}), ...label };
   }
   if (kind === 'subjective' && parts.length === 3) {
     const [principles, audit, judge] = parts;
-    return checksValue([{ kind, principles, audit, judge }])![0];
+    return { kind, principles, audit, judge, ...label };
   }
   throw new BriefError(
-    `Check must be objective|run|pass[|scope] or subjective|principles|audit|judge, not "${value}". `
+    `Check must be [label:]objective|run|pass[|scope] or [label:]subjective|principles|audit|judge, not "${value}". `
     + 'Use --checks-json when a command contains "|".',
   );
 }
@@ -95,5 +127,6 @@ export function parseChecksJson(value: string): Check[] {
 export function checksFromFlags(specs: string[] | undefined, json: string | undefined): Check[] | undefined {
   if (specs?.length && json !== undefined) throw new BriefError('Use --check or --checks-json, not both.');
   if (json !== undefined) return parseChecksJson(json);
-  return specs?.map(parseCheckSpec);
+  // Label the list as a whole, so two checks with the same command differ.
+  return specs === undefined ? undefined : checksValue(specs.map(checkFromSpec)) ?? [];
 }

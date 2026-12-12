@@ -366,7 +366,7 @@ Projects, features, directories, and TODOs can carry two optional fields:
 
 ```bash
 canopytag todos update DT-004 --brief "Input shape: [import notes](docs/api-guide.md#proposed-json-input)." \
-  --check "objective|python -m pytest demo/tests/test_main.py -q|exit 0|tests/test_main.py" \
+  --check "tests: objective|python -m pytest demo/tests/test_main.py -q|exit 0|tests/test_main.py" \
   --check "subjective|docs/api-guide.md#proposed-json-input|checklist: every field in the payload|feature-owner" \
   --agent-name "<model>"
 canopytag projects update PRJ-001 --brief "Plan: docs/plan.md" --checks-json '[{"kind":"objective","run":"npm test -- --run","pass":"exit 0"}]' --agent-name "<model>"
@@ -374,11 +374,16 @@ canopytag todos update DT-004 --clear brief --clear checks --agent-name "<model>
 ```
 
 `--check` replaces the list; use `--checks-json` when a command contains `|`.
-Give a check a `label` (in `--checks-json`) to name it in receipts.
+Every check has a label, which receipts use to name it. Name one with
+`label: objective|...` (or `label` in `--checks-json`); otherwise CanopyTag
+makes one from the command or principles, such as `npm-test-run`, when the
+check is written. The same content gets the same label, so a reordered or
+re-sent list keeps its receipts.
 
 Checks hold the criteria; receipts hold the evidence. Any TODO, file or
 project, takes receipts. `--validates` names the check a receipt is evidence
-for, by label or number, and records a validation receipt; a linked pull
+for, by label or number, and records a validation receipt that stores the
+label, never the number; a linked pull
 request then carries the role `validates` instead of `implements`. The check
 list in `context` and `projects` shows the evidence next to each check.
 
