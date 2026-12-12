@@ -49,7 +49,7 @@ export async function directoryRoutes(app: FastifyInstance) {
     const briefPatch: { brief?: string; checks?: Check[] } = {};
     try {
       if (brief !== undefined) briefPatch.brief = briefValue(brief);
-      if (checks !== undefined) briefPatch.checks = checksValue(checks);
+      if (checks !== undefined) briefPatch.checks = checksValue(checks, canopy.directories?.[dirPath]?.checks);
     } catch (error) {
       if (error instanceof BriefError) return reply.status(400).send({ error: error.message });
       throw error;

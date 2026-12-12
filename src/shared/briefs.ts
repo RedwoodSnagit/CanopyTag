@@ -51,7 +51,9 @@ export function formatCheck(check: Check): string {
  * that name it, or "recorded" for a receipt without one. Empty when none.
  */
 export function checkEvidence(check: Check, index: number, receipts: readonly ActionReceipt[] | undefined): string[] {
-  const names = new Set([String(index + 1), ...(check.label ? [check.label.toLowerCase()] : [])]);
+  // A number names a check only while the check has no label; labelling a
+  // list rewrites numbered receipts to the label (pinNumberedReceipts).
+  const names = new Set([check.label ? check.label.toLowerCase() : String(index + 1)]);
   const evidence = (receipts ?? []).filter(receipt => receipt.check !== undefined && names.has(receipt.check.toLowerCase()))
     .map(receipt => receipt.resources?.find(resource => resource.kind === 'pull_request')?.ref ?? 'recorded');
   return [...new Set(evidence)];

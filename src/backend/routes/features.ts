@@ -65,7 +65,7 @@ export async function featuresRoutes(app: FastifyInstance) {
     feature.promotionStatus = promotionStatus ?? existing?.promotionStatus;
     try {
       feature.brief = brief === undefined ? existing?.brief : briefValue(brief);
-      feature.checks = checks === undefined ? existing?.checks : checksValue(checks);
+      feature.checks = checks === undefined ? existing?.checks : checksValue(checks, existing?.checks);
     } catch (error) {
       if (error instanceof BriefError) return reply.status(400).send({ error: error.message });
       throw error;
