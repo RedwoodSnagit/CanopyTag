@@ -197,6 +197,10 @@ describe('closing TODOs from the CLI', { timeout: 30_000 }, () => {
     const bogus = todo(['bogus', 'RT-1']);
     expect(bogus.status).toBe(1);
     expect(bogus.stderr).toContain('Unknown todos subcommand "bogus"');
+    const help = todo(['from-pr', '--help']).stdout;
+    expect(help).toContain('reported as wrong-project and\nnot written');
+    expect(help).toContain('gh pr list --state open --limit 1000');
+    expect(help).not.toContain('only group');
     const bin = path.resolve(__dirname, '..', '..', '..', 'bin', 'canopytag.mjs');
     const { version } = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', '..', '..', 'package.json'), 'utf-8'));
     const shown = spawnSync(process.execPath, [bin, '--version'], { encoding: 'utf-8' });
@@ -278,5 +282,23 @@ describe('closing TODOs from the CLI', { timeout: 30_000 }, () => {
     fs.writeFileSync(body, 'Closes: RT-3');
     expect(todo(['from-pr', '--body', body, '--pr', '#8']).stdout).toContain('link       RT-3 #8 (project PRJ-001) — close it on that branch: canopytag todo done RT-3 --receipt "#8"');
     expect(task('RT-3').status).toBe('open');
+  });
+});
+
+describe('from-pr: suggestions and help', () => {
+  const places: Record<string, { file?: string; projectId?: string; todo: { status: string } }> = {
+    'RT-1': { projectId: 'PRJ-A', todo: { status: 'open' } },
+    'FT-1': { file: 'src/a.ts', todo: { status: 'open' } },
+  };
+  const notes = (body: string) => planPullRequestActions([{ ref: '#9', body, merged: false }],
+    id => places[id] ? [places[id]] : [], id => id.startsWith('PRJ-')).filter(action => action.kind === 'unparsed').map(action => action.note);
+
+  it('suggests the TODO\'s own project, or none, when an ID is in prose', () => {
+    expect(notes('Tracks: FT-1 and RT-1 and RT-9 / PRJ-C')).toEqual([
+      '#9 mentions FT-1 in prose; to link it, list it as its own part, such as "Tracks: FT-1"',
+      '#9 mentions RT-1 in prose; to link it, list it as its own part, such as "Tracks: RT-1 · PRJ-A"',
+      '#9 mentions RT-9 in prose; to link it, list it as its own part, such as "Tracks: RT-9"',
+      '#9 mentions PRJ-C in prose; to link it, list it as its own part, such as "Tracks: PRJ-C"',
+    ]);
   });
 });
