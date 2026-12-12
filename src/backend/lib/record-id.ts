@@ -8,7 +8,8 @@ import { randomBytes } from 'node:crypto';
  * prefix, which reading commands may resolve but nothing stores.
  * doctor reports duplicate IDs of each kind, including Activity entries.
  */
-export const TRACKABLE_RECORD_ID = /^[A-Z][A-Z0-9]*-(?:\d+|X[0-9A-F]{10})$/;
+export const RECORD_ID_BODY = '(?:\\d+|X[0-9A-F]{10})';
+export const TRACKABLE_RECORD_ID = new RegExp(`^[A-Z][A-Z0-9]*-${RECORD_ID_BODY}$`);
 export const PROJECT_ID = /^PRJ-(?:\d+|X[0-9A-F]{10})$/;
 
 /**

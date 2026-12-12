@@ -541,8 +541,10 @@ export function registerReadTools(server: McpServer): void {
     {
       project: z.string().optional().describe('Project ID or name; omit for every active project'),
       since: z.string().optional().describe('Start of "landed": an ISO date or a span such as 7d or 2w (default 7d)'),
-      pull_requests_file: z.string().optional().describe(
-        'Repo-relative JSON from gh pr list --state all --json number,title,state,isDraft,url,body,mergedAt'),
+      pull_requests_file: z.union([z.string(), z.array(z.string())]).optional().describe(
+        'Repo-relative JSON file(s) from gh pr list --json number,title,state,isDraft,url,body,mergedAt. '
+        + 'Pass every open pull request (gh pr list --state open --limit 1000) plus those merged in the window '
+        + '(--state merged --search "merged:>=YYYY-MM-DD" --limit 1000); gh lists only 30 by default, which misses old open ones.'),
       format: z.enum(['text', 'markdown', 'json']).optional(),
       limit: z.number().int().min(1).max(100).optional().describe('Items shown per list (default 10)'),
       all: z.boolean().optional().describe('Include paused and done projects'),

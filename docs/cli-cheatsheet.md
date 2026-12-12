@@ -404,8 +404,9 @@ Features and directories take the fields through the web API or by editing
 canopytag projects update PRJ-001 --state "Token refresh ships before the beta" --health on_track --agent-name "<model>"
 canopytag status
 canopytag status PRJ-001 --since 14d --format markdown
-gh pr list --state all --limit 100 --json number,title,state,isDraft,url,body,mergedAt > prs.json
-canopytag status --prs prs.json
+gh pr list --state open --limit 1000 --json number,title,state,isDraft,url,body,mergedAt > prs-open.json
+gh pr list --state merged --search "merged:>=2026-12-01" --limit 1000 --json number,title,state,isDraft,url,body,mergedAt > prs-merged.json
+canopytag status --prs prs-open.json --prs prs-merged.json
 ```
 
 `status` rolls each active project up for a status update. It leads with the
@@ -426,7 +427,10 @@ Four generated lists follow, and each open TODO appears in one of them:
 - **Next ready:** unblocked TODOs by priority. `idea` and `held` TODOs never
   appear here; held work gets its own list.
 
-`--prs` reads `gh pr list` JSON (or `-` for stdin). A pull request joins a TODO
+`--prs` reads `gh pr list` JSON (or `-` for stdin); repeat it to join several
+lists. `gh pr list` returns 30 pull requests unless given `--limit`, so export
+every open pull request, however old, and the merged ones since your window
+starts, as above. A pull request joins a TODO
 through the TODO's `--pr` receipts or a `Tracks:` line in its body; a `Tracks:`
 line naming only the project lists the pull request on its own. Without the
 list, receipt links still show, with no state. Use `--format markdown` to
@@ -436,7 +440,7 @@ MCP equivalent: `canopytag_status`.
 ### One Screen Across Projects
 
 ```bash
-canopytag status --glance --prs prs.json
+canopytag status --glance --prs prs-open.json --prs prs-merged.json
 canopytag status --glance --audit
 canopytag status --glance --ref origin/main
 ```
@@ -482,7 +486,7 @@ Pass the log with `--claims`, or set `CANOPYTAG_CLAIMS_JSONL`. Shared defaults
 can live in `canopytag/settings.json`:
 
 ```json
-{ "glance": { "since": "14d", "prs": "prs.json" } }
+{ "glance": { "since": "14d", "prs": ["prs-open.json", "prs-merged.json"] } }
 ```
 
 Paths there resolve against the repository; keep machine-specific paths out of

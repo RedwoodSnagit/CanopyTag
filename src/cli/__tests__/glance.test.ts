@@ -169,3 +169,73 @@ describe('glance at a Git ref', { timeout: 30_000 }, () => {
     }
   });
 });
+
+describe('glance: verification fixes', () => {
+  const NOW2 = new Date('2026-12-10T12:00:00Z');
+  const task = (id: string, status: string, extra: object = {}) =>
+    ({ id, text: `Task ${id}`, priority: 2, status, createdAt: '2026-12-01T00:00:00Z', createdBy: 'human', ...extra });
+  const canopyWith = (todos: object[]) => ({
+    version: 1, repoRoot: '', features: {}, files: {},
+    projects: {
+      'PRJ-A': { id: 'PRJ-A', name: 'A', status: 'active', createdAt: '2026-12-01', createdBy: 'human', todos },
+      'PRJ-B': { id: 'PRJ-B', name: 'B', status: 'active', createdAt: '2026-12-01', createdBy: 'human', todos: [] },
+    },
+  }) as unknown as Parameters<typeof buildGlance>[0]['canopy'];
+  const claim = (summary: string) => ({ id: summary, owner: 'agent-ten', summary, expiresAt: '2026-12-10T16:00:00Z', source: 'log' as const });
+
+  it('matches 10-character IDs in claim text, and never inside a longer ID', () => {
+    const result = buildGlance({
+      canopy: canopyWith([task('RT-XA0B1C2D3E4', 'in_progress')]),
+      label: 'x', since: new Date('2026-12-03T00:00:00Z'), now: NOW2,
+      claims: [claim('Spike on RT-XA0B1C2D3E4 fixtures'), claim('Look at RT-XFFFFFFFFFF'), claim('Old RT-XA0B1C2D3E4F5A6B7C8D9 note')],
+    } as Parameters<typeof buildGlance>[0]);
+    const running = result.lines.join('\n');
+    expect(running).toMatch(/Spike on RT-XA0B1C2D3E4 fixtures.*RT-XA0B1C2D3E4/);
+    expect(running).not.toContain('(in progress) Task RT-XA0B1C2D3E4');
+    expect(result.gaps.missing).toContainEqual(expect.stringContaining('RT-XFFFFFFFFFF'));
+    expect(result.gaps.missing.join('\n')).not.toContain('RT-XA0B1C2D3E4F');
+  });
+
+  it('names the pull request that cites a TODO under the wrong project, never one that cites it rightly', () => {
+    const result = buildGlance({
+      canopy: canopyWith([task('RT-1', 'open')]),
+      label: 'x', since: new Date('2026-12-03T00:00:00Z'), now: NOW2,
+      pullRequests: [
+        { number: 1, title: 'Right', state: 'MERGED', mergedAt: '2026-12-08T00:00:00Z', body: 'Tracks: RT-1 · PRJ-A' },
+        { number: 2, title: 'Wrong', state: 'OPEN', body: 'Tracks: RT-1 · PRJ-B' },
+      ],
+    } as Parameters<typeof buildGlance>[0]);
+    const checks = result.needsYou.filter(line => line.includes('check?'));
+    expect(checks).toEqual(['  check?   RT-1 #2 open under PRJ-B; the record has it in PRJ-A']);
+  });
+
+  it('lists IDs on PR lines that were not linked in record health', () => {
+    const result = buildGlance({
+      canopy: canopyWith([task('RT-1', 'open')]),
+      label: 'x', since: new Date('2026-12-03T00:00:00Z'), now: NOW2, audit: true,
+      pullRequests: [{ number: 3, title: 'Old IDs', state: 'OPEN', body: 'Tracks: RT-XA0123456789ABCDEF123, RT-XB01, RT-1 and RT-2 · PRJ-A' }],
+    } as Parameters<typeof buildGlance>[0]);
+    expect(result.gaps.notFull).toEqual([
+      'RT-XA0123456789ABCDEF123 cited by #3: the earlier 20-character form; the record should name it RT-XA012345678',
+      'RT-XB01 cited by #3: not a full ID',
+      'RT-1 mentioned by #3 in prose or small letters: not linked',
+      'RT-2 mentioned by #3 in prose or small letters: not linked',
+    ]);
+    expect(result.lines.join('\n')).toContain('4 unlinked IDs');
+  });
+});
+
+describe('loadPullRequests', () => {
+  it('joins several exports, one record per number', async () => {
+    const { loadPullRequests } = await import('../status');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'canopytag-prs-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'open.json'), JSON.stringify([{ number: 495, state: 'OPEN', body: '' }, { number: 700, state: 'OPEN', body: '' }]));
+      fs.writeFileSync(path.join(dir, 'merged.json'), JSON.stringify([{ number: 700, state: 'MERGED', mergedAt: '2026-12-09T00:00:00Z', body: '' }]));
+      const records = loadPullRequests(['open.json', 'merged.json'], dir);
+      expect(records.map(record => `${record.number} ${record.state}`)).toEqual(['495 OPEN', '700 MERGED']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

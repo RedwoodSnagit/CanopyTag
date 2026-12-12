@@ -323,16 +323,35 @@ export function parseSince(value: string, now = new Date()): Date {
 }
 
 /** Reads a pull request list from a file (relative to `base`) or from stdin with "-". */
-export function loadPullRequests(file: string, base: string): PullRequestRecord[] {
-  const source = file === '-' ? 'stdin' : file;
-  const text = file === '-' ? fs.readFileSync(0, 'utf-8') : fs.readFileSync(path.resolve(base, file), 'utf-8');
-  return readPullRequestList(text, source);
+/**
+ * Reads one or more pull request lists, such as open PRs and recently
+ * merged PRs exported separately, and joins them. A number listed twice
+ * keeps its last record.
+ */
+export function loadPullRequests(files: string | string[], base: string): PullRequestRecord[] {
+  const byNumber = new Map<number, PullRequestRecord>();
+  for (const file of Array.isArray(files) ? files : [files]) {
+    const source = file === '-' ? 'stdin' : file;
+    const text = file === '-' ? fs.readFileSync(0, 'utf-8') : fs.readFileSync(path.resolve(base, file), 'utf-8');
+    for (const record of readPullRequestList(text, source)) byNumber.set(record.number, record);
+  }
+  return [...byNumber.values()];
+}
+
+/** The export command that covers every open pull request, however old, plus those merged since a date. */
+export const PR_EXPORT_HELP = `gh pr list --state open --limit 1000 --json number,title,state,isDraft,url,body,mergedAt > prs-open.json
+gh pr list --state merged --search "merged:>=YYYY-MM-DD" --limit 1000 --json number,title,state,isDraft,url,body,mergedAt > prs-merged.json`;
+
+function oldestExport(files: string | string[] | undefined, base: string): Date | undefined {
+  const times = (Array.isArray(files) ? files : files ? [files] : []).filter(file => file !== '-')
+    .map(file => fs.statSync(path.resolve(base, file)).mtime);
+  return times.length ? new Date(Math.min(...times.map(time => time.getTime()))) : undefined;
 }
 
 export interface GlanceRepoOptions {
   since?: string;
-  /** Pull request list file; relative paths resolve against prsBase. */
-  prs?: string;
+  /** Pull request list files; relative paths resolve against prsBase. */
+  prs?: string | string[];
   prsBase?: string;
   /** JSONL claim log; relative paths resolve against the current directory. */
   claims?: string;
@@ -364,7 +383,7 @@ export function glanceForRepo(repoRoot: string, options: GlanceRepoOptions = {})
     now,
     pullRequests: prs ? loadPullRequests(prs, options.prsBase ?? repoRoot) : undefined,
     // A pull request export is a snapshot; its age tells the reader how far to trust it.
-    prsAsOf: prs && prs !== '-' ? fs.statSync(path.resolve(options.prsBase ?? repoRoot, prs)).mtime : undefined,
+    prsAsOf: oldestExport(prs, options.prsBase ?? repoRoot),
     claims: [
       ...fromWorkClaims(readActiveWork(resolveActiveWorkPath(repoRoot)).claims, now),
       ...(claimLog ? loadClaimLog(claimLog, now) : []),
@@ -379,7 +398,7 @@ function run(): void {
     options: {
       ...CORE_OPTIONS,
       since: { type: 'string' },
-      prs: { type: 'string' },
+      prs: { type: 'string', multiple: true },
       format: { type: 'string' },
       limit: { type: 'string', short: 'n' },
       all: { type: 'boolean', short: 'a' },
@@ -399,8 +418,10 @@ landed since a date, in flight, needs a human, and next ready by priority.
 Options:
   -r, --repo <path>       Repo root (default: cwd)
       --since <when>      Start of "landed": a date, or a span such as 7d or 2w (default 7d)
-      --prs <file|->      Pull request list to join on Tracks lines and receipts, from:
-                          gh pr list --state all --limit 100 --json number,title,state,isDraft,url,body,mergedAt
+      --prs <file|->      Pull request list to join on Tracks and Closes lines and receipts (repeat
+                          to join several). Export every open pull request, however old, plus
+                          those merged since --since; gh's default limit of 30 misses old open ones:
+${PR_EXPORT_HELP.split('\n').map(line => `                            ${line}`).join('\n')}
       --format <format>   text, markdown, or json
   -n, --limit <count>     Items shown per list (default 10)
   -a, --all               Include paused and done projects

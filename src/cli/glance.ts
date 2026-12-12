@@ -15,7 +15,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { parsePullRequestLinks, worksOnDoneNote } from '../backend/lib/pr-links.js';
+import { mergedBeforeDone, parsePullRequestLinks, worksOnDoneNote, wrongProjectFor } from '../backend/lib/pr-links.js';
+import { LEGACY_LONG_X_ID, RECORD_ID_BODY } from '../backend/lib/record-id.js';
 import type { Canopy, Task, WorkClaim } from '../shared/types.js';
 import { linkedPullRequests } from '../backend/lib/todos.js';
 import { buildProjectStatus, type PullRequestRecord } from './status.js';
@@ -55,6 +56,8 @@ export interface GlanceRecordGaps {
   mergedNotClosed: string[];
   /** Pull requests open, or merged after the TODO was done, that name a done TODO they do not link. */
   worksOnDone: string[];
+  /** IDs on Closes:/Tracks: lines that were not linked: prefixes, the 20-character form, prose, small letters. */
+  notFull: string[];
   stale: string[];
 }
 
@@ -145,7 +148,7 @@ export function fromWorkClaims(claims: WorkClaim[], now = new Date()): GlanceCla
 export interface GlanceSettings {
   since?: string;
   claims?: string;
-  prs?: string;
+  prs?: string | string[];
 }
 
 /**
@@ -164,7 +167,9 @@ export function readGlanceSettings(repoRoot: string): GlanceSettings {
     return {
       ...(text(glance.since) ? { since: text(glance.since) } : {}),
       ...(resolved(glance.claims) ? { claims: resolved(glance.claims) } : {}),
-      ...(resolved(glance.prs) ? { prs: resolved(glance.prs) } : {}),
+      ...(Array.isArray(glance.prs)
+        ? { prs: glance.prs.map(resolved).filter((file: unknown): file is string => typeof file === 'string') }
+        : resolved(glance.prs) ? { prs: resolved(glance.prs) } : {}),
     };
   } catch {
     return {};
@@ -208,7 +213,7 @@ export function buildGlance(input: GlanceInput): Glance {
   // "UTF-8" in a claim is not a missing TODO.
   const prefixes = new Set([...todos.keys(), ...projectIds].map(id => id.split('-')[0]));
   prefixes.add('PRJ');
-  const idPattern = new RegExp(`\\b(?:${[...prefixes].map(escape).join('|')})-(?:X[0-9A-F]{20}|\\d+)\\b`, 'g');
+  const idPattern = new RegExp(`\\b(?:${[...prefixes].map(escape).join('|')})-${RECORD_ID_BODY}\\b`, 'g');
   const idsIn = (text: string) => [...new Set(text.match(idPattern) ?? [])];
 
   const prs = (input.pullRequests ?? []).map(record => {
@@ -221,6 +226,8 @@ export function buildGlance(input: GlanceInput): Glance {
       closes: links.closes.filter(id => !projectIds.has(id) && !/^PRJ-/.test(id)),
       todoIds: ids.filter(id => !projectIds.has(id) && !/^PRJ-/.test(id)),
       projectRefs: ids.filter(id => projectIds.has(id) || /^PRJ-/.test(id)),
+      notFull: links.notFull,
+      unparsed: [...links.unparsed, ...links.lowercase],
       open: state === 'OPEN' || (!state && !record.mergedAt),
       merged: state === 'MERGED' || Boolean(record.mergedAt),
     };
@@ -231,22 +238,29 @@ export function buildGlance(input: GlanceInput): Glance {
   const isTodoId = (id: string) => !projectIds.has(id) && !/^PRJ-/.test(id);
 
   // ---- Record gaps ----
-  const gaps: GlanceRecordGaps = { missing: [], reused: [], unknownProjects: [], mergedNotClosed: [], worksOnDone: [], stale: [] };
+  const gaps: GlanceRecordGaps = { missing: [], reused: [], unknownProjects: [], mergedNotClosed: [], worksOnDone: [], notFull: [], stale: [] };
   const citedBy = new Map<string, string[]>();
-  const wrongProject = new Map<string, { refs: Set<string>; prs: Set<string> }>();
+  const wrongProject = new Map<string, { refs: Set<string>; prs: Set<string>; citers: typeof prs }>();
   for (const pr of prs) {
     for (const id of pr.todoIds) {
       citedBy.set(id, [...(citedBy.get(id) ?? []), pr.ref]);
       // A pull request may track several projects; it cites a TODO under the
       // wrong one only when none of its projects is the TODO's home.
-      const home = todos.get(id)?.projectId;
-      if (home && pr.projectRefs.length && !pr.projectRefs.includes(home)) {
-        const entry = wrongProject.get(id) ?? { refs: new Set<string>(), prs: new Set<string>() };
+      if (wrongProjectFor(todos.get(id)?.projectId, pr.projectRefs)) {
+        const entry = wrongProject.get(id) ?? { refs: new Set<string>(), prs: new Set<string>(), citers: [] };
         pr.projectRefs.forEach(ref => entry.refs.add(ref));
         entry.prs.add(pr.ref);
+        entry.citers.push(pr);
         wrongProject.set(id, entry);
       }
     }
+    for (const id of pr.notFull) {
+      const short = LEGACY_LONG_X_ID.exec(id)?.[1];
+      gaps.notFull.push(short
+        ? `${id} cited by ${pr.ref}: the earlier 20-character form; the record should name it ${short}`
+        : `${id} cited by ${pr.ref}: not a full ID`);
+    }
+    for (const id of pr.unparsed) gaps.notFull.push(`${id} mentioned by ${pr.ref} in prose or small letters: not linked`);
     for (const projectRef of pr.projectRefs) {
       if (!projectIds.has(projectRef)) gaps.unknownProjects.push(`${projectRef} cited by ${pr.ref}; no such project`);
     }
@@ -316,17 +330,23 @@ export function buildGlance(input: GlanceInput): Glance {
   }
   const closeRows: string[] = [];
   const closeIds = new Set<string>();
+  // A TODO cited under another project: name each pull request that does so,
+  // with its own projects, before offering anything else for it.
+  for (const [id, entry] of [...wrongProject].sort(([a], [b]) => a.localeCompare(b))) {
+    const home = todos.get(id)!;
+    if (!isOpen(home.todo)) continue;
+    closeIds.add(id);
+    for (const citer of entry.citers) {
+      const state = citer.merged ? `merged ${md(citer.record.mergedAt ?? '')}` : citer.open ? 'open' : 'closed';
+      closeRows.push(`  check?   ${id} ${citer.ref} ${state} under ${citer.projectRefs.join(', ')}; the record has it in ${home.projectId}`);
+    }
+  }
   const mergedFor = new Map<string, string[]>();  // open TODO id -> merged PRs that track it
   for (const pr of merged) {
     for (const id of pr.todoIds) {
       const home = todos.get(id);
       if (!home || !isOpen(home.todo) || closeIds.has(id)) continue;
       const when = md(pr.record.mergedAt ?? '');
-      if (wrongProject.has(id)) {
-        closeIds.add(id);
-        closeRows.push(`  check?   ${id} ${pr.ref} merged ${when} under ${[...wrongProject.get(id)!.refs].join(', ')}; the record has it in ${home.projectId}`);
-        continue;
-      }
       if (!pr.closes.includes(id)) {
         // Tracks: works on the TODO and leaves it open. When more is still
         // open, that pull request's row shows this one merged.
@@ -349,7 +369,7 @@ export function buildGlance(input: GlanceInput): Glance {
     for (const id of pr.todoIds) {
       const home = todos.get(id);
       if (!home || home.todo.status !== 'done' || linkedPullRequests(home.todo).includes(pr.ref)) continue;
-      if (!pr.open && (pr.record.mergedAt ?? '') <= (home.todo.completedAt ?? '')) continue;
+      if (!pr.open && (!pr.record.mergedAt || mergedBeforeDone(pr.record.mergedAt, home.todo.completedAt))) continue;
       gaps.worksOnDone.push(worksOnDoneNote(pr.ref, id));
       doneRows.push(`  done?    ${worksOnDoneNote(pr.ref, id)}`);
     }
@@ -468,6 +488,7 @@ export function buildGlance(input: GlanceInput): Glance {
     [gaps.unknownProjects.length, 'unknown projects'],
     [gaps.mergedNotClosed.length, 'merged-not-closed'],
     [gaps.worksOnDone.length, 'works-on-done'],
+    [gaps.notFull.length, 'unlinked IDs'],
     [gaps.stale.length, `open >${STALE_DAYS}d`],
   ] as const;
   const shown = counts.filter(([count]) => count > 0).map(([count, label]) => `${count} ${label}`);
@@ -480,6 +501,7 @@ export function buildGlance(input: GlanceInput): Glance {
     list('unknown project', gaps.unknownProjects);
     list('merged-not-closed', gaps.mergedNotClosed);
     list('works-on-done', gaps.worksOnDone);
+    list('unlinked ID', gaps.notFull);
     list('open >30d', gaps.stale);
   }
   return { header, needsYou, running, landed, projects: projectSection, gaps, lines };
