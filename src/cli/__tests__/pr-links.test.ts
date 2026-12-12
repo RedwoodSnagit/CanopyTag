@@ -169,6 +169,9 @@ describe('closing TODOs from the CLI', { timeout: 30_000 }, () => {
     expect(prefixed.stdout).toContain('#9 names RT-XAB9, which is not a full ID; write the full ID');
     expect(prefixed.stdout).toContain('1 not full IDs');
     expect(task('RT-XAB98765432').receipts ?? []).toHaveLength(0);
+
+    const legacy = todo(['from-pr', '--body', '-', '--pr', '#10'], 'Closes: RT-XA0123456789ABCDEF123');
+    expect(legacy.stdout).toContain('#10 names RT-XA0123456789ABCDEF123, the earlier 20-character form; once the record is renamed (canopytag doctor lists it), write RT-XA012345678');
   });
 
   it('todos from-pr closes on merge, links tracked work, and reports missing IDs', () => {
