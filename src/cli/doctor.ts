@@ -38,6 +38,8 @@ import {
 } from '../shared/types.js';
 import { briefHasPointer, briefTooLongMessage, countBriefWords } from '../shared/briefs.js';
 import { discoverTrackedFiles } from './coverage.js';
+import { inspectMergeDriverSetup } from './setup.js';
+import { LEGACY_LONG_X_ID } from '../backend/lib/record-id.js';
 import {
   resolveCanopyPath,
   resolveRepoRoot,
@@ -87,6 +89,10 @@ export interface DoctorEvidence {
   gitDates?: Map<string, string>;
   pendingAgentReviews?: number;
   manifestError?: string;
+  /** Activity entry IDs from agent_manifest.json, in file order. */
+  activityIds?: string[];
+  /** Findings about a registered metadata merge driver (setup.ts inspectMergeDriverSetup). */
+  mergeDriverIssues?: DoctorIssue[];
   pathExists?: (relativePath: string) => boolean;
   pathKind?: (relativePath: string) => 'file' | 'directory' | undefined;
   issueLimit?: number;
@@ -150,6 +156,26 @@ function collectDoctorFreshnessPaths(files: Record<string, FileCanopy>): string[
     }
   }
   return [...paths];
+}
+
+/** Every stored `id` value in the record, with where it sits, plus project keys. */
+function collectStoredIds(canopy: Canopy, activityIds: string[]): Array<{ id: string; where: string }> {
+  const found: Array<{ id: string; where: string }> = [];
+  const walk = (value: unknown, where: string) => {
+    if (Array.isArray(value)) {
+      value.forEach(item => walk(item, where));
+    } else if (isRecord(value)) {
+      if (typeof value.id === 'string' && value.id) found.push({ id: value.id, where });
+      for (const [key, child] of Object.entries(value)) if (key !== 'id') walk(child, where);
+    }
+  };
+  for (const [file, card] of Object.entries(canopy.files)) walk(card, file);
+  for (const [key, project] of Object.entries(canopy.projects ?? {})) {
+    found.push({ id: key, where: `project ${key}` });
+    walk(project, `project ${key}`);
+  }
+  for (const id of activityIds) found.push({ id, where: 'agent_manifest.json' });
+  return found;
 }
 
 function collectDuplicateIds(
@@ -1067,6 +1093,42 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
       suggestion: 'Review canopytag/agent_manifest.json or use the Activity view.',
     });
   }
+  for (const issue of evidence.mergeDriverIssues ?? []) add(issue);
+
+  // IDs in the earlier 20-character X form: name the 10-character form to
+  // rename each to, and refuse that form when another record already has it.
+  const storedIds = collectStoredIds(canopy, evidence.activityIds ?? []);
+  const taken = new Set(storedIds.map(stored => stored.id));
+  const legacySeen = new Set<string>();
+  for (const { id, where } of storedIds) {
+    const short = LEGACY_LONG_X_ID.exec(id)?.[1];
+    if (!short || legacySeen.has(id)) continue;
+    legacySeen.add(id);
+    if (taken.has(short)) {
+      add({
+        severity: 'error', code: 'legacy-record-id', path: where,
+        message: `${id} uses the earlier 20-character form, and its 10-character form ${short} is already taken by another record.`,
+        suggestion: 'Rename one of the two by hand, then rename this one; if they are the same event, drop the duplicate.',
+      });
+    } else {
+      add({
+        severity: 'warning', code: 'legacy-record-id', path: where,
+        message: `${id} uses the earlier 20-character form; its 10-character form is ${short}.`,
+        suggestion: `Rename it to ${short} everywhere the record names it, in one commit on the branch that holds it.`,
+      });
+    }
+  }
+
+  const activityCounts = new Map<string, number>();
+  for (const id of evidence.activityIds ?? []) activityCounts.set(id, (activityCounts.get(id) ?? 0) + 1);
+  for (const [id, count] of activityCounts) {
+    if (count < 2) continue;
+    add({
+      severity: 'error', code: 'duplicate-activity-id', path: 'agent_manifest.json',
+      message: `Activity ID ${id} is used by ${count} entries.`,
+      suggestion: 'Keep one entry when they record the same event; otherwise give the other a new ID.',
+    });
+  }
   if (evidence.manifestError) {
     add({
       severity: 'error',
@@ -1231,9 +1293,11 @@ export function buildDoctorFromRepo(
   const gitDates = getLastModifiedBatch(repoRoot, freshnessPaths);
   let pendingAgentReviews = 0;
   let manifestError: string | undefined;
+  let activityIds: string[] = [];
   try {
     const manifest = readAgentManifest(resolveAgentManifestPathFromCanopyPath(canopyPath));
     pendingAgentReviews = manifest.entries.filter(entry => entry.status === 'pending').length;
+    activityIds = manifest.entries.map(entry => entry.id).filter((id): id is string => typeof id === 'string');
   } catch (error) {
     manifestError = error instanceof Error ? error.message : String(error);
   }
@@ -1243,6 +1307,8 @@ export function buildDoctorFromRepo(
     gitDates,
     pendingAgentReviews,
     manifestError,
+    activityIds,
+    mergeDriverIssues: (() => { try { return inspectMergeDriverSetup(repoRoot); } catch { return []; } })(),
     issueLimit,
     pathKind: relativePath => repoPathKind(repoRoot, relativePath),
     pathExists: relativePath => repoPathKind(repoRoot, relativePath) !== undefined,
