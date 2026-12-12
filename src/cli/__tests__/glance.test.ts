@@ -216,12 +216,30 @@ describe('glance: verification fixes', () => {
       pullRequests: [{ number: 3, title: 'Old IDs', state: 'OPEN', body: 'Tracks: RT-XA0123456789ABCDEF123, RT-XB01, RT-1 and RT-2 · PRJ-A' }],
     } as Parameters<typeof buildGlance>[0]);
     expect(result.gaps.notFull).toEqual([
+      'RT-1 cited by #3: in prose or small letters, not linked',
+      'RT-2 cited by #3: in prose or small letters, not linked',
       'RT-XA0123456789ABCDEF123 cited by #3: the earlier 20-character form; the record should name it RT-XA012345678',
       'RT-XB01 cited by #3: not a full ID',
-      'RT-1 mentioned by #3 in prose or small letters: not linked',
-      'RT-2 mentioned by #3 in prose or small letters: not linked',
     ]);
     expect(result.lines.join('\n')).toContain('4 unlinked IDs');
+  });
+
+  it('counts IDs, not citations, and reports a claim that names the 20-character form', () => {
+    const result = buildGlance({
+      canopy: canopyWith([task('RT-1', 'open')]),
+      label: 'x', since: new Date('2026-12-03T00:00:00Z'), now: NOW2, audit: true,
+      pullRequests: [1, 2, 3].map(number => ({ number, title: `PR ${number}`, state: 'OPEN', body: 'Tracks: RT-XB01 · PRJ-9' })),
+      claims: [claim('Finish RT-XA0123456789ABCDEF123 import'), claim('Also PRJ-9')],
+    } as Parameters<typeof buildGlance>[0]);
+    expect(result.gaps.notFull).toEqual([
+      'RT-XA0123456789ABCDEF123 cited by a claim of agent-ten: the earlier 20-character form; the record should name it RT-XA012345678',
+      'RT-XB01 cited by #1, #2, #3: not a full ID',
+    ]);
+    expect(result.gaps.unknownProjects).toEqual(['PRJ-9 cited by #1, #2, #3, a claim of agent-ten; no such project']);
+    const record = result.lines.find(line => line.startsWith('record:'))!;
+    expect(record).toContain('2 unlinked IDs');
+    expect(record).toContain('1 unknown projects');
+    expect(result.gaps.missing.join('\n')).not.toContain('RT-XA012345678');
   });
 });
 

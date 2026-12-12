@@ -215,6 +215,21 @@ export function buildGlance(input: GlanceInput): Glance {
   prefixes.add('PRJ');
   const idPattern = new RegExp(`\\b(?:${[...prefixes].map(escape).join('|')})-${RECORD_ID_BODY}\\b`, 'g');
   const idsIn = (text: string) => [...new Set(text.match(idPattern) ?? [])];
+  const legacyPattern = new RegExp(`\\b(?:${[...prefixes].map(escape).join('|')})-X[0-9A-F]{20}\\b`, 'g');
+
+  // One gap line per ID, naming everything that cites it, so the counts are
+  // IDs, not citations.
+  const unlinked = new Map<string, { why: string; by: string[] }>();
+  const unknownProjectRefs = new Map<string, string[]>();
+  const cite = <T>(map: Map<string, T>, id: string, make: () => T, by: string, list: (entry: T) => string[]) => {
+    const entry = map.get(id) ?? make();
+    if (!list(entry).includes(by)) list(entry).push(by);
+    map.set(id, entry);
+  };
+  const legacyWhy = (id: string) => {
+    const short = LEGACY_LONG_X_ID.exec(id)?.[1];
+    return short ? `the earlier 20-character form; the record should name it ${short}` : 'not a full ID';
+  };
 
   const prs = (input.pullRequests ?? []).map(record => {
     const links = parsePullRequestLinks(record.body ?? '');
@@ -255,20 +270,23 @@ export function buildGlance(input: GlanceInput): Glance {
       }
     }
     for (const id of pr.notFull) {
-      const short = LEGACY_LONG_X_ID.exec(id)?.[1];
-      gaps.notFull.push(short
-        ? `${id} cited by ${pr.ref}: the earlier 20-character form; the record should name it ${short}`
-        : `${id} cited by ${pr.ref}: not a full ID`);
+      cite(unlinked, id, () => ({ why: legacyWhy(id), by: [] }), pr.ref, entry => entry.by);
     }
-    for (const id of pr.unparsed) gaps.notFull.push(`${id} mentioned by ${pr.ref} in prose or small letters: not linked`);
+    for (const id of pr.unparsed) {
+      cite(unlinked, id, () => ({ why: 'in prose or small letters, not linked', by: [] }), pr.ref, entry => entry.by);
+    }
     for (const projectRef of pr.projectRefs) {
-      if (!projectIds.has(projectRef)) gaps.unknownProjects.push(`${projectRef} cited by ${pr.ref}; no such project`);
+      if (!projectIds.has(projectRef)) cite(unknownProjectRefs, projectRef, () => [], pr.ref, entry => entry);
     }
   }
   for (const claim of claims) {
+    const by = `a claim of ${claim.owner}`;
+    for (const id of claim.summary.match(legacyPattern) ?? []) {
+      cite(unlinked, id, () => ({ why: legacyWhy(id), by: [] }), by, entry => entry.by);
+    }
     for (const id of [...idsIn(claim.summary), ...(claim.todoId ? [claim.todoId] : [])]) {
       if (!isTodoId(id)) {
-        if (!projectIds.has(id)) gaps.unknownProjects.push(`${id} cited by a claim of ${claim.owner}; no such project`);
+        if (!projectIds.has(id)) cite(unknownProjectRefs, id, () => [], by, entry => entry);
       } else if (!citedBy.has(id)) {
         citedBy.set(id, []);
       }
@@ -280,7 +298,12 @@ export function buildGlance(input: GlanceInput): Glance {
   for (const [id, entry] of [...wrongProject].sort(([a], [b]) => a.localeCompare(b))) {
     gaps.reused.push(`${id} cited under ${[...entry.refs].sort().join(', ')} by ${[...entry.prs].join(', ')}; the record has it in ${todos.get(id)!.projectId}`);
   }
-  gaps.unknownProjects = [...new Set(gaps.unknownProjects)];
+  for (const [id, by] of [...unknownProjectRefs].sort(([a], [b]) => a.localeCompare(b))) {
+    gaps.unknownProjects.push(`${id} cited by ${by.join(', ')}; no such project`);
+  }
+  for (const [id, { why, by }] of [...unlinked].sort(([a], [b]) => a.localeCompare(b))) {
+    gaps.notFull.push(`${id} cited by ${by.join(', ')}: ${why}`);
+  }
   for (const { todo } of todos.values()) {
     if (isOpen(todo) && todo.createdAt && now.getTime() - Date.parse(todo.createdAt) > STALE_DAYS * DAY) {
       gaps.stale.push(`${todo.id} open since ${todo.createdAt.slice(0, 10)}: ${clip(todo.text, 60)}`);

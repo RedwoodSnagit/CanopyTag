@@ -15,7 +15,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readActiveWork, resolveActiveWorkPath } from '../backend/lib/active-work.js';
 import { parseCanopyText, readCanopy, resolveCanopyDir } from '../backend/lib/canopy.js';
-import { parsePullRequestLinks, parseTracks } from '../backend/lib/pr-links.js';
+import { parsePullRequestLinks, parseTracks, PR_EXPORT_HELP } from '../backend/lib/pr-links.js';
 import { linkedPullRequests } from '../backend/lib/todos.js';
 import { resolveProjectTaskReadiness } from '../shared/project-tasks.js';
 import type { Canopy, Project, ProjectStateLine, Task, WorkClaim } from '../shared/types.js';
@@ -338,9 +338,6 @@ export function loadPullRequests(files: string | string[], base: string): PullRe
   return [...byNumber.values()];
 }
 
-/** The export command that covers every open pull request, however old, plus those merged since a date. */
-export const PR_EXPORT_HELP = `gh pr list --state open --limit 1000 --json number,title,state,isDraft,url,body,mergedAt > prs-open.json
-gh pr list --state merged --search "merged:>=YYYY-MM-DD" --limit 1000 --json number,title,state,isDraft,url,body,mergedAt > prs-merged.json`;
 
 function oldestExport(files: string | string[] | undefined, base: string): Date | undefined {
   const times = (Array.isArray(files) ? files : files ? [files] : []).filter(file => file !== '-')
