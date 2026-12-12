@@ -3528,6 +3528,24 @@
         }
       ]
     },
+    "src/backend/lib/pr-links.ts": {
+      "summary": "Reads Closes: and Tracks: lines from a pull request description (text in, so any Git host works) and plans what applying them does, one rule for file and project TODOs: an open TODO gets the PR as an implements receipt and closes on a merged Closes:, a done TODO is reported and never written, and missing or ambiguous IDs are reported. Pure; the todos CLI writes.",
+      "tags": [
+        "coordination",
+        "pull-requests"
+      ],
+      "feature_id": "annotation-engine",
+      "related_files": [
+        {
+          "path": "src/cli/status.ts",
+          "closeness": 4
+        },
+        {
+          "path": "src/backend/lib/todos.ts",
+          "closeness": 4
+        }
+      ]
+    },
     "src/cli/merge-driver.ts": {
       "summary": "Git merge driver for canopy.json, agent_manifest.json and canopy_archive.json: merges record by record with the merge preview rules and writes over %A; on a real record conflict falls back to Git line merge with markers and exits 1.",
       "tags": [
@@ -4776,8 +4794,25 @@
               "name": "claude"
             }
           ],
-          "completed_at": "2026-12-11T08:31:25.787Z",
           "receipts": [
+            {
+              "id": "AR-XD5C606BD8C",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #2",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:06:58.320Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#2"
+                }
+              ]
+            },
             {
               "id": "AR-X00BF08D7C9",
               "kind": "change",
@@ -4796,7 +4831,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "completed_at": "2026-12-11T08:31:25.787Z"
         },
         {
           "id": "RT-XEAD6CDE935",
@@ -4834,7 +4870,7 @@
           "id": "RT-X02FC0F281E",
           "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
           "priority": 2,
-          "status": "open",
+          "status": "done",
           "created_at": "2026-12-10T17:57:15.562Z",
           "created_by": {
             "role": "agent",
@@ -4852,6 +4888,27 @@
             {
               "role": "agent",
               "name": "claude"
+            }
+          ],
+          "completed_at": "2026-12-11T08:31:33.909Z",
+          "receipts": [
+            {
+              "id": "AR-XF00AEE8564",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #3: todo done, from-pr, one Tracks rule",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:31:33.909Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#3"
+                }
+              ]
             }
           ]
         },

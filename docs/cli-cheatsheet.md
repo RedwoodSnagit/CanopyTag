@@ -213,6 +213,66 @@ request URL, and stores `#42` for this repository's own pull requests. It
 appends a receipt that links the pull request; repeating the same link adds
 nothing. `todos --id` lists the pull requests a TODO links.
 
+The pull request that does the work closes its own TODO, on its own branch.
+Once the pull request has a number, mark the TODO done with that number as the
+receipt and push. The TODO then flips to done exactly when the pull request
+merges, and a pull request that is closed unmerged never closes it:
+
+```bash
+canopytag todo done RT-002 --receipt 42 --agent-name "<model>"            # a pull request
+canopytag todo done RT-002 --receipt "Verified on the demo" --agent-name "<model>"
+```
+
+`todo done`, `todos update` and `todos --id` also take a unique prefix of an
+`X`-form ID, such as `RT-XB01`, and save the full ID. Anywhere an ID is written
+down to be read later, such as `Closes:` and `Tracks:` lines, receipts and
+records, use the full ID: `from-pr` reports a prefix as "not a full ID" and
+never guesses.
+
+`--receipt` is required for project TODOs and optional for file TODOs. There
+is no commit receipt: CanopyTag does not track the Git tree, and a pull request
+reference survives a squash or rebase where a SHA may not. A pull request
+names the TODOs it finishes with a `Closes:` line beside `Tracks:`:
+
+```text
+Closes: RT-002
+Tracks: RT-003 · PRJ-001
+```
+
+`Closes:` means the pull request finishes the TODO; `Tracks:` means it works
+on the TODO and leaves its status alone. `todos from-pr` reads that text and
+applies one rule to file and project TODOs alike:
+
+- An open TODO on either line gets the pull request as an `implements`
+  receipt. After a merge, `Closes:` also marks it done.
+- A done TODO is never written to. A pull request that names one is reported,
+  "#11 works on done RT-002: reopen it or open a follow-up", here and in
+  `status --glance`.
+- Project IDs group the pull request and guard it: a project TODO cited
+  under projects that do not include its own is reported as `wrong-project`
+  and not written, since a numbered ID may have been reused on another
+  branch. File TODOs are not checked this way. Unknown or ambiguous IDs are
+  reported, never guessed or created.
+- Any record ID works on these lines, including hand-named ones; CanopyTag
+  mints the `X` form. Write each ID as its own part. IDs inside prose
+  ("RT-1 and RT-2", "RT-1 / PRJ-2") or in small letters are reported as
+  `unparsed`, never linked. A part such as `PRJ-003 (launch polish)` counts
+  its leading ID. A pull request closed without merging links nothing.
+
+`from-pr` is the audit and repair path, not the usual way to close. Run it on
+the default branch over recently merged pull requests: a merged `Closes:` whose
+TODO is still open means the pull request forgot to close it, and `from-pr`
+closes it with the pull request as receipt. For a pull request still open, it
+links the pull request and reminds you to close the TODO on that branch.
+
+Run `--dry-run` first. The description is the input, so any Git host works;
+CanopyTag does not call a host's API:
+
+```bash
+gh pr view 42 --json number,body,state,mergedAt | canopytag todos from-pr --pr-json - --agent-name "<model>"
+canopytag todos from-pr --body description.md --pr 42 --merged --dry-run
+```
+
 For staged suggestions, open **Review suggestion** in Activity to compare the
 current and proposed values. **Apply** writes the proposed change after a stale
 check. **Dismiss** closes the proposal and keeps it in the review history.

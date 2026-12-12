@@ -287,6 +287,8 @@ canopytag todos add --project PRJ-001 --text "Retry on 401" --agent-name "<model
 canopytag todos update RT-001 --project PRJ-001 --status in_progress --agent-name "<model>"
 canopytag todos update RT-001 --project PRJ-001 --owner agent:codex --acceptance "Retries once" --agent-name "<model>"
 canopytag todos update RT-001 --project PRJ-001 --pr 42 --agent-name "<model>"   # link a pull request
+canopytag todo done RT-001 --receipt 42 --agent-name "<model>"                     # close with a receipt
+canopytag todos from-pr --pr-json pr.json --agent-name "<model>"                    # apply Closes:/Tracks: lines
 canopytag todos update RT-001 --brief "Read docs/auth.md first." --check "objective|npm test -- --run|exit 0" --agent-name "<model>"
 canopytag comments --feature auth --type finding # recent comments in a feature
 canopytag comments inbox                 # read findings shared by linked worktrees

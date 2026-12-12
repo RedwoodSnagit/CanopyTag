@@ -14,6 +14,7 @@
  *   canopytag compare <file...> [options]
  *   canopytag tags [options]
  *   canopytag todos [options]
+ *   canopytag todo done <id> --receipt <ref>   # alias of todos
  *   canopytag comments [options]
  *   canopytag merge --preview --theirs <ref> [options]
  *   canopytag projects [project] [options]
@@ -47,6 +48,7 @@ const COMMANDS = {
   compare:   join(cliDir, 'compare.ts'),
   tags:      join(cliDir, 'tags.ts'),
   todos:     join(cliDir, 'todos.ts'),
+  todo:      join(cliDir, 'todos.ts'),   // alias: canopytag todo done <id>
   comments:  join(cliDir, 'comments.ts'),
   merge:     join(cliDir, 'merge.ts'),
   'merge-driver': join(cliDir, 'merge-driver.ts'),
@@ -74,7 +76,7 @@ Commands:
   context     Compact context block for files or features
   compare     Compare authority, quality, review status, and trust order
   tags        Browse tags and report tag hygiene
-  todos       List, create, or update file and project TODOs
+  todos       List, create, update, or close file and project TODOs (alias: todo)
   comments    Review existing file comments newest-first with bounded filters
   merge       Preview a three-way merge of committed CanopyTag records
   setup       Opt-in repo setup: setup merge-driver registers the metadata merge driver
@@ -91,7 +93,7 @@ Commands:
   publish-check  Scan unpushed commits and changes for private terms
 
 Run \`canopytag <command> --help\` for command-specific options.
-Global: --repo <path> or REPO_ROOT env to target a specific repo.
+Global: --repo <path> or REPO_ROOT env to target a specific repo. --version prints the version.
 
 Opening the web UI (humans):
   From a CanopyTag checkout, run \`npm run dev\` and open http://localhost:5180
@@ -103,6 +105,14 @@ Opening the web UI (humans):
 `;
 
 const command = process.argv[2];
+
+if (command === '--version' || command === '-v') {
+  const { version } = require('../package.json');
+  const commit = spawnSync('git', ['-C', join(__dirname, '..'), 'rev-parse', '--short', 'HEAD'], { encoding: 'utf-8' });
+  const sha = commit.status === 0 ? commit.stdout.trim() : '';
+  process.stdout.write(`canopytag ${version}${sha ? ` (${sha})` : ''}\n`);
+  process.exit(0);
+}
 
 if (!command || command === '--help' || command === '-h') {
   process.stdout.write(HELP);

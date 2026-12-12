@@ -12,9 +12,11 @@ import {
   writeCanopyWithActivity,
 } from '../../backend/lib/agent-manifest.js';
 import type {
+  AgentManifest,
   AgentManifestEntry,
   Author,
   AuthorSignature,
+  Canopy,
   Comment,
   FileCanopy,
   Project,
@@ -413,36 +415,63 @@ export function handleAddTodo(canopyPath: string, input: z.input<typeof todoCrea
   return `Added TODO ${todo.id} (P${params.priority}) to ${owner.label}${warning}`;
 }
 
+/** Applies one TODO update to records already read under the lock; returns the message. */
+function updateTodoInRecord(
+  canopy: Canopy,
+  manifest: AgentManifest,
+  params: z.output<typeof todoUpdateSchema>,
+  author: AuthorSignature,
+): string {
+  const warning = params.tags ? warnNewTagsWithVocab(collectTags(canopy), params.tags) : '';
+  const { owner, todo, fields, before, after, now } = updateTodo(canopy, params, author);
+  if (!fields.length) return `TODO ${todo.id} in ${owner.label} already matches the requested values.`;
+
+  const detail = after.status ? `${before.status} → ${after.status}` : fields.join(', ');
+  const headline = `Updated TODO ${todo.id} (${detail})`;
+  manifest.entries.push({
+    id: createRecordId('AM'),
+    file: owner.file,
+    projectId: owner.projectId,
+    createdAt: now,
+    author,
+    status: 'pending',
+    kind: 'todo',
+    headline,
+    fields: fields.map(field => `todos.${field}`),
+    applied: true,
+    canReject: true,
+    todo: { text: todo.text, priority: todo.priority, difficulty: todo.difficulty, tags: todo.tags },
+    undo: { type: 'todo-update', todoId: todo.id, todoCreatedAt: todo.createdAt, before, after },
+  });
+  return [`${headline} in ${owner.label}${warning}`, ...briefWarnings(params.brief)].join('\n');
+}
+
 export function handleUpdateTodo(canopyPath: string, input: z.input<typeof todoUpdateSchema> & AgentAttributionParams): string {
-  const params = todoUpdateSchema.parse(input);
-  const author = resolveAgentAuthor(input);
+  todoUpdateSchema.parse(input);  // reject bad input before taking the lock
+  return withTodoUpdates(canopyPath, input, (_canopy, apply) => apply(input));
+}
+
+/**
+ * Several TODO updates as one write: the operation sees the record as read
+ * under the metadata lock, so a plan made from it cannot go stale, and every
+ * update it applies lands in one write (one Activity entry per update, so each
+ * stays reviewable and undoable on its own). If any update throws, nothing is
+ * written.
+ */
+export function withTodoUpdates<T>(
+  canopyPath: string,
+  attribution: AgentAttributionParams,
+  operation: (canopy: Canopy, apply: (input: z.input<typeof todoUpdateSchema>) => string) => T,
+): T {
+  const author = resolveAgentAuthor(attribution);
   return withCanopyMetadataLock(canopyPath, () => {
     const canopy = readCanopy(canopyPath);
-    const warning = params.tags ? warnNewTagsWithVocab(collectTags(canopy), params.tags) : '';
-    const { owner, todo, fields, before, after, now } = updateTodo(canopy, params, author);
-    if (!fields.length) return `TODO ${todo.id} in ${owner.label} already matches the requested values.`;
-
-    const detail = after.status ? `${before.status} → ${after.status}` : fields.join(', ');
-    const headline = `Updated TODO ${todo.id} (${detail})`;
     const manifestPath = resolveAgentManifestPathFromCanopyPath(canopyPath);
     const manifest = readAgentManifest(manifestPath);
-    manifest.entries.push({
-      id: createRecordId('AM'),
-      file: owner.file,
-      projectId: owner.projectId,
-      createdAt: now,
-      author,
-      status: 'pending',
-      kind: 'todo',
-      headline,
-      fields: fields.map(field => `todos.${field}`),
-      applied: true,
-      canReject: true,
-      todo: { text: todo.text, priority: todo.priority, difficulty: todo.difficulty, tags: todo.tags },
-      undo: { type: 'todo-update', todoId: todo.id, todoCreatedAt: todo.createdAt, before, after },
-    });
-    writeCanopyWithActivity(canopyPath, canopy, manifestPath, manifest);
-    return [`${headline} in ${owner.label}${warning}`, ...briefWarnings(params.brief)].join('\n');
+    const count = manifest.entries.length;
+    const result = operation(canopy, input => updateTodoInRecord(canopy, manifest, todoUpdateSchema.parse(input), author));
+    if (manifest.entries.length > count) writeCanopyWithActivity(canopyPath, canopy, manifestPath, manifest);
+    return result;
   });
 }
 

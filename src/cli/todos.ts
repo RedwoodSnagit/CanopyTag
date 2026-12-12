@@ -13,9 +13,14 @@
  *   canopytag todos update <id> --help       # update one existing TODO
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
-import { linkedPullRequests, todoCreateSchema, todoRecords, todoUpdateSchema } from '../backend/lib/todos.js';
+import {
+  ambiguousPrefixMessage, expandTodoId, isPullRequestRef, todoIdCandidates, linkedPullRequests, locateTodo, normalizePullRequestRef, todoCreateSchema, todoRecords, todoUpdateSchema,
+} from '../backend/lib/todos.js';
+import { planPullRequestActions, PR_EXPORT_HELP, type PullRequestAction, type PullRequestText } from '../backend/lib/pr-links.js';
 import type { Briefed, Canopy, CanopyArchive, Check, FileCanopy, Priority } from '../shared/types.js';
 import { checksFromFlags } from '../backend/lib/briefs.js';
 import { briefedLines, briefedMarker } from '../shared/briefs.js';
@@ -231,6 +236,8 @@ export function buildTodos(
   return lines.join('\n');
 }
 
+/** A unique prefix of an X-form ID names that ID; anything else is looked up as typed. */
+
 export function buildTodoHistory(
   canopy: Canopy,
   archive: CanopyArchive,
@@ -239,8 +246,11 @@ export function buildTodoHistory(
   const project = opts.project
     ? Object.keys(canopy.projects ?? {}).find(key => key === opts.project || canopy.projects![key].id === opts.project) ?? opts.project
     : undefined;
-  const rows = todoRecords(canopy, archive, opts.archive).filter(row =>
-    (!opts.id || row.item.id === opts.id) && (!opts.file || row.filePath === opts.file)
+  const records = todoRecords(canopy, archive, opts.archive);
+  const candidates = opts.id === undefined ? [] : todoIdCandidates(records.map(row => row.item.id), opts.id);
+  const wanted = opts.id === undefined ? undefined : candidates.length ? candidates : [opts.id];
+  const rows = records.filter(row =>
+    (!wanted || wanted.includes(row.item.id)) && (!opts.file || row.filePath === opts.file)
     && (!project || row.projectId === project)
     && (!opts.sourceFile || row.item.sourceComment?.file === opts.sourceFile)
     && (!opts.sourceComment || row.item.sourceComment?.commentId === opts.sourceComment));
@@ -257,7 +267,8 @@ export function buildTodoHistory(
     const briefed = briefedLines(item, '  ').map(line => `\n${line}`).join('');
     return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${briefed}${source}${linked}`;
   });
-  if (opts.id && rows.length > 1) lines.push(`\n${rows.length} matches for ${opts.id}. Use the owning scope to disambiguate.`);
+  if (candidates.length > 1) lines.push(`\n${ambiguousPrefixMessage(opts.id!, candidates)}`);
+  else if (opts.id && rows.length > 1) lines.push(`\n${rows.length} matches for ${opts.id}. Use the owning scope to disambiguate.`);
   if (omitted) lines.push(`\n${omitted} more TODOs. Use --limit ${rows.length} to see all.`);
   return lines.join('\n');
 }
@@ -284,6 +295,8 @@ function run() {
 Create one TODO: canopytag todos add --help
 Update one TODO: canopytag todos update <id> --help
 Reopen one TODO: canopytag todos restore <id> --help
+Close one TODO:  canopytag todo done <id> --receipt <pr|summary>
+Apply PR text:   canopytag todos from-pr --pr-json pr.json   (Closes: closes, Tracks: links)
 
 Options:
   -r, --repo <path>       Repo root (default: cwd)
@@ -490,7 +503,7 @@ Each list flag replaces the whole list, so pass every item to keep.
 
   const { handleUpdateTodo } = await import('../mcp/tools/writes.js');
   const input = {
-    id: positionals[0],
+    id: expandTodoId(readCanopy(resolveCanopyPath(values.repo)), positionals[0]),
     file: values.file,
     project: values.project,
     status: values.status,
@@ -589,6 +602,209 @@ Log work for later or for someone else. Prints the new TODO ID.`);
   })));
 }
 
+/**
+ * The update that closes a TODO with one piece of evidence: a pull request
+ * ("#12", "owner/repo#12", or a pull or merge request URL) becomes a linked
+ * receipt; anything else is the receipt's summary. There is no commit
+ * receipt: CanopyTag does not track the Git tree, and a pull request is the
+ * reference that survives a squash or rebase.
+ */
+export function doneUpdate(ref: string, summary?: string): { status: 'done'; pr?: string; receipt?: string } {
+  const value = ref.trim();
+  if (!value) throw new Error('--receipt needs a pull request or a short summary.');
+  if (isPullRequestRef(value)) return { status: 'done', pr: value, ...(summary ? { receipt: summary } : {}) };
+  if (summary) throw new Error('--summary words a pull request receipt; pass free text as --receipt alone.');
+  return { status: 'done', receipt: value };
+}
+
+async function runDone(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      ...CORE_OPTIONS,
+      file: { type: 'string' },
+      project: { type: 'string' },
+      receipt: { type: 'string' },
+      summary: { type: 'string' },
+      'agent-name': { type: 'string' },
+      'agent-session': { type: 'string' },
+    },
+  });
+  if (values.help) {
+    console.log(`Usage: canopytag todo done <id> --receipt <ref> [--summary <text>] [options]
+
+Marks a TODO done and records what finished it.
+
+  --receipt <ref>             A pull request (#12, owner/repo#12, or its URL) or a short
+                              summary of the evidence. Required for project TODOs;
+                              optional for file TODOs.
+  --summary <text>            Word the receipt for a pull request
+  --file <path> | --project <id>   The TODO's owner, when its ID is in more than one place
+  --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
+  --agent-session <id>        Optional session identifier
+  --repo, -r <path>           Target repo (or REPO_ROOT)
+
+To close TODOs from a merged pull request's Closes: lines, use canopytag todos from-pr.`);
+    return;
+  }
+  if (positionals.length !== 1) throw new Error('Provide one TODO ID. See canopytag todo done --help.');
+  const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
+  if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
+  const canopyPath = resolveCanopyPath(values.repo);
+  const canopy = readCanopy(canopyPath);
+  const id = expandTodoId(canopy, positionals[0]);
+  const places = values.file || values.project ? [{ file: values.file, projectId: values.project }] : locateTodo(canopy, id);
+  const isFileTodo = places.length === 1 && places[0].file !== undefined;
+  if (!isFileTodo && values.receipt === undefined && places.length === 1) {
+    throw new Error(`${id} is a project TODO; pass --receipt with the pull request or evidence that finished it.`);
+  }
+  const update = values.receipt === undefined ? { status: 'done' as const } : doneUpdate(values.receipt, values.summary);
+  const { handleUpdateTodo } = await import('../mcp/tools/writes.js');
+  console.log(handleUpdateTodo(canopyPath, {
+    id, file: values.file, project: values.project, ...update,
+    agent_name: agentName, agent_session: values['agent-session'],
+  }));
+}
+
+/** Pull request records from `gh pr view/list --json number,url,body,state,mergedAt`, or a compatible export from any host. */
+export function pullRequestTexts(json: string, source: string): PullRequestText[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch (error) {
+    throw new Error(`Pull request JSON ${source} is not JSON: ${(error as Error).message}`);
+  }
+  const records = Array.isArray(parsed) ? parsed : [parsed];
+  return records.map((record, index) => {
+    if (typeof record !== 'object' || record === null) throw new Error(`Pull request ${index + 1} in ${source} must be an object.`);
+    const { number, ref, body, state, mergedAt, merged } = record as Record<string, unknown>;
+    const prRef = typeof ref === 'string' && ref.trim() ? ref.trim() : Number.isInteger(number) ? `#${number}` : undefined;
+    if (!prRef) throw new Error(`Pull request ${index + 1} in ${source} needs a numeric "number" or a "ref".`);
+    const isMerged = merged === true || Boolean(mergedAt) || String(state ?? '').toUpperCase() === 'MERGED';
+    return {
+      ref: prRef,
+      body: typeof body === 'string' ? body : '',
+      merged: isMerged,
+      ...(typeof mergedAt === 'string' && mergedAt ? { mergedAt } : {}),
+      ...(!isMerged && String(state ?? '').toUpperCase() === 'CLOSED' ? { closed: true } : {}),
+    };
+  });
+}
+
+const readInput = (file: string) => file === '-' ? fs.readFileSync(0, 'utf-8') : fs.readFileSync(path.resolve(file), 'utf-8');
+
+async function runFromPr(args: string[]): Promise<void> {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      ...CORE_OPTIONS,
+      'pr-json': { type: 'string' },
+      body: { type: 'string' },
+      pr: { type: 'string' },
+      merged: { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
+      'agent-name': { type: 'string' },
+      'agent-session': { type: 'string' },
+    },
+  });
+  if (values.help) {
+    console.log(`Usage: canopytag todos from-pr (--pr-json <file|-> | --body <file|-> --pr <ref> [--merged]) [options]
+
+Audits and repairs TODOs from pull request descriptions. Normally the pull
+request that does the work closes its own TODO on its branch (todo done <id>
+--receipt "#N"), so this finds the ones that did not. "Closes: RT-012" means
+the pull request finishes RT-012: once it has merged, an RT-012 still open is
+closed with the pull request as its receipt. IDs must be full IDs: a prefix
+is reported as not a full ID, never matched. "Tracks: RT-012 · PRJ-002" means the pull
+request works on RT-012 and leaves its status alone: an open RT-012 gets the
+pull request as a receipt. A done TODO is never written to; it is reported so
+you can reopen it or open a follow-up. Project IDs on the line guard it: a
+project TODO cited only under other projects is reported as wrong-project and
+not written, since a numbered ID may have been reused on another branch. IDs
+in prose or small letters are reported as unparsed, never linked. The text is
+the input, so any Git host works. Run --dry-run first.
+
+Export every open pull request, however old, plus those merged in your window;
+gh lists only 30 unless given --limit:
+${PR_EXPORT_HELP.split('\n').map(line => `  ${line}`).join('\n')}
+
+  --pr-json <file|->          JSON object or array with number (or ref), body, and state
+                              or mergedAt, as from:
+                              gh pr view 12 --json number,url,body,state,mergedAt
+  --body <file|->             A description as plain text; use with --pr
+  --pr <ref>                  The pull request the --body belongs to (#12, owner/repo#12, or URL)
+  --merged                    The --body pull request has merged; without it, Closes: only links
+  --dry-run                   Print the plan without writing
+  --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
+  --agent-session <id>        Optional session identifier
+  --repo, -r <path>           Target repo (or REPO_ROOT)
+
+File and project TODOs follow the same rule. Unknown or ambiguous IDs are reported, never guessed.`);
+    return;
+  }
+  if (positionals.length) throw new Error('todos from-pr takes no positional arguments.');
+  if ((values['pr-json'] === undefined) === (values.body === undefined)) throw new Error('Pass --pr-json, or --body with --pr.');
+  if (values.body !== undefined && !values.pr) throw new Error('--body needs --pr to name the pull request.');
+  if (values['pr-json'] !== undefined && (values.pr || values.merged)) throw new Error('--pr and --merged go with --body; --pr-json carries both.');
+  const prs = values['pr-json'] !== undefined
+    ? pullRequestTexts(readInput(values['pr-json']), values['pr-json'] === '-' ? 'stdin' : values['pr-json'])
+    : [{ ref: values.pr!, body: readInput(values.body!), merged: Boolean(values.merged) }];
+  for (const pr of prs) {
+    if (!isPullRequestRef(pr.ref)) throw new Error(`"${pr.ref}" is not a pull request reference.`);
+    pr.ref = normalizePullRequestRef(pr.ref);
+  }
+
+  const canopyPath = resolveCanopyPath(values.repo);
+  const plan = (canopy: Canopy) => {
+    const projectIds = new Set(Object.entries(canopy.projects ?? {}).flatMap(([key, project]) => [key, project.id]));
+    return planPullRequestActions(prs, id => locateTodo(canopy, id).map(place => ({
+      ...place,
+      todo: place.file !== undefined
+        ? canopy.files[place.file].todos!.find(todo => todo.id === id)!
+        : canopy.projects![place.projectId!].todos!.find(todo => todo.id === id)!,
+    })), id => projectIds.has(id) || /^PRJ-/.test(id));
+  };
+  const describe = (action: PullRequestAction) => {
+    const where = action.file !== undefined ? `file ${action.file}` : action.projectId !== undefined ? `project ${action.projectId}` : '';
+    return `${action.kind.padEnd(10)} ${action.id} ${action.pr}${where ? ` (${where})` : ''}${action.note ? ` — ${action.note}` : ''}`;
+  };
+  const lines: string[] = [];
+  let actions: PullRequestAction[];
+  if (values['dry-run']) {
+    actions = plan(readCanopy(canopyPath));
+    lines.push(...actions.map(describe));
+  } else {
+    const agentName = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
+    if (!agentName?.trim()) throw new Error('Provide --agent-name or set CANOPYTAG_AGENT_NAME.');
+    const { withTodoUpdates } = await import('../mcp/tools/writes.js');
+    // Plan and apply under one lock, as one write: nothing can change the
+    // record between reading it and closing what it says to close.
+    actions = withTodoUpdates(canopyPath, { agent_name: agentName, agent_session: values['agent-session'] }, (canopy, apply) => {
+      const planned = plan(canopy);
+      for (const action of planned) {
+        if (action.kind !== 'close' && action.kind !== 'link') {
+          lines.push(describe(action));
+          continue;
+        }
+        const scope = action.file !== undefined ? { file: action.file } : { project: action.projectId };
+        const update = action.kind === 'close'
+          ? { status: 'done' as const, pr: action.pr, receipt: `Closed by ${action.pr}` }
+          : { pr: action.pr };
+        lines.push(describe(action), `  ${apply({ id: action.id, ...scope, ...update })}`);
+      }
+      return planned;
+    });
+  }
+  const count = (kind: string) => actions.filter(action => action.kind === kind).length;
+  lines.push(`${values['dry-run'] ? 'Plan' : 'Applied'}: ${count('close')} closed, ${count('link')} linked, ${count('unchanged')} unchanged, `
+    + `${count('done')} already done, ${count('missing')} missing, ${count('ambiguous')} ambiguous, ${count('not-a-todo')} not TODOs, `
+    + `${count('not-full-id')} not full IDs, ${count('unparsed')} unparsed, ${count('wrong-project')} wrong project, `
+    + `${count('closed-unmerged')} closed unmerged.`);
+  console.log(lines.join('\n'));
+}
+
 async function runRestore(args: string[]): Promise<void> {
   const { values, positionals } = parseArgs({
     args,
@@ -613,7 +829,11 @@ if (isDirectRun) {
     if (process.argv[2] === 'add') await runAdd(process.argv.slice(3));
     else if (process.argv[2] === 'update') await runUpdate(process.argv.slice(3));
     else if (process.argv[2] === 'restore') await runRestore(process.argv.slice(3));
-    else run();
+    else if (process.argv[2] === 'done') await runDone(process.argv.slice(3));
+    else if (process.argv[2] === 'from-pr') await runFromPr(process.argv.slice(3));
+    else if (process.argv[2] !== undefined && !process.argv[2].startsWith('-')) {
+      throw new Error(`Unknown todos subcommand "${process.argv[2]}". Use add, update, restore, done or from-pr; see canopytag todos --help.`);
+    } else run();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

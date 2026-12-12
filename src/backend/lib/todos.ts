@@ -10,7 +10,7 @@ import {
 import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
 import { unsafeRepoPathReason } from '../../shared/repo-paths.js';
 import { reserveTodoId } from './canopy.js';
-import { createRecordId } from './record-id.js';
+import { createRecordId, TRACKABLE_RECORD_ID } from './record-id.js';
 import { BriefError, briefedInputSchema, briefValue, checkContent, checksValue, labelChecks } from './briefs.js';
 
 const scopeSchema = {
@@ -99,6 +99,13 @@ export function normalizePullRequestRef(value: string): string {
   if (url) return `${url[1]}/${url[2]}#${url[3]}`;
   if (/\s/.test(ref)) throw new TodoError(`Pull request reference "${value}" must not contain spaces.`);
   return ref;
+}
+
+/** True when a reference names a pull request: "#123", "owner/repo#123", or a pull or merge request URL on any host. */
+export function isPullRequestRef(value: string): boolean {
+  const ref = value.trim();
+  return /^#?\d+$/.test(ref) || /^[\w.-]+\/[\w.-]+#\d+$/.test(ref)
+    || /^https?:\/\/\S+\/(pull|pulls|merge_requests|pull-requests)\/\d+/i.test(ref);
 }
 
 /** Pull requests a TODO links, from its resources and receipts, in first-seen order. */
@@ -267,6 +274,48 @@ export function locateTodo(canopy: Canopy, id: string): Array<{ file?: string; p
   const inProjects = Object.entries(canopy.projects ?? {}).flatMap(([projectId, project]) =>
     (project.todos ?? []).some(todo => todo.id === id) ? [{ projectId }] : []);
   return [...inFiles, ...inProjects];
+}
+
+const X_PREFIX = /^[A-Z][A-Z0-9]*-X[0-9A-F]{1,9}$/;
+
+/**
+ * The TODO IDs a typed reference names, exact first: the ID as typed, then
+ * in capitals, then, for a short X form such as RT-XB01, every ID it starts.
+ * IDs are not all one shape (hand-named IDs exist), so an exact match always
+ * wins over a prefix. Shared by every command that reads a TODO by ID.
+ */
+export function todoIdCandidates(ids: Iterable<string>, ref: string): string[] {
+  const known = new Set(ids);
+  const typed = ref.trim();
+  if (known.has(typed)) return [typed];
+  const upper = typed.toUpperCase();
+  if (known.has(upper)) return [upper];
+  if (TRACKABLE_RECORD_ID.test(upper) || !X_PREFIX.test(upper)) return [];
+  return [...known].filter(id => id.startsWith(upper)).sort();
+}
+
+/** "RT-XAB starts 2 TODO IDs (...); type more of the ID." */
+export function ambiguousPrefixMessage(ref: string, candidates: string[]): string {
+  const shown = candidates.slice(0, 5).join(', ');
+  return `${ref} starts ${candidates.length} TODO IDs (${shown}${candidates.length > 5 ? ', ...' : ''}); type more of the ID.`;
+}
+
+/**
+ * Expand a unique prefix of a TODO's X-form ID, such as RT-XB01, for
+ * commands a person types (todo done, todos update, todos --id). A full ID
+ * or any other text passes through unchanged. Nothing saves a prefix: callers
+ * pass the expanded ID on, and records, receipts and merge output hold full IDs.
+ */
+export function expandTodoId(canopy: Canopy, ref: string): string {
+  const ids = [
+    ...Object.values(canopy.files).flatMap(card => card.todos ?? []),
+    ...Object.values(canopy.projects ?? {}).flatMap(project => project.todos ?? []),
+  ].map(todo => todo.id);
+  const candidates = todoIdCandidates(ids, ref);
+  if (candidates.length === 1) return candidates[0];
+  if (candidates.length > 1) throw new TodoError(ambiguousPrefixMessage(ref, candidates), 409);
+  if (X_PREFIX.test(ref.trim().toUpperCase())) throw new TodoError(`No TODO ID starts with ${ref}.`, 404);
+  return ref;
 }
 
 function scopeFromId(canopy: Canopy, id: string): { file?: string; project?: string } {
