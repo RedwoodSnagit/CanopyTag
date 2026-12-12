@@ -71,6 +71,11 @@ function validateCanopyShape(obj: unknown): Canopy {
   } as Canopy;
 }
 
+/** A canopy from JSON text, such as `git show <ref>:canopytag/canopy.json` prints it. */
+export function parseCanopyText(text: string): Canopy {
+  return validateCanopyShape(snakeToCamel(JSON.parse(text.replace(/^﻿/, ''))));
+}
+
 export function readCanopy(filePath: string): Canopy {
   if (!fs.existsSync(filePath)) {
     return structuredClone(EMPTY_CANOPY);
@@ -146,6 +151,15 @@ export function ensureCommentIds(canopy: Canopy, archive?: CanopyArchive): void 
 const DEFAULT_SETTINGS: CanopySettings = { archiveRetention: '7d' };
 const VALID_RETENTIONS = new Set<string>(['off', '1d', '7d', '30d']);
 
+function glanceSettings(value: unknown): CanopySettings['glance'] | undefined {
+  if (!isPlainObject(value)) return undefined;
+  const glance: NonNullable<CanopySettings['glance']> = {};
+  for (const key of ['since', 'claims', 'prs'] as const) {
+    if (typeof value[key] === 'string' && (value[key] as string).trim()) glance[key] = (value[key] as string).trim();
+  }
+  return Object.keys(glance).length ? glance : undefined;
+}
+
 export function readSettings(settingsPath: string): CanopySettings {
   try {
     if (fs.existsSync(settingsPath)) {
@@ -158,6 +172,7 @@ export function readSettings(settingsPath: string): CanopySettings {
         analyticsEnabled: typeof parsed.analyticsEnabled === 'boolean'
           ? parsed.analyticsEnabled
           : undefined,
+        ...(glanceSettings(parsed.glance) ? { glance: glanceSettings(parsed.glance) } : {}),
       };
     }
   } catch { /* ignore */ }
@@ -173,6 +188,17 @@ export function writeSettings(settingsPath: string, settings: CanopySettings): v
   if (typeof settings.analyticsEnabled === 'boolean') {
     validated.analyticsEnabled = settings.analyticsEnabled;
   }
+  // Keep the CLI's glance defaults: the web UI does not edit them, and a
+  // settings save must not drop them.
+  const stored = () => {
+    try {
+      return fs.existsSync(settingsPath) ? readSettings(settingsPath).glance : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const glance = glanceSettings(settings.glance) ?? stored();
+  if (glance) validated.glance = glance;
   atomicWrite(settingsPath, JSON.stringify(camelToSnake(validated), null, 2) + '\n');
 }
 

@@ -43,6 +43,9 @@ Working now:
   and generates landed, in flight, needs a human and next ready lists from
   TODOs, receipts, local claims and an optional `gh pr list` export; the
   `decision`, `idea` and `held` tags keep non-ready work out of next
+- `status --glance`: one screen across projects (needs you, running, landed,
+  projects, and a record-health line, with `--audit` for each gap) that joins
+  pull request text, `work claim` claims and an optional JSONL claim log
 - Read-only recent-comments lookup in CLI/MCP with date, author, role, type,
   text, file, and feature filters. It preserves existing comment identity and
   attribution and adds no resolution state; comments remain attributed findings,

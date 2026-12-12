@@ -6,20 +6,23 @@
  *   canopytag status                         # every active project
  *   canopytag status PRJ-002                 # one project
  *   canopytag status --since 14d --prs prs.json --format markdown
+ *   canopytag status --glance [--audit] [--claims log.jsonl] [--ref origin/main]
  */
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { readActiveWork, resolveActiveWorkPath } from '../backend/lib/active-work.js';
-import { readCanopy } from '../backend/lib/canopy.js';
-import { parsePullRequestLinks, parseTracks } from '../backend/lib/pr-links.js';
+import { parseCanopyText, readCanopy, resolveCanopyDir } from '../backend/lib/canopy.js';
+import { parsePullRequestLinks, parseTracks, PR_EXPORT_HELP } from '../backend/lib/pr-links.js';
 import { linkedPullRequests } from '../backend/lib/todos.js';
 import { resolveProjectTaskReadiness } from '../shared/project-tasks.js';
 import type { Canopy, Project, ProjectStateLine, Task, WorkClaim } from '../shared/types.js';
 import { normalizeAuthor } from '../shared/types.js';
 import { findProject, formatAuthor, HEALTH_LABELS } from './projects.js';
 import { CORE_OPTIONS, resolveCanopyPath, resolveRepoRoot, truncate } from './shared.js';
+import { buildGlance, fromWorkClaims, loadClaimLog, readGlanceSettings, type Glance } from './glance.js';
 
 /** One pull request as `gh pr list --json number,title,state,isDraft,url,body,mergedAt` prints it. */
 export interface PullRequestRecord {
@@ -30,6 +33,7 @@ export interface PullRequestRecord {
   url?: string;
   body?: string;
   mergedAt?: string | null;
+  updatedAt?: string;
 }
 
 export type StatusPullRequestState = 'open' | 'draft' | 'merged' | 'closed' | 'unknown';
@@ -319,10 +323,71 @@ export function parseSince(value: string, now = new Date()): Date {
 }
 
 /** Reads a pull request list from a file (relative to `base`) or from stdin with "-". */
-export function loadPullRequests(file: string, base: string): PullRequestRecord[] {
-  const source = file === '-' ? 'stdin' : file;
-  const text = file === '-' ? fs.readFileSync(0, 'utf-8') : fs.readFileSync(path.resolve(base, file), 'utf-8');
-  return readPullRequestList(text, source);
+/**
+ * Reads one or more pull request lists, such as open PRs and recently
+ * merged PRs exported separately, and joins them. A number listed twice
+ * keeps its last record.
+ */
+export function loadPullRequests(files: string | string[], base: string): PullRequestRecord[] {
+  const byNumber = new Map<number, PullRequestRecord>();
+  for (const file of Array.isArray(files) ? files : [files]) {
+    const source = file === '-' ? 'stdin' : file;
+    const text = file === '-' ? fs.readFileSync(0, 'utf-8') : fs.readFileSync(path.resolve(base, file), 'utf-8');
+    for (const record of readPullRequestList(text, source)) byNumber.set(record.number, record);
+  }
+  return [...byNumber.values()];
+}
+
+
+function oldestExport(files: string | string[] | undefined, base: string): Date | undefined {
+  const times = (Array.isArray(files) ? files : files ? [files] : []).filter(file => file !== '-')
+    .map(file => fs.statSync(path.resolve(base, file)).mtime);
+  return times.length ? new Date(Math.min(...times.map(time => time.getTime()))) : undefined;
+}
+
+export interface GlanceRepoOptions {
+  since?: string;
+  /** Pull request list files; relative paths resolve against prsBase. */
+  prs?: string | string[];
+  prsBase?: string;
+  /** JSONL claim log; relative paths resolve against the current directory. */
+  claims?: string;
+  /** Read canopy.json as committed at this Git ref. */
+  ref?: string;
+  all?: boolean;
+  audit?: boolean;
+  now?: Date;
+}
+
+/**
+ * The glance for one repository. Flags win, then CANOPYTAG_CLAIMS_JSONL for
+ * the claim log, then the `glance` block of canopytag/settings.json.
+ */
+export function glanceForRepo(repoRoot: string, options: GlanceRepoOptions = {}): Glance {
+  const now = options.now ?? new Date();
+  const settings = readGlanceSettings(repoRoot);
+  const claimLog = options.claims ? path.resolve(options.claims) : process.env.CANOPYTAG_CLAIMS_JSONL?.trim() || settings.claims;
+  const prs = options.prs ?? settings.prs;
+  const git = (args: string[]) => execFileSync('git', ['-C', repoRoot, ...args], { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024 });
+  const canopy = options.ref
+    ? parseCanopyText(git(['show', '--end-of-options', `${options.ref}:canopytag/canopy.json`]))
+    : readCanopy(path.join(resolveCanopyDir(repoRoot), 'canopy.json'));
+  const sha = options.ref ? ` ${options.ref} ${git(['rev-parse', '--short', '--verify', '--end-of-options', `${options.ref}^{commit}`]).trim()}` : '';
+  return buildGlance({
+    canopy,
+    label: `${path.basename(path.resolve(repoRoot))}${sha}`,
+    since: parseSince(options.since ?? settings.since ?? '7d', now),
+    now,
+    pullRequests: prs ? loadPullRequests(prs, options.prsBase ?? repoRoot) : undefined,
+    // A pull request export is a snapshot; its age tells the reader how far to trust it.
+    prsAsOf: oldestExport(prs, options.prsBase ?? repoRoot),
+    claims: [
+      ...fromWorkClaims(readActiveWork(resolveActiveWorkPath(repoRoot)).claims, now),
+      ...(claimLog ? loadClaimLog(claimLog, now) : []),
+    ],
+    all: options.all,
+    audit: options.audit,
+  });
 }
 
 function run(): void {
@@ -330,10 +395,14 @@ function run(): void {
     options: {
       ...CORE_OPTIONS,
       since: { type: 'string' },
-      prs: { type: 'string' },
+      prs: { type: 'string', multiple: true },
       format: { type: 'string' },
       limit: { type: 'string', short: 'n' },
       all: { type: 'boolean', short: 'a' },
+      glance: { type: 'boolean' },
+      audit: { type: 'boolean' },
+      claims: { type: 'string' },
+      ref: { type: 'string' },
     },
     allowPositionals: true,
   });
@@ -346,12 +415,25 @@ landed since a date, in flight, needs a human, and next ready by priority.
 Options:
   -r, --repo <path>       Repo root (default: cwd)
       --since <when>      Start of "landed": a date, or a span such as 7d or 2w (default 7d)
-      --prs <file|->      Pull request list to join on Tracks lines and receipts, from:
-                          gh pr list --state all --limit 100 --json number,title,state,isDraft,url,body,mergedAt
+      --prs <file|->      Pull request list to join on Tracks and Closes lines and receipts (repeat
+                          to join several). Export every open pull request, however old, plus
+                          those merged since --since; gh's default limit of 30 misses old open ones:
+${PR_EXPORT_HELP.split('\n').map(line => `                            ${line}`).join('\n')}
       --format <format>   text, markdown, or json
   -n, --limit <count>     Items shown per list (default 10)
   -a, --all               Include paused and done projects
   -h, --help              Show this help
+
+One screen across projects:
+      --glance            Needs you, running, landed, projects, and one record-health line
+      --audit             With --glance, list each record gap (cited but absent, wrong project,
+                          unknown projects, merged but not closed, open over 30 days)
+      --claims <file>     A JSONL claim log from another coordination tool (one JSON object per
+                          line: kind claim with id, by, purpose, until; kind release with claim)
+      --ref <git-ref>     With --glance, read canopy.json as committed at this ref
+
+Defaults for --since, --claims and --prs come from the "glance" block of
+canopytag/settings.json; --claims also from CANOPYTAG_CLAIMS_JSONL. Flags win.
 
 Write the state line with:
   canopytag projects update <project> --state "<outcome>" --health on_track|at_risk|waiting_on_human`);
@@ -365,6 +447,16 @@ Write the state line with:
 
   const repoRoot = resolveRepoRoot(values.repo);
   const now = new Date();
+  if (values.glance) {
+    if (positionals.length) throw new Error('--glance covers every project; drop the project name, or use --all for quiet ones.');
+    const glance = glanceForRepo(repoRoot, {
+      since: values.since, prs: values.prs, prsBase: process.cwd(), claims: values.claims, ref: values.ref,
+      all: values.all, audit: values.audit, now,
+    });
+    console.log(format === 'json' ? JSON.stringify(glance, null, 2) : glance.lines.join('\n'));
+    return;
+  }
+  if (values.audit || values.claims || values.ref) throw new Error('--audit, --claims and --ref go with --glance.');
   const reports = buildStatusReports(readCanopy(resolveCanopyPath(values.repo)), {
     project: positionals[0],
     all: values.all,

@@ -273,6 +273,7 @@ canopytag projects add --name "Token refresh" --agent-name "<model>"   # new pro
 canopytag projects update PRJ-001 --state "Ships before beta" --health on_track --agent-name "<model>"
 canopytag status                         # per-project rollup: state, landed, in flight, needs a human, next
 canopytag status PRJ-001 --prs prs.json --format markdown   # join gh pr list JSON via Tracks lines
+canopytag status --glance --prs prs.json      # one screen: needs you, running, landed, projects, record health
 canopytag query --project PRJ-001 --detail 3
 
 canopytag compare docs/spec.md src/api.ts # authority, quality, review, trust order

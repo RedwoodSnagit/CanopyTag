@@ -3546,6 +3546,29 @@
         }
       ]
     },
+    "src/cli/glance.ts": {
+      "summary": "Builds the one-screen status --glance view across projects: needs you (decisions first, then merged-but-open TODOs with a ready close command), running work joined from pull requests and claims, landed, project rows, and a record-health line with --audit detail. Also reads an optional JSONL claim log and the settings glance block.",
+      "tags": [
+        "coordination",
+        "pull-requests"
+      ],
+      "feature_id": "annotation-engine",
+      "related_files": [
+        {
+          "path": "src/cli/status.ts",
+          "closeness": 5
+        },
+        {
+          "path": "src/backend/lib/pr-links.ts",
+          "closeness": 4
+        },
+        {
+          "path": "src/cli/__tests__/glance.test.ts",
+          "closeness": 4,
+          "relation": "test-of"
+        }
+      ]
+    },
     "src/cli/merge-driver.ts": {
       "summary": "Git merge driver for canopy.json, agent_manifest.json and canopy_archive.json: merges record by record with the merge preview rules and writes over %A; on a real record conflict falls back to Git line merge with markers and exits 1.",
       "tags": [
@@ -4890,8 +4913,25 @@
               "name": "claude"
             }
           ],
-          "completed_at": "2026-12-11T08:31:33.909Z",
           "receipts": [
+            {
+              "id": "AR-XD904C7FF15",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #3",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:09:46.790Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#3"
+                }
+              ]
+            },
             {
               "id": "AR-XF00AEE8564",
               "kind": "change",
@@ -4910,7 +4950,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "completed_at": "2026-12-11T08:31:33.909Z"
         },
         {
           "id": "RT-XEFD4C95459",
@@ -4948,7 +4989,7 @@
           "id": "RT-X70CA2E55FE",
           "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,
-          "status": "open",
+          "status": "done",
           "created_at": "2026-12-10T17:57:16.180Z",
           "created_by": {
             "role": "agent",
@@ -4973,7 +5014,46 @@
               "role": "agent",
               "name": "claude"
             }
-          ]
+          ],
+          "receipts": [
+            {
+              "id": "AR-X92A6B2AFEA",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #4",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:09:47.393Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
+            },
+            {
+              "id": "AR-X8B39125BAF",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #4: status --glance",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:32:31.511Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
+            }
+          ],
+          "completed_at": "2026-12-11T08:32:31.511Z"
         }
       ],
       "state_line": {

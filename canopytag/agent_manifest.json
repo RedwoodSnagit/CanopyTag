@@ -2878,6 +2878,93 @@
       }
     },
     {
+      "id": "AM-X3270857599",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T18:14:10.641Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X02FC0F281E (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X02FC0F281E",
+        "todo_created_at": "2026-12-10T17:57:15.562Z",
+        "before": {
+          "status": "in_progress"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-10T18:14:10.641Z",
+          "receipts": [
+            {
+              "id": "AR-X8BAB7393DA",
+              "kind": "commit",
+              "outcome": "recorded",
+              "summary": "todo done and from-pr landed on the draft branch; awaiting maintainer review",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T18:14:10.641Z",
+              "resources": [
+                {
+                  "kind": "commit",
+                  "role": "implements",
+                  "ref": "e2d52cd"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-XA526E18CBB",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T18:14:11.249Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X70CA2E55FE (open → in_progress)",
+      "fields": [
+        "todos.status"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X70CA2E55FE",
+        "todo_created_at": "2026-12-10T17:57:16.180Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "in_progress"
+        }
+      }
+    },
+    {
       "id": "AM-X9A3DE30D13",
       "project_id": "PRJ-002",
       "created_at": "2026-12-10T21:06:58.320Z",
@@ -2971,6 +3058,99 @@
       }
     },
     {
+      "id": "AM-X2EF21F07D9",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T21:09:46.790Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X02FC0F281E (done → in_progress)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X02FC0F281E",
+        "todo_created_at": "2026-12-10T17:57:15.562Z",
+        "before": {
+          "status": "done",
+          "completed_at": "2026-12-10T18:14:10.641Z",
+          "receipts": [
+            {
+              "id": "AR-X8BAB7393DA",
+              "kind": "commit",
+              "outcome": "recorded",
+              "summary": "todo done and from-pr landed on the draft branch; awaiting maintainer review",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T18:14:10.641Z",
+              "resources": [
+                {
+                  "kind": "commit",
+                  "role": "implements",
+                  "ref": "e2d52cd"
+                }
+              ]
+            }
+          ]
+        },
+        "after": {
+          "status": "in_progress",
+          "receipts": [
+            {
+              "id": "AR-X8BAB7393DA",
+              "kind": "commit",
+              "outcome": "recorded",
+              "summary": "todo done and from-pr landed on the draft branch; awaiting maintainer review",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T18:14:10.641Z",
+              "resources": [
+                {
+                  "kind": "commit",
+                  "role": "implements",
+                  "ref": "e2d52cd"
+                }
+              ]
+            },
+            {
+              "id": "AR-XD904C7FF15",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #3",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:09:46.790Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#3"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "AM-X28A3DA735B",
       "project_id": "PRJ-002",
       "created_at": "2026-12-11T08:31:33.909Z",
@@ -3018,6 +3198,148 @@
                   "kind": "pull_request",
                   "role": "implements",
                   "ref": "#3"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X728A658EF9",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T21:09:47.393Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X70CA2E55FE (receipts)",
+      "fields": [
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X70CA2E55FE",
+        "todo_created_at": "2026-12-10T17:57:16.180Z",
+        "before": {},
+        "after": {
+          "receipts": [
+            {
+              "id": "AR-X92A6B2AFEA",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #4",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:09:47.393Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-XCBE21F5E9F",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:32:31.511Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X70CA2E55FE (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X70CA2E55FE",
+        "todo_created_at": "2026-12-10T17:57:16.180Z",
+        "before": {
+          "status": "in_progress",
+          "receipts": [
+            {
+              "id": "AR-X92A6B2AFEA",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #4",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:09:47.393Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
+            }
+          ]
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-11T08:32:31.511Z",
+          "receipts": [
+            {
+              "id": "AR-X92A6B2AFEA",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Linked pull request #4",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-10T21:09:47.393Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
+                }
+              ]
+            },
+            {
+              "id": "AR-X8B39125BAF",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #4: status --glance",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:32:31.511Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#4"
                 }
               ]
             }
