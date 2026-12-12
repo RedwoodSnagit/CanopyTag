@@ -408,7 +408,10 @@ Legacy IDs are preserved. New records receive branch-independent IDs at
 creation, including the project and TODO IDs used in `Tracks:` lines: the
 kind, then `X` and 10 hex characters, such as `RT-X3F9C2E1A0B`. Write the full
 ID anywhere it is saved or read later, including `Tracks:` and `Closes:`
-lines. `doctor` and `merge --preview` report the rare collision.
+lines. `doctor` and `merge --preview` report the rare collision. Records made
+before this rule may hold the earlier 20-character form; `doctor` reports each
+one as `legacy-record-id` with the 10-character form to rename it to, and an
+error when another record already has that form.
 
 ### Merge Metadata Record By Record
 
