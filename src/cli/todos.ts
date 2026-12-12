@@ -465,7 +465,7 @@ The TODO's file or project is found from its ID; pass one when the ID is in more
   --tag <tag>                 Replace TODO tags (repeat for each tag)
   --clear-tags                Clear TODO tags
   --brief <text>              Routing brief, mostly links (about ${BRIEF_MAX_WORDS} words; longer warns)
-  --check <spec>              How the work is verified (repeat): objective|run|pass[|scope]
+  --check <spec>              How the work is verified (repeat): [label:]objective|run|pass[|scope]
                               or subjective|principles|audit|judge (judge is a role)
   --checks-json <json>        Replace checks with a JSON array (when a command contains "|")
   --receipt <summary>         Append an evidence receipt

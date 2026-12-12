@@ -389,7 +389,7 @@ async function runUpdate(args: string[]): Promise<void> {
   --question <text>           Replace open questions (repeatable)
   --brief <text>              Routing brief, mostly links (about ${BRIEF_MAX_WORDS} words; longer warns)
   --clear-brief               Remove the brief
-  --check <spec>              Replace checks (repeatable): objective|run|pass[|scope]
+  --check <spec>              Replace checks (repeatable): [label:]objective|run|pass[|scope]
                               or subjective|principles|audit|judge (judge is a role)
   --checks-json <json>        Replace checks with a JSON array (when a command contains "|")
   --clear-checks              Remove the checks
