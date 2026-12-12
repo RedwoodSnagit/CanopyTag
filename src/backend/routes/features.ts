@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { writeCanopy } from '../lib/canopy';
+import { BriefError, briefValue, checksValue } from '../lib/briefs';
 import type {
   Author,
+  Check,
   Feature,
   FeaturePromotionStatus,
   FileStatus,
@@ -17,6 +19,8 @@ interface FeatureUpsertBody {
   owners?: Author[];
   openQuestions?: string[];
   promotionStatus?: FeaturePromotionStatus;
+  brief?: string | null;
+  checks?: Check[];
 }
 
 export async function featuresRoutes(app: FastifyInstance) {
@@ -38,6 +42,8 @@ export async function featuresRoutes(app: FastifyInstance) {
       owners,
       openQuestions,
       promotionStatus,
+      brief,
+      checks,
     } = request.body;
     if (!id || !name) {
       return reply.status(400).send({ error: 'Missing required fields: id, name' });
@@ -57,6 +63,13 @@ export async function featuresRoutes(app: FastifyInstance) {
     feature.owners = owners ?? existing?.owners;
     feature.openQuestions = openQuestions ?? existing?.openQuestions;
     feature.promotionStatus = promotionStatus ?? existing?.promotionStatus;
+    try {
+      feature.brief = brief === undefined ? existing?.brief : briefValue(brief);
+      feature.checks = checks === undefined ? existing?.checks : checksValue(checks, existing?.checks);
+    } catch (error) {
+      if (error instanceof BriefError) return reply.status(400).send({ error: error.message });
+      throw error;
+    }
 
     canopy.features[id] = feature;
     writeCanopy(canopyPath, canopy);

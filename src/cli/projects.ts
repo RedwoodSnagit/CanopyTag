@@ -12,7 +12,9 @@ import { readAgentManifest, resolveAgentManifestPath } from '../backend/lib/agen
 import { readCanopy, withCanopyMetadataLock } from '../backend/lib/canopy.js';
 import { countTaskReadiness, resolveProjectTaskReadiness } from '../shared/project-tasks.js';
 import type { AgentManifest, Author, Canopy, Project, ProjectHealth, WorkClaim } from '../shared/types.js';
-import { normalizeAuthor, PROJECT_HEALTH } from '../shared/types.js';
+import { BRIEF_MAX_WORDS, normalizeAuthor, PROJECT_HEALTH } from '../shared/types.js';
+import { checksFromFlags } from '../backend/lib/briefs.js';
+import { briefedLines } from '../shared/briefs.js';
 import { CORE_OPTIONS, resolveCanopyPath, resolveRepoRoot, truncate } from './shared.js';
 
 export interface ProjectRow {
@@ -137,6 +139,7 @@ export function buildProjectDetail(
     lines.push(`State: ${HEALTH_LABELS[project.stateLine.health] ?? project.stateLine.health}. ${project.stateLine.outcome} (${project.stateLine.updatedAt.slice(0, 10)})`);
   }
   if (project.description) lines.push(`Why: ${project.description}`);
+  lines.push(...briefedLines(project, ''));
   if (project.owners?.length) lines.push(`Owners: ${project.owners.map(formatAuthor).join(', ')}`);
   if (project.featureIds?.length) lines.push(`Features: ${project.featureIds.join(', ')}`);
   if (project.createdAt) lines.push(`Created: ${project.createdAt} by ${formatAuthor(project.createdBy)}`);
@@ -178,6 +181,7 @@ export function buildProjectDetail(
       const readiness = readinessByTask.get(todo.id);
       lines.push(`  - ${todo.id} P${todo.priority} [${readiness?.state ?? todo.status}] ${todo.text}`);
       if (todo.whyNow) lines.push(`    Why now: ${todo.whyNow}`);
+      lines.push(...briefedLines(todo, '    '));
       if (todo.milestoneId) lines.push(`    Milestone: ${todo.milestoneId}`);
       if (todo.owners?.length) lines.push(`    Owners: ${todo.owners.map(formatAuthor).join(', ')}`);
       if (todo.reviewers?.length) lines.push(`    Reviewers: ${todo.reviewers.map(formatAuthor).join(', ')}`);
@@ -354,6 +358,11 @@ async function runUpdate(args: string[]): Promise<void> {
       state: { type: 'string' },
       health: { type: 'string' },
       'clear-state': { type: 'boolean' },
+      brief: { type: 'string' },
+      'clear-brief': { type: 'boolean' },
+      check: { type: 'string', multiple: true },
+      'checks-json': { type: 'string' },
+      'clear-checks': { type: 'boolean' },
       name: { type: 'string' },
       description: { type: 'string' },
       status: { type: 'string' },
@@ -378,6 +387,12 @@ async function runUpdate(args: string[]): Promise<void> {
   --feature <id>              Replace feature IDs (repeatable)
   --file <path>               Replace files (repeatable)
   --question <text>           Replace open questions (repeatable)
+  --brief <text>              Routing brief, mostly links (about ${BRIEF_MAX_WORDS} words; longer warns)
+  --clear-brief               Remove the brief
+  --check <spec>              Replace checks (repeatable): [label:]objective|run|pass[|scope]
+                              or subjective|principles|audit|judge (judge is a role)
+  --checks-json <json>        Replace checks with a JSON array (when a command contains "|")
+  --clear-checks              Remove the checks
   --agent-name <name>         Model identity (or CANOPYTAG_AGENT_NAME)
   --agent-session <id>        Optional session identifier
   --repo, -r <path>           Target repo (or REPO_ROOT)
@@ -391,6 +406,11 @@ other part; every write refreshes its date, so restating it records a check.`);
   if (values['clear-state'] && (values.state !== undefined || values.health !== undefined)) {
     throw new Error('Use --state/--health or --clear-state, not both.');
   }
+  if (values['clear-brief'] && values.brief !== undefined) throw new Error('Use --brief or --clear-brief, not both.');
+  if (values['clear-checks'] && (values.check || values['checks-json'] !== undefined)) {
+    throw new Error('Use --check/--checks-json or --clear-checks, not both.');
+  }
+  const checks = values['clear-checks'] ? [] : checksFromFlags(values.check, values['checks-json']);
   const status = values.status as Project['status'] | undefined;
   if (status && !['active', 'paused', 'done'].includes(status)) {
     throw new Error('Invalid status: must be active, paused, or done');
@@ -417,6 +437,8 @@ other part; every write refreshes its date, so restating it records a check.`);
     feature_ids: values.feature,
     files: values.file,
     open_questions: values.question,
+    brief: values['clear-brief'] ? null : values.brief,
+    checks,
     agent_name: agentName,
     agent_session: values['agent-session'],
   })));

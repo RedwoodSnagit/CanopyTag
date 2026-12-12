@@ -2687,7 +2687,7 @@
     },
     "src/cli/doctor.ts": {
       "title": "canopytag doctor — Deterministic Maintenance Checks",
-      "summary": "Consolidates objective CanopyTag maintenance evidence including authored scope shape, project task/milestone identity, dependency references and cycles, typed resources, safe owned/excluded paths, retained completion receipts, other malformed metadata, missing references, ID collisions, review drift, portable roots, and pending review. Its pure bounded inspection layer never invents or rewrites semantic metadata.",
+      "summary": "Consolidates objective CanopyTag maintenance evidence including authored scope shape, project task/milestone identity, dependency references and cycles, typed resources, safe owned/excluded paths, retained completion receipts, brief length and check shape, other malformed metadata, missing references, ID collisions, review drift, portable roots, and pending review. Its pure bounded inspection layer never invents or rewrites semantic metadata.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
@@ -3482,6 +3482,52 @@
       ],
       "feature_id": "cli-tools"
     },
+    "src/mcp/tools/comment-inbox.ts": {
+      "summary": "Exposes live finding submission, inbox review, and checkout-specific promotion through MCP.",
+      "tags": [
+        "mcp",
+        "agent-interface",
+        "coordination"
+      ],
+      "feature_id": "mcp-server"
+    },
+    "src/shared/briefs.ts": {
+      "summary": "Pure helpers for the optional brief and checks fields: the 100-word guide and its warning (link targets free, a path or URL is one word), the pointer test doctor uses, and one-line display of checks, with the evidence receipts that validate each, for context, projects and todos.",
+      "tags": [
+        "routing",
+        "briefs"
+      ],
+      "feature_id": "annotation-engine",
+      "related_files": [
+        {
+          "path": "src/backend/lib/briefs.ts",
+          "closeness": 5
+        },
+        {
+          "path": "src/cli/doctor.ts",
+          "closeness": 4
+        }
+      ]
+    },
+    "src/backend/lib/briefs.ts": {
+      "summary": "Write-side validation for brief and checks: zod schemas shared by MCP and CLI, the role-token rule for a subjective check's judge, and the --check / --checks-json parsers. A brief over 100 words is stored with a warning, never refused.",
+      "tags": [
+        "routing",
+        "briefs",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine",
+      "related_files": [
+        {
+          "path": "src/shared/briefs.ts",
+          "closeness": 5
+        },
+        {
+          "path": "src/backend/lib/todos.ts",
+          "closeness": 4
+        }
+      ]
+    },
     "src/cli/merge-driver.ts": {
       "summary": "Git merge driver for canopy.json, agent_manifest.json and canopy_archive.json: merges record by record with the merge preview rules and writes over %A; on a real record conflict falls back to Git line merge with markers and exits 1.",
       "tags": [
@@ -3497,15 +3543,6 @@
         "maintenance"
       ],
       "feature_id": "cli-tools"
-    },
-    "src/mcp/tools/comment-inbox.ts": {
-      "summary": "Exposes live finding submission, inbox review, and checkout-specific promotion through MCP.",
-      "tags": [
-        "mcp",
-        "agent-interface",
-        "coordination"
-      ],
-      "feature_id": "mcp-server"
     }
   },
   "directories": {
@@ -4704,6 +4741,64 @@
           }
         },
         {
+          "id": "RT-XB01BE45BF4",
+          "text": "Briefs and checks: optional brief (about 100 words, a guide that warns; mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+          "priority": 2,
+          "status": "done",
+          "created_at": "2026-12-10T17:57:14.780Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          },
+          "brief": "Design: [cheatsheet](docs/cli-cheatsheet.md#route-with-briefs-and-say-how-work-is-checked). Code: src/shared/briefs.ts, src/backend/lib/briefs.ts, src/cli/doctor.ts.",
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npx vitest run src/cli/__tests__/briefs.test.ts",
+              "pass": "exit 0, no failures",
+              "scope": "brief and check parsing, writes, doctor, context"
+            },
+            {
+              "kind": "objective",
+              "run": "npx tsc --noEmit -p .",
+              "pass": "exit 0"
+            },
+            {
+              "kind": "subjective",
+              "principles": "AGENTS.md#product-boundaries",
+              "audit": "review the demo examples: does each brief route to a document in about 100 words or fewer, and would two agents run the same check?",
+              "judge": "maintainer"
+            }
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ],
+          "completed_at": "2026-12-11T08:31:25.787Z",
+          "receipts": [
+            {
+              "id": "AR-X00BF08D7C9",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #2: brief guide, checks on every record, validation receipts",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:31:25.787Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#2"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "id": "RT-XEAD6CDE935",
           "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
           "priority": 2,
@@ -4736,6 +4831,31 @@
           ]
         },
         {
+          "id": "RT-X02FC0F281E",
+          "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-10T17:57:15.562Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          },
+          "brief": "Builds on receipts in src/backend/lib/todos.ts and Tracks parsing in src/backend/lib/pr-links.ts. Usage: docs/cli-cheatsheet.md#link-work-to-pull-requests.",
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npx vitest run src/cli/__tests__/todos.test.ts src/cli/__tests__/pr-links.test.ts",
+              "pass": "exit 0, no failures"
+            }
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ]
+        },
+        {
           "id": "RT-XEFD4C95459",
           "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
           "priority": 2,
@@ -4764,6 +4884,37 @@
                   "ref": "#6"
                 }
               ]
+            }
+          ]
+        },
+        {
+          "id": "RT-X70CA2E55FE",
+          "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-10T17:57:16.180Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          },
+          "brief": "Extends src/cli/status.ts. Usage: docs/cli-cheatsheet.md#give-a-status-update.",
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npx vitest run src/cli/__tests__/status.test.ts src/cli/__tests__/glance.test.ts",
+              "pass": "exit 0, no failures"
+            },
+            {
+              "kind": "subjective",
+              "principles": "docs/cli-cheatsheet.md#give-a-status-update",
+              "audit": "run it on a real repo: is every line actionable, and does the worst case stay near 40 lines?",
+              "judge": "maintainer"
+            }
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
             }
           ]
         }

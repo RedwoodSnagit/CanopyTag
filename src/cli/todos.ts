@@ -16,9 +16,11 @@
 import { parseArgs } from 'node:util';
 import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
 import { linkedPullRequests, todoCreateSchema, todoRecords, todoUpdateSchema } from '../backend/lib/todos.js';
-import type { Canopy, CanopyArchive, FileCanopy, Priority } from '../shared/types.js';
+import type { Briefed, Canopy, CanopyArchive, Check, FileCanopy, Priority } from '../shared/types.js';
+import { checksFromFlags } from '../backend/lib/briefs.js';
+import { briefedLines, briefedMarker } from '../shared/briefs.js';
 import {
-  isInactiveTodoStatus, RESOURCE_KINDS, RESOURCE_ROLES, TASK_DEPENDENCY_TYPES, TODO_STATUSES,
+  BRIEF_MAX_WORDS, isInactiveTodoStatus, RESOURCE_KINDS, RESOURCE_ROLES, TASK_DEPENDENCY_TYPES, TODO_STATUSES,
 } from '../shared/types.js';
 import {
   resolveCanopyPath, resolveRepoRoot, truncate,
@@ -40,7 +42,14 @@ export interface TodoRow {
   scopeKind: 'file' | 'project';
   feature: string;       // feature ID or "-"
   createdBy: string;     // "human" or "agent:claude"
+  brief?: string;
+  checks?: Check[];
 }
+
+const briefedFields = (todo: Briefed): Briefed => ({
+  ...(todo.brief ? { brief: todo.brief } : {}),
+  ...(todo.checks?.length ? { checks: todo.checks } : {}),
+});
 
 export interface TodoFilters {
   tag?: string;           // kept here — todos has unique OR logic (todo-tag OR file-tag)
@@ -94,6 +103,7 @@ export function collectTodos(canopy: Canopy, filters: TodoFilters = {}, fileEntr
         scopeKind: 'file',
         feature: fc.featureId ?? '-',
         createdBy,
+        ...briefedFields(todo),
       });
     }
   }
@@ -126,6 +136,7 @@ export function collectTodos(canopy: Canopy, filters: TodoFilters = {}, fileEntr
             ? `${project.featureIds.slice(0, 2).join(', ')}${project.featureIds.length > 2 ? ` +${project.featureIds.length - 2}` : ''}`
             : '-',
           createdBy,
+          ...briefedFields(todo),
         });
       }
     }
@@ -201,7 +212,7 @@ export function buildTodos(
   for (const r of shown) {
     const fileTrunc = truncate(r.scope, fileWidth);
     lines.push(
-      `${r.id.padEnd(idWidth)}  P${r.priority}  ${r.difficulty.padEnd(2)}  ${r.status.padEnd(11)}  ${fileTrunc.padEnd(fileWidth)}  ${r.scopeKind.padEnd(7)}  ${truncate(r.feature, featureWidth).padEnd(featureWidth)}  ${truncate(r.text, 60)}`
+      `${r.id.padEnd(idWidth)}  P${r.priority}  ${r.difficulty.padEnd(2)}  ${r.status.padEnd(11)}  ${fileTrunc.padEnd(fileWidth)}  ${r.scopeKind.padEnd(7)}  ${truncate(r.feature, featureWidth).padEnd(featureWidth)}  ${truncate(r.text, 60)}${briefedMarker(r)}`
     );
   }
 
@@ -243,7 +254,8 @@ export function buildTodoHistory(
     const prs = linkedPullRequests(item);
     const linked = prs.length ? `\n  Pull requests: ${prs.join(', ')}` : '';
     const history = archivedAt ? ` [archived ${archivedAt}]` : '';
-    return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${source}${linked}`;
+    const briefed = briefedLines(item, '  ').map(line => `\n${line}`).join('');
+    return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${briefed}${source}${linked}`;
   });
   if (opts.id && rows.length > 1) lines.push(`\n${rows.length} matches for ${opts.id}. Use the owning scope to disambiguate.`);
   if (omitted) lines.push(`\n${omitted} more TODOs. Use --limit ${rows.length} to see all.`);
@@ -353,7 +365,7 @@ const CLEAR_FIELDS = {
   'why-now': 'why_now', milestone: 'milestone_id', owners: 'owners', reviewers: 'reviewers',
   acceptance: 'acceptance', dependencies: 'dependencies', questions: 'open_questions',
   'owned-paths': 'owned_paths', 'excluded-paths': 'excluded_paths', resources: 'resources',
-  risks: 'residual_risks', tags: 'tags',
+  risks: 'residual_risks', tags: 'tags', brief: 'brief', checks: 'checks',
 } as const;
 
 /** Sets each named field to its cleared value: null for text fields, [] for lists. */
@@ -365,7 +377,7 @@ export function applyClears<T extends Record<string, unknown>>(input: T, names: 
     }
     const field = CLEAR_FIELDS[name as keyof typeof CLEAR_FIELDS];
     if (input[field] !== undefined) throw new Error(`--clear ${name} conflicts with the flag that sets it.`);
-    result[field] = field === 'why_now' || field === 'milestone_id' ? null : [];
+    result[field] = field === 'why_now' || field === 'milestone_id' || field === 'brief' ? null : [];
   }
   return result as T;
 }
@@ -407,6 +419,10 @@ async function runUpdate(args: string[]): Promise<void> {
       difficulty: { type: 'string' },
       tag: { type: 'string', multiple: true },
       'clear-tags': { type: 'boolean' },
+      brief: { type: 'string' },
+      check: { type: 'string', multiple: true },
+      'checks-json': { type: 'string' },
+      validates: { type: 'string' },
       'why-now': { type: 'string' },
       milestone: { type: 'string' },
       owner: { type: 'string', multiple: true },
@@ -435,11 +451,17 @@ The TODO's file or project is found from its ID; pass one when the ID is in more
   --difficulty <1-5|none>     Set or clear difficulty
   --tag <tag>                 Replace TODO tags (repeat for each tag)
   --clear-tags                Clear TODO tags
-
-Project TODOs only:
+  --brief <text>              Routing brief, mostly links (about ${BRIEF_MAX_WORDS} words; longer warns)
+  --check <spec>              How the work is verified (repeat): [label:]objective|run|pass[|scope]
+                              or subjective|principles|audit|judge (judge is a role)
+  --checks-json <json>        Replace checks with a JSON array (when a command contains "|")
   --receipt <summary>         Append an evidence receipt
   --pr <ref>                  Link a pull request (#123, owner/repo#123, or its URL) with a receipt;
                               add --receipt to word its summary
+  --validates <check>         Record the receipt as evidence that one check held: the check's
+                              label or number. Combine with --pr and --receipt
+
+Project TODOs only:
   --why-now <text>            Why this work matters now
   --milestone <id>            A milestone in the same project
   --owner <lane>              Who should carry it: human, agent, or role:name (repeat)
@@ -478,8 +500,11 @@ Each list flag replaces the whole list, so pass every item to keep.
     difficulty: values.difficulty === 'none' ? null
       : values.difficulty === undefined ? undefined : Number(values.difficulty),
     tags: values.tag,
+    brief: values.brief,
+    checks: checksFromFlags(values.check, values['checks-json']),
     receipt: values.receipt,
     pr: values.pr,
+    validates: values.validates,
     why_now: values['why-now'],
     milestone_id: values.milestone,
     owners: values.owner?.map(parseOwner),

@@ -2239,6 +2239,42 @@
       }
     },
     {
+      "id": "AM-XCCCF16BE33",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T17:57:14.780Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-XB01BE45BF4",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-XB01BE45BF4",
+        "todo": {
+          "id": "RT-XB01BE45BF4",
+          "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-10T17:57:14.780Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
       "id": "AM-XBFDA6C847D",
       "project_id": "PRJ-002",
       "created_at": "2026-12-07T06:44:31.697Z",
@@ -2289,6 +2325,42 @@
       }
     },
     {
+      "id": "AM-X9C9995FAC4",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T17:57:15.562Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-X02FC0F281E",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-X02FC0F281E",
+        "todo": {
+          "id": "RT-X02FC0F281E",
+          "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-10T17:57:15.562Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
       "id": "AM-XCDE86D13C9",
       "project_id": "PRJ-002",
       "created_at": "2026-12-11T08:26:55.994Z",
@@ -2317,6 +2389,42 @@
           "priority": 2,
           "status": "open",
           "created_at": "2026-12-11T08:26:55.994Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Claude Opus 5.5"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-XA8D65B6242",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T17:57:16.180Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-X70CA2E55FE",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-X70CA2E55FE",
+        "todo": {
+          "id": "RT-X70CA2E55FE",
+          "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-10T17:57:16.180Z",
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
@@ -2380,6 +2488,67 @@
       }
     },
     {
+      "id": "AM-XA7797E7637",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T17:57:37.095Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XB01BE45BF4 (open → in_progress)",
+      "fields": [
+        "todos.brief",
+        "todos.checks",
+        "todos.status",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XB01BE45BF4",
+        "todo_created_at": "2026-12-10T17:57:14.780Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "brief": "Design: [cheatsheet](docs/cli-cheatsheet.md#route-with-briefs-and-say-how-work-is-checked). Code: src/shared/briefs.ts, src/backend/lib/briefs.ts, src/cli/doctor.ts.",
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npx vitest run src/cli/__tests__/briefs.test.ts",
+              "pass": "exit 0, no failures",
+              "scope": "brief and check parsing, writes, doctor, context"
+            },
+            {
+              "kind": "objective",
+              "run": "npx tsc --noEmit -p .",
+              "pass": "exit 0"
+            },
+            {
+              "kind": "subjective",
+              "principles": "AGENTS.md#product-boundaries",
+              "audit": "review the demo examples: does each brief route to a document in under 60 words, and would two agents run the same check?",
+              "judge": "maintainer"
+            }
+          ],
+          "status": "in_progress",
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "AM-X2AB32C86A5",
       "project_id": "PRJ-002",
       "created_at": "2026-12-11T08:34:26.838Z",
@@ -2412,6 +2581,51 @@
             "role": "agent",
             "name": "Claude Opus 5.5"
           }
+        }
+      }
+    },
+    {
+      "id": "AM-X1CCFE44AD9",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T17:57:37.747Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X02FC0F281E (brief, checks, owners)",
+      "fields": [
+        "todos.brief",
+        "todos.checks",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X02FC0F281E",
+        "todo_created_at": "2026-12-10T17:57:15.562Z",
+        "before": {},
+        "after": {
+          "brief": "Builds on receipts in src/backend/lib/todos.ts and Tracks parsing in src/backend/lib/pr-links.ts. Usage: docs/cli-cheatsheet.md#link-work-to-pull-requests.",
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npx vitest run src/cli/__tests__/todos.test.ts src/cli/__tests__/pr-links.test.ts",
+              "pass": "exit 0, no failures"
+            }
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ]
         }
       }
     },
@@ -2463,6 +2677,112 @@
                   "kind": "pull_request",
                   "role": "implements",
                   "ref": "#6"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-XF5C389B654",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-10T17:57:38.375Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X70CA2E55FE (brief, checks, owners)",
+      "fields": [
+        "todos.brief",
+        "todos.checks",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X70CA2E55FE",
+        "todo_created_at": "2026-12-10T17:57:16.180Z",
+        "before": {},
+        "after": {
+          "brief": "Extends src/cli/status.ts. Usage: docs/cli-cheatsheet.md#give-a-status-update.",
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npx vitest run src/cli/__tests__/status.test.ts src/cli/__tests__/glance.test.ts",
+              "pass": "exit 0, no failures"
+            },
+            {
+              "kind": "subjective",
+              "principles": "docs/cli-cheatsheet.md#give-a-status-update",
+              "audit": "run it on a real repo: is every line actionable, and does the worst case stay near 40 lines?",
+              "judge": "maintainer"
+            }
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "claude"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X7D924B4350",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-11T08:31:25.787Z",
+      "author": {
+        "role": "agent",
+        "name": "Claude Opus 5.5"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XB01BE45BF4 (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Briefs and checks: optional brief (about 100 words, a guide that warns; mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XB01BE45BF4",
+        "todo_created_at": "2026-12-10T17:57:14.780Z",
+        "before": {
+          "status": "in_progress"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-11T08:31:25.787Z",
+          "receipts": [
+            {
+              "id": "AR-X00BF08D7C9",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Done in #2: brief guide, checks on every record, validation receipts",
+              "actor": {
+                "role": "agent",
+                "name": "Claude Opus 5.5"
+              },
+              "recorded_at": "2026-12-11T08:31:25.787Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#2"
                 }
               ]
             }

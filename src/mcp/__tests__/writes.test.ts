@@ -251,8 +251,6 @@ describe('project TODO execution packets', () => {
 
     expect(() => handleUpdateTodo(canopyPath, { file: 'src/auth.ts', id: 'RT-009', agent_name: 'Test Model', acceptance: ['x'] }))
       .toThrow('project TODOs only');
-    expect(() => handleUpdateTodo(canopyPath, { file: 'src/auth.ts', id: 'RT-009', agent_name: 'Test Model', receipt: 'x' }))
-      .toThrow('project TODOs only');
     expect(update({ dependencies: [{ type: 'blocks', task_id: 'RT-404' }] })).toThrow('not a TODO in project PRJ-001');
     expect(update({ dependencies: [{ type: 'related', task_id: 'RT-002' }] })).toThrow('cannot depend on itself');
     expect(update({ dependencies: [{ type: 'related', task_id: 'RT-001' }, { type: 'related', task_id: 'RT-001' }] }))

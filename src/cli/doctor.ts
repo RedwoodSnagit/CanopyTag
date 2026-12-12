@@ -29,12 +29,14 @@ import type {
   ScopeSubjectKind,
   Task,
   TaskDependencyType,
+  TodoStatus,
 } from '../shared/types.js';
 import {
-  checkFreshness, isUnattributedAgent, normalizeRelation, PROJECT_HEALTH, TODO_STATUSES,
+  BRIEF_MAX_WORDS, checkFreshness, isInactiveTodoStatus, isUnattributedAgent, normalizeRelation, PROJECT_HEALTH, TODO_STATUSES,
   RESOURCE_KINDS as RESOURCE_KIND_VALUES, RESOURCE_ROLES as RESOURCE_ROLE_VALUES,
   TASK_DEPENDENCY_TYPES as TASK_DEPENDENCY_TYPE_VALUES,
 } from '../shared/types.js';
+import { briefHasPointer, briefTooLongMessage, countBriefWords } from '../shared/briefs.js';
 import { discoverTrackedFiles } from './coverage.js';
 import { inspectMergeDriverSetup } from './setup.js';
 import { LEGACY_LONG_X_ID } from '../backend/lib/record-id.js';
@@ -210,6 +212,100 @@ function collectDuplicateIds(
 }
 
 /** Pure inspection layer, separated from Git and filesystem discovery for tests and reuse. */
+/** A path-shaped value: no whitespace, and a slash or a file extension. */
+function looksLikePath(value: string): boolean {
+  return !/\s/.test(value) && !/^[a-z][a-z0-9+.-]*:\/\//i.test(value) && (/\//.test(value) || /\.[a-z0-9]{1,5}(#.*)?$/i.test(value));
+}
+
+/**
+ * Validates the optional `brief` and `checks` on one record. Briefs route to
+ * documents, so length is a warning; malformed checks are errors because an
+ * agent cannot follow them. Paths in checks are checked like resources:
+ * unsafe is an error, missing is a warning. A `run` is never executed.
+ */
+function validateBriefed(
+  record: Record<string, unknown>,
+  issuePath: string,
+  context: string,
+  exists: (relativePath: string) => boolean,
+  add: (issue: DoctorIssue) => void,
+): void {
+  const { brief, checks } = record;
+  if (brief !== undefined) {
+    if (typeof brief !== 'string') {
+      add({ severity: 'error', code: 'invalid-brief', path: issuePath, message: `${context} brief must be a string.` });
+    } else if (!brief.trim()) {
+      add({ severity: 'warning', code: 'empty-brief', path: issuePath, message: `${context} brief is empty; remove it or write one.` });
+    } else {
+      const words = countBriefWords(brief);
+      if (words > BRIEF_MAX_WORDS) {
+        add({
+          severity: 'warning', code: 'brief-too-long', path: issuePath,
+          message: `${context}: ${briefTooLongMessage(words)}`,
+          suggestion: 'Move the detail into the document and leave the path here.',
+        });
+      }
+      if (!briefHasPointer(brief)) {
+        add({
+          severity: 'info', code: 'brief-without-pointer', path: issuePath,
+          message: `${context} brief names no path or link; a brief should route to a document.`,
+        });
+      }
+    }
+  }
+  if (checks === undefined) return;
+  if (!Array.isArray(checks)) {
+    add({ severity: 'error', code: 'invalid-checks', path: issuePath, message: `${context} checks must be an array.` });
+    return;
+  }
+  const seen = new Set<string>();
+  checks.forEach((check, index) => {
+    const label = `${context} check ${index + 1}`;
+    const text = (key: string) => isRecord(check) && typeof check[key] === 'string' && (check[key] as string).trim().length > 0;
+    if (!isRecord(check) || (check.kind !== 'objective' && check.kind !== 'subjective')) {
+      add({ severity: 'error', code: 'invalid-check', path: issuePath, message: `${label} must be an object with kind objective or subjective.` });
+      return;
+    }
+    if (check.kind === 'objective' && !(text('run') && text('pass'))) {
+      add({ severity: 'error', code: 'invalid-objective-check', path: issuePath, message: `${label} needs a non-empty run and pass.` });
+      return;
+    }
+    if (check.kind === 'subjective' && !(text('principles') && text('audit') && text('judge'))) {
+      add({ severity: 'error', code: 'invalid-subjective-check', path: issuePath, message: `${label} needs non-empty principles, audit, and judge.` });
+      return;
+    }
+    if (check.kind === 'subjective') {
+      const judge = (check.judge as string).trim();
+      if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(judge)) {
+        add({
+          severity: 'warning', code: 'invalid-check-judge', path: issuePath,
+          message: `${label} judge "${judge}" should be a role token such as owner or design-reviewer.`,
+          suggestion: 'Name the role that judges, not a person.',
+        });
+      }
+      for (const field of ['principles', 'audit'] as const) {
+        const value = (check[field] as string).trim();
+        if (field === 'audit' && !looksLikePath(value)) continue;
+        if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) continue;
+        const target = value.replace(/#.*$/, '');
+        const problem = unsafePathReason(target);
+        if (problem) {
+          add({ severity: 'error', code: 'unsafe-check-path', path: issuePath, message: `${label} ${field} "${value}" uses an unsafe ${problem}.` });
+        } else if (!exists(normalizeRepoPath(target))) {
+          add({ severity: 'warning', code: `missing-check-${field}`, path: issuePath, message: `${label} ${field} "${value}" does not exist.` });
+        }
+      }
+    }
+    const key = check.kind === 'objective'
+      ? `o\u0000${String(check.run).trim()}\u0000${String(check.scope ?? '').trim()}`
+      : `s\u0000${String(check.principles).trim()}\u0000${String(check.audit).trim()}\u0000${String(check.judge).trim()}`;
+    if (seen.has(key)) {
+      add({ severity: 'warning', code: 'duplicate-check', path: issuePath, message: `${label} repeats an earlier check.` });
+    }
+    seen.add(key);
+  });
+}
+
 export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): DoctorReport {
   const allIssues: DoctorIssue[] = [];
   const exists = evidence.pathExists ?? ((relativePath: string) => evidence.repoFiles.has(relativePath));
@@ -929,6 +1025,63 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
       code: 'duplicate-comment-id',
       message: `Comment ID ${id} is reused in ${locations.join(', ')}.`,
       suggestion: 'Assign a unique ID using the repository\'s established convention before reviewing either comment.',
+    });
+  }
+
+  // Briefs and checks on projects, features, directories, and TODOs.
+  const briefed: Array<{ record: Record<string, unknown>; issuePath: string; context: string }> = [];
+  for (const [featureId, feature] of Object.entries(canopy.features)) {
+    if (isRecord(feature)) briefed.push({ record: feature, issuePath: featureId, context: `Feature ${featureId}` });
+  }
+  for (const [dirPath, directory] of Object.entries(canopy.directories ?? {})) {
+    if (isRecord(directory)) briefed.push({ record: directory, issuePath: dirPath, context: `Directory ${dirPath}` });
+  }
+  for (const [projectKey, project] of Object.entries(canopy.projects ?? {})) {
+    if (!isRecord(project)) continue;
+    briefed.push({ record: project, issuePath: projectKey, context: `Project ${projectKey}` });
+    for (const todo of Array.isArray(project.todos) ? project.todos : []) {
+      if (isRecord(todo)) briefed.push({ record: todo, issuePath: projectKey, context: `Project TODO ${String(todo.id)}` });
+    }
+  }
+  for (const [filePath, card] of Object.entries(canopy.files)) {
+    for (const todo of isRecord(card) && Array.isArray(card.todos) ? card.todos : []) {
+      if (isRecord(todo)) briefed.push({ record: todo, issuePath: filePath, context: `TODO ${String(todo.id)}` });
+    }
+  }
+  for (const { record, issuePath, context } of briefed) validateBriefed(record, issuePath, context, exists, add);
+
+  // A validation receipt names a check on its own TODO; a renamed or removed
+  // check leaves the evidence pointing nowhere.
+  const todoRecords = briefed.filter(({ context }) => context.includes('TODO '));
+  for (const { record, issuePath, context } of todoRecords) {
+    const checks = Array.isArray(record.checks) ? record.checks.filter(isRecord) : [];
+    const names = new Set(checks.flatMap((check, index) =>
+      [String(index + 1), ...(typeof check.label === 'string' ? [check.label.toLowerCase()] : [])]));
+    for (const receipt of Array.isArray(record.receipts) ? record.receipts : []) {
+      if (!isRecord(receipt) || receipt.check === undefined) continue;
+      if (typeof receipt.check !== 'string' || !names.has(receipt.check.toLowerCase())) {
+        add({
+          severity: 'warning', code: 'receipt-check-missing', path: issuePath,
+          message: `${context} receipt ${String(receipt.id)} validates check "${String(receipt.check)}", which the TODO no longer has.`,
+          suggestion: 'Restore the check, or record the evidence against the check that replaced it.',
+        });
+      }
+    }
+  }
+
+  // Acceptance criteria predate checks. They stay readable; doctor suggests
+  // moving them, once per project, and never fails on them.
+  for (const [projectKey, project] of Object.entries(canopy.projects ?? {})) {
+    if (!isRecord(project) || !Array.isArray(project.todos)) continue;
+    const withAcceptance = project.todos.filter(todo => isRecord(todo)
+      && Array.isArray(todo.acceptance) && todo.acceptance.length > 0
+      && !isInactiveTodoStatus(todo.status as TodoStatus)).map(todo => String((todo as unknown as Record<string, unknown>).id));
+    if (!withAcceptance.length) continue;
+    const sample = withAcceptance.slice(0, 5).join(', ') + (withAcceptance.length > 5 ? ` +${withAcceptance.length - 5}` : '');
+    add({
+      severity: 'warning', code: 'acceptance-to-checks', path: projectKey,
+      message: `${withAcceptance.length} open TODO${withAcceptance.length === 1 ? ' keeps' : 's keep'} acceptance criteria (${sample}); checks now hold how work is verified.`,
+      suggestion: 'Move each criterion into a check with `canopytag todos update <id> --check ...`, then `--clear acceptance`.',
     });
   }
 

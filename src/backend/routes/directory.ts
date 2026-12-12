@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { writeCanopy } from '../lib/canopy';
+import { BriefError, briefValue, checksValue } from '../lib/briefs';
+import type { Check } from '../../shared/types';
 
 export async function directoryRoutes(app: FastifyInstance) {
   // GET /api/directory?path=...
@@ -27,6 +29,8 @@ export async function directoryRoutes(app: FastifyInstance) {
     return {
       path: dirPath,
       summary: entry?.summary,
+      brief: entry?.brief,
+      checks: entry?.checks,
       fileCount,
       openTodoCount,
     };
@@ -34,14 +38,22 @@ export async function directoryRoutes(app: FastifyInstance) {
 
   // POST /api/directory/meta
   app.post<{
-    Body: { path: string; summary?: string };
+    Body: { path: string; summary?: string; brief?: string | null; checks?: Check[] };
   }>('/api/directory/meta', { config: { metadataWrite: true } }, (request, reply) => {
-    const { path: dirPath, summary } = request.body;
+    const { path: dirPath, summary, brief, checks } = request.body;
     if (!dirPath) {
       return reply.status(400).send({ error: 'Missing required field: path' });
     }
 
     const { canopy, canopyPath } = app.serverState;
+    const briefPatch: { brief?: string; checks?: Check[] } = {};
+    try {
+      if (brief !== undefined) briefPatch.brief = briefValue(brief);
+      if (checks !== undefined) briefPatch.checks = checksValue(checks, canopy.directories?.[dirPath]?.checks);
+    } catch (error) {
+      if (error instanceof BriefError) return reply.status(400).send({ error: error.message });
+      throw error;
+    }
 
     if (!canopy.directories) {
       canopy.directories = {};
@@ -53,6 +65,8 @@ export async function directoryRoutes(app: FastifyInstance) {
     if (summary !== undefined) {
       canopy.directories[dirPath].summary = summary || undefined;
     }
+    if (brief !== undefined) canopy.directories[dirPath].brief = briefPatch.brief;
+    if (checks !== undefined) canopy.directories[dirPath].checks = briefPatch.checks;
 
     writeCanopy(canopyPath, canopy);
 

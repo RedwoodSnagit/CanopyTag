@@ -13,8 +13,9 @@ import { readCanopy } from '../backend/lib/canopy.js';
 import { trackCanopyQueries } from '../backend/lib/analytics.js';
 import { normalizeAuthor, normalizeRelation } from '../shared/types.js';
 import type {
-  Author, Canopy, Feature, FileCanopy, AuthorityLevel, RelationType, FileRelation,
+  Author, Canopy, DirectorySummary, Feature, FileCanopy, AuthorityLevel, RelationType, FileRelation,
 } from '../shared/types.js';
+import { briefedLines } from '../shared/briefs.js';
 import {
   assessLifecycleMarks,
   currentLocalIsoDay,
@@ -93,6 +94,7 @@ function renderFeatureCard(feature: Feature): string[] {
   if (feature.tags?.length) {
     lines.push(`Tags: ${feature.tags.join(', ')}`);
   }
+  lines.push(...briefedLines(feature, ''));
   if (feature.openQuestions?.length) {
     lines.push('Open questions:');
     for (const question of feature.openQuestions) {
@@ -103,6 +105,27 @@ function renderFeatureCard(feature: Feature): string[] {
   return lines;
 }
 
+/** The closest directory above a path whose record carries a brief or checks. */
+export function nearestBriefedDirectory(canopy: Canopy, filePath: string): [string, DirectorySummary] | undefined {
+  const parts = filePath.replace(/\\/g, '/').split('/');
+  for (let size = parts.length - 1; size > 0; size -= 1) {
+    const dir = parts.slice(0, size).join('/');
+    const record = canopy.directories?.[dir] ?? canopy.directories?.[`${dir}/`];
+    if (record?.brief || record?.checks?.length) return [dir, record];
+  }
+  return undefined;
+}
+
+/** One-line routing context inherited by a path: its area's brief, with a pointer to the area's checks. */
+function areaLines(canopy: Canopy, filePath: string, indent: string, shown = new Set<string>()): string[] {
+  const area = nearestBriefedDirectory(canopy, filePath);
+  if (!area || shown.has(`area:${area[0]}`)) return [];
+  const [dir, record] = area;
+  shown.add(`area:${dir}`);
+  const checks = record.checks?.length ? ` (${record.checks.length} check${record.checks.length === 1 ? '' : 's'})` : '';
+  return [`${indent}Area ${dir}/${checks}: ${record.brief?.replace(/\s+/g, ' ').trim() ?? 'no brief'}`];
+}
+
 function renderFileContext(
   filePath: string,
   fc: FileCanopy,
@@ -110,6 +133,7 @@ function renderFileContext(
   depth: number,
   asOfDate: string,
   gitDates?: Map<string, string>,
+  shown = new Set<string>(),
 ): string[] {
   const lines: string[] = [];
   const auth = authLabel(fc.authorityLevel);
@@ -124,6 +148,12 @@ function renderFileContext(
     lines.push(`  ${fc.summary}`);
   }
   lines.push(`  Review: ${review}`);
+  const feature = fc.featureId ? canopy.features[fc.featureId] : undefined;
+  if (feature?.brief && !shown.has(`feature:${fc.featureId}`)) {
+    shown.add(`feature:${fc.featureId}`);
+    lines.push(`  Feature ${fc.featureId}: ${feature.brief.replace(/\s+/g, ' ').trim()}`);
+  }
+  lines.push(...areaLines(canopy, filePath, '  ', shown));
 
   // Lifecycle marks are authority modifiers, not replacements for authority.
   // Resolved marks stay preserved in metadata but are hidden from default reads.
@@ -167,6 +197,9 @@ function renderFileContext(
       .map(t => `${t.id}(P${t.priority}): ${truncate(t.text, 50)}`)
       .join('; ');
     lines.push(`  TODOs: ${todoLine}`);
+    for (const todo of openTodos.filter(t => t.brief || t.checks?.length)) {
+      lines.push(`  ${todo.id}:`, ...briefedLines(todo, '    '));
+    }
   }
 
   // Project context is inherited read-only. The TODO remains owned by the
@@ -177,6 +210,9 @@ function renderFileContext(
     lines.push(`  Projects: ${implicatedProjects.map(project =>
       `${project.id} ${project.name}${project.description ? ` — ${truncate(project.description, 70)}` : ''}`
     ).join('; ')}`);
+    for (const project of implicatedProjects.filter(project => project.brief)) {
+      lines.push(`  ${project.id} brief: ${project.brief!.replace(/\s+/g, ' ').trim()}`);
+    }
     const questions = implicatedProjects.flatMap(project =>
       (project.openQuestions ?? []).map(question => `${project.id}: ${truncate(question, 70)}`)
     );
@@ -247,8 +283,10 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
     return buildProjectDetail(canopy, opts.project);
   }
 
-  // Multi-file mode: agent passes several paths from grep results
+  // Multi-file mode: agent passes several paths from grep results.
+  // A shared feature or area brief is shown once, at its first file.
   if (opts.files && opts.files.length > 0) {
+    const shown = new Set<string>();
     let found = 0;
     let notFound = 0;
     const annotatedEntries = opts.files
@@ -258,11 +296,12 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
     for (const filePath of opts.files) {
       const fc = canopy.files[filePath];
       if (fc) {
-        lines.push(...renderFileContext(filePath, fc, canopy, depth, asOfDate, gitDates));
+        lines.push(...renderFileContext(filePath, fc, canopy, depth, asOfDate, gitDates, shown));
         lines.push('');
         found++;
       } else {
         lines.push(`${filePath} — not annotated`);
+        lines.push(...areaLines(canopy, filePath, '  ', shown));
         lines.push('');
         notFound++;
       }
@@ -277,7 +316,7 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
     // Single file mode
     const fc = canopy.files[opts.file];
     if (!fc) {
-      return `No annotation found for: ${opts.file}`;
+      return [`No annotation found for: ${opts.file}`, ...areaLines(canopy, opts.file, '  ')].join('\n');
     }
     const gitDates = resolveGitDates([[opts.file, fc]]);
     lines.push(...renderFileContext(opts.file, fc, canopy, depth, asOfDate, gitDates));
@@ -366,8 +405,9 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
     lines.push('');
 
     // Render each file
+    const shown = new Set<string>(feature ? [`feature:${featId}`, `feature:${opts.feature}`] : []);
     for (const [filePath, fc] of featureFiles) {
-      lines.push(...renderFileContext(filePath, fc, canopy, depth, asOfDate, gitDates));
+      lines.push(...renderFileContext(filePath, fc, canopy, depth, asOfDate, gitDates, shown));
       lines.push('');
     }
 

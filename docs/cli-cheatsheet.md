@@ -287,6 +287,62 @@ persisted as a second truth. File context inherits project tasks read-only and
 nothing is copied onto the file card. Projects are not boards, schedulers, or
 autonomous dispatch systems.
 
+## Route With Briefs And Say How Work Is Checked
+
+Projects, features, directories, and TODOs can carry two optional fields:
+
+- `brief`: about 100 words at most that send an agent to the documents
+  holding the detail. A markdown link counts only its text and a bare path or
+  URL counts as one word, so pointers are cheap and prose is not. The length
+  is a guide: a longer brief is stored, and the write and `doctor` print the
+  same warning. CanopyTag does not replace docs or instructions; a brief
+  connects them, and reading commands serve briefs, not the raw file.
+- `checks`: how work there is verified. An objective check names the command
+  (`run`, as typed from the repo root), what passing looks like (`pass`), and
+  optionally the area it covers (`scope`). A subjective check names the
+  document it is judged against (`principles`), the structure of the audit
+  (`audit`, such as a rubric or review sheet), and the role that judges
+  (`judge`, such as `owner` or `design-reviewer`, never a person's name).
+
+```bash
+canopytag todos update DT-004 --brief "Input shape: [import notes](docs/api-guide.md#proposed-json-input)." \
+  --check "tests: objective|python -m pytest demo/tests/test_main.py -q|exit 0|tests/test_main.py" \
+  --check "subjective|docs/api-guide.md#proposed-json-input|checklist: every field in the payload|feature-owner" \
+  --agent-name "<model>"
+canopytag projects update PRJ-001 --brief "Plan: docs/plan.md" --checks-json '[{"kind":"objective","run":"npm test -- --run","pass":"exit 0"}]' --agent-name "<model>"
+canopytag todos update DT-004 --clear brief --clear checks --agent-name "<model>"
+```
+
+`--check` replaces the list; use `--checks-json` when a command contains `|`.
+Every check has a label, which receipts use to name it. Name one with
+`label: objective|...` (or `label` in `--checks-json`); otherwise CanopyTag
+makes one from the command or principles, such as `npm-test-run`, when the
+check is written. The same content gets the same label, so a reordered or
+re-sent list keeps its receipts.
+
+Checks hold the criteria; receipts hold the evidence. Any TODO, file or
+project, takes receipts. `--validates` names the check a receipt is evidence
+for, by label or number, and records a validation receipt that stores the
+label, never the number; a linked pull
+request then carries the role `validates` instead of `implements`. The check
+list in `context` and `projects` shows the evidence next to each check.
+
+```bash
+canopytag todos update DT-004 --pr "#12" --validates 1 --agent-name "<model>"
+canopytag todos update DT-004 --validates 2 --receipt "Owner reviewed the payload against the guide" --agent-name "<model>"
+```
+
+`acceptance` on project TODOs predates checks and stays readable; `doctor`
+suggests moving open TODOs' criteria into checks, as a warning.
+`context` shows a file's feature brief, the brief of its nearest briefed
+directory (also for unannotated paths), and its TODOs' briefs and checks; a
+shared brief prints once per call. `doctor` warns on briefs over 100 words,
+malformed checks, a `judge` that is not a role token, missing or unsafe
+`principles`/`audit` paths, and receipts that validate a check the TODO no
+longer has. CanopyTag stores and shows `run`; it never runs it.
+Features and directories take the fields through the web API or by editing
+`canopy.json`; there is no CLI write command for them yet.
+
 ## Give A Status Update
 
 ```bash

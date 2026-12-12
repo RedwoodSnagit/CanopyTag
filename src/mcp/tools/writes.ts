@@ -23,6 +23,7 @@ import type {
 } from '../../shared/types.js';
 import { PROJECT_HEALTH, UNATTRIBUTED_AGENT_NAME, isUnattributedAgentName } from '../../shared/types.js';
 import { collectTags, levenshtein, normalizeSeparators } from './tags.js';
+import { briefValue, briefWarnings, checksValue } from '../../backend/lib/briefs.js';
 
 export interface AgentAttributionParams {
   agent_name?: string;
@@ -137,6 +138,8 @@ export function handleUpdateProject(canopyPath: string, params: {
   files?: string[];
   open_questions?: string[];
   state_line?: { outcome?: string; health?: ProjectHealth } | null;
+  brief?: string | null;
+  checks?: unknown[];
 } & AgentAttributionParams): string {
   const author = resolveAgentAuthor(params);
   const canopy = readCanopy(canopyPath);
@@ -154,6 +157,8 @@ export function handleUpdateProject(canopyPath: string, params: {
     }
     stateLine = { outcome, health, updatedAt: new Date().toISOString(), updatedBy: author };
   }
+  const brief = params.brief === undefined ? undefined : briefValue(params.brief);
+  const checks = params.checks === undefined ? undefined : checksValue(params.checks, project.checks);
   const before: Partial<Project> = {};
   const changed: Array<keyof Project> = [];
 
@@ -180,6 +185,8 @@ export function handleUpdateProject(canopyPath: string, params: {
   if (params.open_questions !== undefined) replace('openQuestions', params.open_questions.length ? params.open_questions : undefined);
   // Restating an unchanged line still refreshes its date: "still on track" is news.
   if (params.state_line !== undefined) replace('stateLine', stateLine);
+  if (params.brief !== undefined) replace('brief', brief);
+  if (params.checks !== undefined) replace('checks', checks);
   if (params.status !== undefined && params.status !== project.status) {
     replace('status', params.status);
     replace('completedAt', params.status === 'done' ? new Date().toISOString() : undefined);
@@ -209,7 +216,7 @@ export function handleUpdateProject(canopyPath: string, params: {
       after,
     },
   });
-  return `Updated project ${project.id}: ${changed.join(', ')}`;
+  return [`Updated project ${project.id}: ${changed.join(', ')}`, ...briefWarnings(params.brief)].join('\n');
 }
 
 /**
@@ -435,7 +442,7 @@ export function handleUpdateTodo(canopyPath: string, input: z.input<typeof todoU
       undo: { type: 'todo-update', todoId: todo.id, todoCreatedAt: todo.createdAt, before, after },
     });
     writeCanopyWithActivity(canopyPath, canopy, manifestPath, manifest);
-    return `${headline} in ${owner.label}${warning}`;
+    return [`${headline} in ${owner.label}${warning}`, ...briefWarnings(params.brief)].join('\n');
   });
 }
 

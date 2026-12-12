@@ -287,6 +287,7 @@ canopytag todos add --project PRJ-001 --text "Retry on 401" --agent-name "<model
 canopytag todos update RT-001 --project PRJ-001 --status in_progress --agent-name "<model>"
 canopytag todos update RT-001 --project PRJ-001 --owner agent:codex --acceptance "Retries once" --agent-name "<model>"
 canopytag todos update RT-001 --project PRJ-001 --pr 42 --agent-name "<model>"   # link a pull request
+canopytag todos update RT-001 --brief "Read docs/auth.md first." --check "objective|npm test -- --run|exit 0" --agent-name "<model>"
 canopytag comments --feature auth --type finding # recent comments in a feature
 canopytag comments inbox                 # read findings shared by linked worktrees
 canopytag merge --preview --theirs <ref> # inspect metadata reconciliation before a merge
@@ -588,6 +589,16 @@ status; use recorded evidence and the responsible repo's decision.
 For example, `authentication` can be a feature with a canonical starting page;
 `security` can tag both authentication and audit-log files. A feature earns its
 card through a useful boundary and entry point; a shared subject can stay a tag.
+
+Projects, features, directories, and TODOs may also carry a `brief` and
+`checks`. A brief is about 100 words at most and mostly links: it routes an
+agent to the documents that hold the detail instead of restating them. A
+longer brief is kept and warned about, never refused. Checks say how
+work there is verified: objective checks name a command and what passing looks
+like; subjective checks name the principles document, the audit structure, and
+the role that judges. A receipt can name the check it is evidence for
+(`--validates`). CanopyTag never executes a check's command. See
+[the cheatsheet](docs/cli-cheatsheet.md#route-with-briefs-and-say-how-work-is-checked).
 
 ## Scoring Conventions
 
