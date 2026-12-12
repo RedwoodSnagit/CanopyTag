@@ -42,7 +42,7 @@ describe('creating work from the CLI', { timeout: 30_000 }, () => {
     ]);
     expect(project.status).toBe(0);
     const [projectId] = Object.keys(canopy().projects);
-    expect(projectId).toMatch(/^PRJ-X[0-9A-F]{20}$/);
+    expect(projectId).toMatch(/^PRJ-X[0-9A-F]{10}$/);
     expect(project.stdout).toContain(`Created project ${projectId}: Demo work`);
 
     const todo = cli('todos', [
@@ -58,7 +58,7 @@ describe('creating work from the CLI', { timeout: 30_000 }, () => {
     // canopy.json stores snake_case keys on disk.
     expect(stored.open_questions).toEqual(['Which first?']);
     expect(stored.todos[0]).toMatchObject({
-      id: expect.stringMatching(/^RT-X[0-9A-F]{20}$/),
+      id: expect.stringMatching(/^RT-X[0-9A-F]{10}$/),
       text: 'Do the first thing', priority: 2, tags: ['dogfood'], status: 'open',
     });
     expect(stored.todos[0].created_by).toMatchObject({ role: 'agent', name: 'Test Model 1', session: 'run-7' });

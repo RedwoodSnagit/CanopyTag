@@ -557,3 +557,28 @@ describe('doctor limit reporting', () => {
     expect(renderDoctorText(report)).toContain('unattributed-agent');
   });
 });
+
+describe('inspectCanopyDoctor — record IDs', () => {
+  const task = (id: string) => ({ id, text: id, priority: 3 as const, status: 'open' as const, createdAt: '2026-08-01T00:00:00Z', createdBy: 'human' as const });
+  const codes = (canopy: Canopy, activityIds: string[] = []) =>
+    inspectCanopyDoctor(canopy, { repoFiles: new Set(['src/app.ts']), activityIds }).issues
+      .filter(issue => issue.code === 'legacy-record-id' || issue.code === 'duplicate-activity-id');
+
+  it('names the 10-character form of a 20-character ID, and errors when that form is taken', () => {
+    const legacy = codes(makeCanopy({ files: { 'src/app.ts': { todos: [task('RT-XA0123456789ABCDEF123'), task('RT-7'), task('RT-XB012345678')] } } }));
+    expect(legacy).toEqual([expect.objectContaining({ severity: 'warning', path: 'src/app.ts', message: expect.stringContaining('its 10-character form is RT-XA012345678') })]);
+
+    const taken = codes(makeCanopy({ files: { 'src/app.ts': { todos: [task('RT-XA0123456789ABCDEF123'), task('RT-XA012345678')] } } }));
+    expect(taken).toEqual([expect.objectContaining({ severity: 'error', message: expect.stringContaining('RT-XA012345678 is already taken') })]);
+
+    expect(codes(makeCanopy(), ['AM-XC0FFEE0000C0FFEE0000'])).toEqual([
+      expect.objectContaining({ severity: 'warning', path: 'agent_manifest.json', message: expect.stringContaining('AM-XC0FFEE0000') }),
+    ]);
+  });
+
+  it('reports an Activity ID used by two entries', () => {
+    expect(codes(makeCanopy(), ['AM-1', 'AM-XAB12345678', 'AM-XAB12345678'])).toEqual([
+      expect.objectContaining({ severity: 'error', code: 'duplicate-activity-id', message: 'Activity ID AM-XAB12345678 is used by 2 entries.' }),
+    ]);
+  });
+});

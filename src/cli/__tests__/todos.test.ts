@@ -218,3 +218,17 @@ describe('collectTodos', () => {
     expect(r3.createdBy).toBe('agent:claude');
   });
 });
+
+describe('todos table', () => {
+  it('sizes the ID column to the widest ID, header and separator included', async () => {
+    const { buildTodos } = await import('../todos');
+    const task = (id: string) => ({ id, text: id, priority: 2 as const, status: 'open' as const, createdAt: '2026-08-01T00:00:00Z', createdBy: 'human' as const });
+    const canopy: Canopy = { version: 1, repoRoot: '', files: { 'src/a.ts': { todos: [task('RT-7'), task('RT-XA012345678')] } }, features: {} };
+    const lines = buildTodos(canopy, {}).split('\n');
+    const header = lines.findIndex(line => line.startsWith('ID'));
+    const rows = [lines[header], ...lines.filter(line => line.startsWith('RT-'))];
+    expect(rows).toHaveLength(3);
+    expect(new Set(rows.map(line => line.search(/ (P|P2) /)))).toHaveProperty('size', 1);
+    expect(lines[header + 1].length).toBeGreaterThanOrEqual(lines[header].trimEnd().length);
+  });
+});
