@@ -20,7 +20,7 @@ import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/
 import {
   ambiguousPrefixMessage, expandTodoId, isPullRequestRef, todoIdCandidates, linkedPullRequests, locateTodo, normalizePullRequestRef, todoCreateSchema, todoRecords, todoUpdateSchema,
 } from '../backend/lib/todos.js';
-import { planPullRequestActions, type PullRequestAction, type PullRequestText } from '../backend/lib/pr-links.js';
+import { planPullRequestActions, PR_EXPORT_HELP, type PullRequestAction, type PullRequestText } from '../backend/lib/pr-links.js';
 import type { Briefed, Canopy, CanopyArchive, Check, FileCanopy, Priority } from '../shared/types.js';
 import { checksFromFlags } from '../backend/lib/briefs.js';
 import { briefedLines, briefedMarker } from '../shared/briefs.js';
@@ -720,8 +720,15 @@ closed with the pull request as its receipt. IDs must be full IDs: a prefix
 is reported as not a full ID, never matched. "Tracks: RT-012 · PRJ-002" means the pull
 request works on RT-012 and leaves its status alone: an open RT-012 gets the
 pull request as a receipt. A done TODO is never written to; it is reported so
-you can reopen it or open a follow-up. Project IDs only group. The text is
+you can reopen it or open a follow-up. Project IDs on the line guard it: a
+project TODO cited only under other projects is reported as wrong-project and
+not written, since a numbered ID may have been reused on another branch. IDs
+in prose or small letters are reported as unparsed, never linked. The text is
 the input, so any Git host works. Run --dry-run first.
+
+Export every open pull request, however old, plus those merged in your window;
+gh lists only 30 unless given --limit:
+${PR_EXPORT_HELP.split('\n').map(line => `  ${line}`).join('\n')}
 
   --pr-json <file|->          JSON object or array with number (or ref), body, and state
                               or mergedAt, as from:

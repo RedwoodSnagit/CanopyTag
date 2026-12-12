@@ -50,9 +50,16 @@ describe('check specs', () => {
     expect(parseCheckSpec('build: objective|npm run build|exit 0')).toEqual({ kind: 'objective', run: 'npm run build', pass: 'exit 0', label: 'build' });
   });
 
-  it('labels each check once, from its content, so receipts survive reordering', () => {
-    expect(checksFromFlags(['objective|npm test|exit 0', 'objective|npm test|no failures', 'lint: objective|npm run lint|exit 0'], undefined)!
-      .map(check => check.label)).toEqual(['npm-test', 'npm-test-2', 'lint']);
+  it('labels each check from its content, never its position', () => {
+    const a = 'objective|npx vitest run src/a.test.ts|exit 0';
+    const b = 'objective|npx vitest run src/b.test.ts|exit 0';
+    const labels = (specs: string[]) => Object.fromEntries(checksFromFlags(specs, undefined)!.map(check => [(check as { run: string }).run, check.label]));
+    const forward = labels([a, b, 'lint: objective|npm run lint|exit 0']);
+    expect(labels([b, a, 'lint: objective|npm run lint|exit 0'])).toEqual(forward);
+    expect(forward['npx vitest run src/a.test.ts']).toMatch(/^npx-vitest-run-src-[0-9a-f]{6}$/);
+    expect(forward['npx vitest run src/a.test.ts']).not.toBe(forward['npx vitest run src/b.test.ts']);
+    expect(forward['npm run lint']).toBe('lint');
+    expect(labels(['objective|npm test|exit 0'])).toEqual({ 'npm test': 'npm-test' });
     expect(() => checksFromFlags(['a: objective|x|y', 'A: objective|z|w'], undefined)).toThrow('Two checks share the label "a"');
   });
 
@@ -174,6 +181,30 @@ describe('brief and checks writes', () => {
     expect(detail).toContain('subj  docs-style-md: docs/style.md · audit: rubric · judge: owner  [validated: recorded]');
   });
 
+  it('keeps the evidence on its check when two similar checks are swapped or a third is added', () => {
+    handleAddTodo(canopyPath, { file: 'src/a.ts', text: 'Fix A', priority: 2, agent_name: 'Test Model' });
+    const id = readCanopy(canopyPath).files['src/a.ts'].todos![0].id;
+    const vitest = (file: string) => ({ kind: 'objective' as const, run: `npx vitest run ${file}`, pass: 'exit 0' });
+    const validated = () => {
+      const detail = buildContext(readCanopy(canopyPath), { file: 'src/a.ts' });
+      return detail.split('\n').filter(line => line.includes('[validated')).map(line => line.trim());
+    };
+    handleUpdateTodo(canopyPath, { id, checks: [vitest('src/a.test.ts')], agent_name: 'Test Model' });
+    handleUpdateTodo(canopyPath, { id, validates: '1', receipt: 'a passes', agent_name: 'Test Model' });
+    // A second, similar check: the validated one keeps its stored label.
+    handleUpdateTodo(canopyPath, { id, checks: [vitest('src/a.test.ts'), vitest('src/b.test.ts')], agent_name: 'Test Model' });
+    expect(validated()).toEqual([expect.stringContaining('npx vitest run src/a.test.ts')]);
+    // Swapped, as a CLI user re-sending --check in another order would.
+    handleUpdateTodo(canopyPath, { id, checks: [vitest('src/b.test.ts'), vitest('src/a.test.ts')], agent_name: 'Test Model' });
+    expect(validated()).toEqual([expect.stringContaining('npx vitest run src/a.test.ts')]);
+    handleUpdateTodo(canopyPath, { id, validates: '1', receipt: 'b passes', agent_name: 'Test Model' });
+    handleUpdateTodo(canopyPath, { id, checks: [vitest('src/a.test.ts'), vitest('src/b.test.ts')], agent_name: 'Test Model' });
+    const todo = readCanopy(canopyPath).files['src/a.ts'].todos![0];
+    const labelOf = (file: string) => todo.checks!.find(check => (check as { run: string }).run.endsWith(file))!.label;
+    expect(todo.receipts!.filter(receipt => receipt.check).map(receipt => [receipt.summary, receipt.check]))
+      .toEqual([['a passes', labelOf('a.test.ts')], ['b passes', labelOf('b.test.ts')]]);
+  });
+
   it('labels an older unlabelled list when a check is validated by number', () => {
     handleAddTodo(canopyPath, { file: 'src/a.ts', text: 'Fix A', priority: 2, agent_name: 'Test Model' });
     const stored = readCanopy(canopyPath);
@@ -184,6 +215,23 @@ describe('brief and checks writes', () => {
     const after = readCanopy(canopyPath).files['src/a.ts'].todos![0];
     expect(after.checks!.map(check => check.label)).toEqual(['npm-test', 'npm-run-lint']);
     expect(after.receipts!.at(-1)).toMatchObject({ check: 'npm-run-lint' });
+  });
+
+  it('rewrites receipts that name a check by number to its label when the list is labelled', () => {
+    handleAddTodo(canopyPath, { file: 'src/a.ts', text: 'Fix A', priority: 2, agent_name: 'Test Model' });
+    const stored = readCanopy(canopyPath);
+    const todo = stored.files['src/a.ts'].todos![0];
+    const test = { kind: 'objective' as const, run: 'npm test', pass: 'exit 0' };
+    const lint = { kind: 'objective' as const, run: 'npm run lint', pass: 'exit 0' };
+    todo.checks = [test, lint];
+    todo.receipts = [{ id: 'AR-1', kind: 'validation', outcome: 'passed', summary: 'tests pass', check: '1',
+      actor: { kind: 'human', name: 'Dana' }, recordedAt: '2026-12-01T00:00:00Z' } as never];
+    writeCanopy(canopyPath, stored);
+    handleUpdateTodo(canopyPath, { id: todo.id, checks: [lint, test], agent_name: 'Test Model' });
+    const after = readCanopy(canopyPath).files['src/a.ts'].todos![0];
+    expect(after.receipts![0]).toMatchObject({ check: 'npm-test' });
+    expect(buildContext(readCanopy(canopyPath), { file: 'src/a.ts' })).toContain('obj   npm-test: npm test -> exit 0  [validated: recorded]');
+    expect(buildContext(readCanopy(canopyPath), { file: 'src/a.ts' })).not.toContain('npm-run-lint: npm run lint -> exit 0  [validated');
   });
 
   it('sets and clears brief and checks on a project, and shows them in project detail', () => {

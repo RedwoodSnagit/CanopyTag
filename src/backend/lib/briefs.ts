@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { briefLengthWarning } from '../../shared/briefs.js';
 import type { Check } from '../../shared/types.js';
@@ -51,7 +52,7 @@ export function briefWarnings(brief: string | null | undefined): string[] {
   return warning ? [`Warning: ${warning}`] : [];
 }
 
-export function checksValue(checks: readonly unknown[]): Check[] | undefined {
+export function checksValue(checks: readonly unknown[], previous?: readonly Check[]): Check[] | undefined {
   const parsed = z.array(checkSchema).safeParse(checks);
   if (!parsed.success) throw new BriefError(`Invalid checks: ${parsed.error.issues.map(issue => `${issue.path.join('.')} ${issue.message}`).join('; ')}`);
   const labels = parsed.data.map(check => check.label?.toLowerCase()).filter(Boolean);
@@ -59,24 +60,49 @@ export function checksValue(checks: readonly unknown[]): Check[] | undefined {
   if (twice) throw new BriefError(`Two checks share the label "${twice}"; a label names one check.`);
   return parsed.data.length ? labelChecks(parsed.data.map(check => Object.fromEntries(
     Object.entries(check).filter(([, value]) => value !== undefined),
-  ) as unknown as Check)) : undefined;
+  ) as unknown as Check), previous) : undefined;
+}
+
+/** A check's content without its label, for matching and hashing. */
+export function checkContent(check: Check): string {
+  const { label: _label, ...rest } = check as Check & { label?: string };
+  return JSON.stringify(Object.keys(rest).sort().map(key => [key, (rest as Record<string, unknown>)[key]]));
 }
 
 /**
- * Gives each check without a label one made from its content, such as
- * npm-test-run for `npm test -- --run`, so a validation receipt names the
- * check itself and keeps naming it when the list is reordered. The same
- * content gives the same label, so replacing the list keeps the labels.
+ * Gives each check without a label one, so a validation receipt names the
+ * check itself and keeps naming it when the list is reordered:
+ *
+ * - a check identical to one in `previous` (the stored list) keeps its label;
+ * - otherwise the label comes from its content, such as npm-test-run for
+ *   `npm test -- --run`. Checks whose words begin alike (two vitest files)
+ *   each get a suffix hashed from their own content, never from position.
  */
-export function labelChecks(checks: readonly Check[]): Check[] {
-  const taken = new Set(checks.flatMap(check => check.label ? [check.label.toLowerCase()] : []));
+export function labelChecks(checks: readonly Check[], previous: readonly Check[] = []): Check[] {
+  const kept = new Map(previous.flatMap(check => check.label ? [[checkContent(check), check.label] as const] : []));
+  const explicit = new Set(checks.flatMap(check => check.label ? [check.label.toLowerCase()] : []));
+  const reuse = (check: Check) => {
+    const label = kept.get(checkContent(check));
+    return label && !explicit.has(label.toLowerCase()) ? label : undefined;
+  };
+  const baseOf = (check: Check) => (check.kind === 'objective' ? check.run : check.principles)
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .split('-').filter(Boolean).slice(0, 4).join('-').slice(0, 32).replace(/-+$/, '') || 'check';
+  const fresh = checks.filter(check => !check.label && !reuse(check));
+  const reserved = new Set([...explicit, ...checks.flatMap(check => !check.label && reuse(check) ? [reuse(check)!.toLowerCase()] : [])]);
+  const baseCount = new Map<string, number>();
+  for (const check of fresh) baseCount.set(baseOf(check), (baseCount.get(baseOf(check)) ?? 0) + 1);
+  const taken = new Set(reserved);
   return checks.map(check => {
     if (check.label) return check;
-    const source = check.kind === 'objective' ? check.run : check.principles;
-    const base = source.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-      .split('-').filter(Boolean).slice(0, 4).join('-').slice(0, 32).replace(/-+$/, '') || 'check';
-    let label = base;
-    for (let n = 2; taken.has(label); n++) label = `${base}-${n}`;
+    const old = reuse(check);
+    if (old) return { ...check, label: old };
+    const base = baseOf(check);
+    let label = baseCount.get(base)! > 1 || reserved.has(base)
+      ? `${base}-${createHash('sha256').update(checkContent(check)).digest('hex').slice(0, 6)}`
+      : base;
+    // Only identical checks still collide; they are interchangeable.
+    for (let n = 2, first = label; taken.has(label); n++) label = `${first}-${n}`;
     taken.add(label);
     return { ...check, label };
   });

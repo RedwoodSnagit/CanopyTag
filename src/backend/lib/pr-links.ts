@@ -56,6 +56,13 @@ const NAMED_ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
 const ID_TOKEN = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+\b/g;
 /** A part qualified with another repository's name, such as "CanopyTag PRJ-002": skipped. */
 const QUALIFIED = /^[A-Za-z][\w.-]*\s+[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+$/;
+/**
+ * The export that covers every open pull request, however old, plus those
+ * merged since a date. gh pr list returns 30 unless given --limit.
+ */
+export const PR_EXPORT_HELP = `gh pr list --state open --limit 1000 --json number,title,state,isDraft,url,body,mergedAt > prs-open.json
+gh pr list --state merged --search "merged:>=YYYY-MM-DD" --limit 1000 --json number,title,state,isDraft,url,body,mergedAt > prs-merged.json`;
+
 /** A part that starts with an ID and a parenthesised note, such as "PRJ-003 (launch polish)". */
 const ID_THEN_NOTE = /^([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)\s*\((.*)$/;
 
@@ -198,7 +205,12 @@ export function planPullRequestActions(
       continue;
     }
     for (const id of links.unparsed) {
-      actions.push({ kind: 'unparsed', id, pr: pr.ref, note: `${pr.ref} mentions ${id} in prose; to link it, list it as its own part, such as "Tracks: ${id} · PRJ-001"` });
+      // Suggest the line that would link it: with the TODO's own project when
+      // the record has one, never a made-up one.
+      const places = isProjectId(id) ? [] : locate(id);
+      const home = places.length === 1 ? places[0].projectId : undefined;
+      const line = `Tracks: ${id}${home ? ` · ${home}` : ''}`;
+      actions.push({ kind: 'unparsed', id, pr: pr.ref, note: `${pr.ref} mentions ${id} in prose; to link it, list it as its own part, such as "${line}"` });
     }
     for (const id of links.lowercase) {
       actions.push({ kind: 'unparsed', id, pr: pr.ref, note: `${pr.ref} names ${id}; write IDs in capitals` });
