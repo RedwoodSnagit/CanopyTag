@@ -40,6 +40,22 @@ npm run test:e2e
 
 `npm run test:e2e` is optional and requires Playwright browser dependencies.
 
+## Public branches
+
+- Keep `main` as the reviewed source install. Integrate changes on `develop`.
+  Both branches are public. Keep local experiments and consumer data private.
+- Fetch before reviewing. Check outgoing work against the destination branch
+  with `node bin/canopytag.mjs publish-check --base origin/develop` before
+  pushing to `develop`. Inspect the diff and the authored records yourself.
+- For promotion, run `npm run check:release` on a clean candidate with a
+  current `origin/main`, local private terms and Playwright Chromium. Review
+  the package listing and verify the checkout is still clean. The command
+  checks the full range from `origin/main` even when `develop` is up to date
+  with its own upstream. Keep the output local because hits include excerpts.
+- Advance `main` to the tested commit by fast-forward. If the histories
+  diverge, reconcile them on `develop` and repeat the checks. Keep releases
+  and any package publication separate.
+
 ## Architecture
 
 ```text

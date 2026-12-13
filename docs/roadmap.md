@@ -18,7 +18,7 @@ Run `canopytag status --glance` in this checkout for current project work.
 | [Status](cli-cheatsheet.md#give-a-status-update) | See what landed, what's running and what needs a human. Include exported PR data when available |
 | [Coordination](cli-cheatsheet.md#coordinate-concurrent-edits) | Declare temporary claims, share findings across linked worktrees and preview metadata merges. Shared claims and Git's metadata merge driver are opt-in |
 | [Maintenance](cli-cheatsheet.md#check-purposeful-coverage) | Compare pending agent edits with the map in [Activity](reference.md#review-and-attribution), inspect local analytics, check metadata with `doctor` and measure coverage of explicitly chosen files and directories |
-| [Publishing checks](cli-cheatsheet.md#check-before-publishing) | Check outgoing commits, staged changes, unstaged edits and new files against a local list of private terms |
+| [Publishing checks](cli-cheatsheet.md#check-before-publishing) | Check outgoing commits, merge resolutions, staged and unstaged edits, and new paths against a local list of private terms |
 
 ## Near-term product work
 
@@ -40,8 +40,9 @@ Run `canopytag status --glance` in this checkout for current project work.
 - Repeat the [demo](../README.md#try-the-demo) on a clean checkout. Verify
   `npm link`, initialization, the UI, MCP setup and comparison in a disposable
   target repo. Keep the source install usable without a global link.
-- Run the build, unit and browser suites. Inspect `npm pack --dry-run --json`
-  and the [sharing boundary](repo-local-data.md). Check that setup and demo
+- Run [the release checks](../README.md#development) on `develop` before
+  advancing `main`. Inspect the package listing and the
+  [sharing boundary](repo-local-data.md). Check that setup and demo
   commands leave the checkout clean.
 - Keep the authored `production_candidate` scope useful. A complete set of
   cards says which entry points have context. Validate behavior separately.

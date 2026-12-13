@@ -18,7 +18,7 @@
   "files": {
     "package.json": {
       "title": "Package And Development Contract",
-      "summary": "Declares the private prerelease package, CLI binary, local development/build/test commands, and runtime dependencies that make the source checkout usable.",
+      "summary": "Declares the private prerelease package, CLI binary, development commands and dependencies. check:release runs the publication scans, build, unit and browser suites and prints a dry-run package inventory.",
       "tags": [
         "packaging",
         "onboarding"
@@ -1972,7 +1972,7 @@
     },
     "AGENTS.md": {
       "title": "Contributor Operating Guide",
-      "summary": "Stable operating contract for contributors: architecture, product boundaries, shared-versus-local data rules, agent workflow, trust semantics, and validation. Read it before changing CanopyTag or its dogfood metadata; fast-changing feature details belong in nearby docs.",
+      "summary": "Operating guide for contributors and agents. Covers public branches, the review and promotion workflow, shared metadata, local data, trust signals and validation.",
       "authority_level": "standard",
       "status": "active",
       "tags": [
@@ -3725,9 +3725,24 @@
           },
           "created_at": "2026-12-13T18:12:19.673Z",
           "type": "finding"
+        },
+        {
+          "id": "RC-c5b27102-1fd5-4261-a1e4-a7d2a819fa8d",
+          "live_event_id": "c5b27102-1fd5-4261-a1e4-a7d2a819fa8d",
+          "live_source": {
+            "commit": "856ffd0983000b0f1af3c8d3e99d72dcdab58836",
+            "content_sha256": "8a85a573d27ca93ba4d586000a3f63d6996383c5d8a03813b481b55de3da130a"
+          },
+          "text": "Combined merge output prefixes added lines once per parent. An anchored private-term pattern can miss a merge resolution. Check a first-parent patch and scan new paths separately for empty and binary files.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "created_at": "2026-12-13T19:10:45.510Z",
+          "type": "finding"
         }
       ],
-      "summary": "Checks outgoing commits and messages, the index, unstaged additions and unignored new text against a local private-term list. The separate --tree audit reads tracked text on disk.",
+      "summary": "Checks outgoing messages, first-parent merge patches, staged and unstaged additions, and new paths including binary names against local private terms. The separate --tree audit reads tracked paths and text on disk.",
       "tags": [
         "cli",
         "privacy",
@@ -3745,7 +3760,7 @@
       "feature_id": "docs"
     },
     "src/cli/__tests__/publish-check.test.ts": {
-      "summary": "Temporary Git repositories exercise private-term parsing, commit history, staged content hidden by later edits, tree audits, ignored lists and exit codes.",
+      "summary": "Temporary Git repositories cover term lists, anchored merge resolutions, staged content hidden by later edits, renamed and binary paths, tree audits and exit codes.",
       "tags": [
         "cli",
         "privacy"

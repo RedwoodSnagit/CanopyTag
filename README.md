@@ -105,7 +105,17 @@ absolute paths. Review what you share with each agent or client.
 
 ## Development
 
+Use `main` to try the reviewed version. Start changes on `develop`, where
+contributors check how their work fits together. **Both branches are public.**
+Review [what stays local](docs/repo-local-data.md) before your first push.
+
 Run `npm run build` and `npm test -- --run` from the checkout.
 `npm run test:e2e` runs the browser smoke tests with Playwright Chromium.
+
+Maintainers can run `npm run check:release` on the proposed commit with a
+current `origin/main`, a [local term list](docs/cli-cheatsheet.md#check-before-publishing)
+and Chromium installed. It runs local checks and prints the package contents
+for inspection. It never pushes or publishes.
+
 See the [agent guide](AGENTS.md) for the source layout and contribution
 workflow. This repository also uses [its own map](canopytag/canopy.json).
