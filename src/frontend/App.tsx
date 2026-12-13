@@ -3,7 +3,6 @@ import { FileTree } from './components/FileTree';
 import { FileDetail } from './components/FileDetail';
 import { DirectoryDetail } from './components/DirectoryDetail';
 import { ViewToggle } from './components/ViewToggle';
-import { TableView } from './components/TableView';
 import { AnalyticsView } from './components/AnalyticsView';
 import { CanopyLogo } from './components/CanopyLogo';
 import { DemoOrientation } from './components/DemoOrientation';
@@ -12,6 +11,10 @@ import { Settings } from './components/Settings';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { useWorkspace } from './stores/workspace';
 
+const TableView = lazy(async () => {
+  const { TableView } = await import('./components/TableView');
+  return { default: TableView };
+});
 const ResponsibilityTree = lazy(() => import('./components/ResponsibilityTree'));
 
 function ExplorerNavigation({ showingDetails }: { showingDetails: boolean }) {
@@ -108,7 +111,13 @@ export function App() {
 
       {viewMode === 'table' || viewMode === 'projects' ? (
         <main className="flex-1 p-3 overflow-hidden">
-          <TableView initialMode={viewMode === 'projects' ? 'projects' : 'files'} />
+          <Suspense fallback={
+            <p role="status" className="text-sm text-text-muted">
+              {viewMode === 'projects' ? 'Loading projects…' : 'Loading table…'}
+            </p>
+          }>
+            <TableView initialMode={viewMode === 'projects' ? 'projects' : 'files'} />
+          </Suspense>
         </main>
       ) : viewMode === 'graph' ? (
         <GraphView />

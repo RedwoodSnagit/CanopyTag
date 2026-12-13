@@ -25,12 +25,21 @@ test('frontend dev server proxies the backend config API', async ({ request }) =
 });
 
 test('Projects is a first-level route with a direct execution-graph handoff', async ({ page }) => {
+  // Vite serves source modules in this suite. Keep the table library off the
+  // welcome and Explorer paths, then reuse one module for Projects and Table.
+  let tableRequests = 0;
+  page.on('request', request => {
+    if (new URL(request.url()).pathname.endsWith('/components/TableView.tsx')) tableRequests++;
+  });
   await page.goto('/');
   await page.getByRole('button', { name: /connect to repo/i }).click();
   await page.getByPlaceholder('/path/to/your/repo').fill(process.cwd());
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
 
-  await page.getByRole('button', { name: 'Projects', exact: true }).click();
+  const projects = page.getByRole('button', { name: 'Projects', exact: true });
+  await expect(projects).toBeVisible();
+  expect(tableRequests).toBe(0);
+  await projects.click();
   await expect(page.getByRole('heading', { name: 'Project context and accountability control plane' })).toBeVisible();
   await expect(page.getByText('All recorded tasks complete · awaiting next decision.')).toBeVisible();
 
@@ -39,6 +48,7 @@ test('Projects is a first-level route with a direct execution-graph handoff', as
 
   await page.getByRole('button', { name: 'Table', exact: true }).click();
   await expect(page.getByPlaceholder('Filter files...')).toBeVisible();
+  expect(tableRequests).toBe(1);
 });
 
 test('the public trust example links the file route to annotation storage', async ({ page }) => {

@@ -5465,6 +5465,64 @@
           "completed_at": "2026-12-13T19:20:59.517Z"
         }
       }
+    },
+    {
+      "id": "AM-X2817EB0D7F",
+      "file": "src/frontend/App.tsx",
+      "created_at": "2026-12-13T19:26:12.365Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Routes the repository picker, Explorer, Table, Projects, Graph and Analytics. Table and Projects share one module loaded on first use. Explorer shares selection between Files, Responsibilities and the details panel, keeping expanded branches on narrow screens."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Routes the repository picker, Explorer, Tables, Projects, Graph, and Analytics. Explorer shares a selection between the physical file tree, the Responsibilities pane, and file details. The trees sit side by side on wide screens and keep their expanded branches when switching on narrow screens."
+        },
+        "after": {
+          "summary": "Routes the repository picker, Explorer, Table, Projects, Graph and Analytics. Table and Projects share one module loaded on first use. Explorer shares selection between Files, Responsibilities and the details panel, keeping expanded branches on narrow screens."
+        }
+      }
+    },
+    {
+      "id": "AM-X6C98CD05D3",
+      "file": "tests/e2e/app-smoke.spec.ts",
+      "created_at": "2026-12-13T19:26:12.399Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Chromium tests cover welcome, API proxying, deferred Table and Projects loading, the graph handoff, the documented trust path in this checkout, responsive Responsibilities and inspection of Activity without recording a decision."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Chromium smoke tests cover welcome and proxy access, Projects navigation, tagged Responsibilities on wide and narrow screens, and filtering and inspecting Activity without recording a decision."
+        },
+        "after": {
+          "summary": "Chromium tests cover welcome, API proxying, deferred Table and Projects loading, the graph handoff, the documented trust path in this checkout, responsive Responsibilities and inspection of Activity without recording a decision."
+        }
+      }
     }
   ]
 }
