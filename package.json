@@ -11,7 +11,7 @@
     "dev:frontend": "vite",
     "dev:backend": "tsx watch src/backend/server.ts",
     "build": "tsc && vite build",
-    "check:release": "git diff --check origin/main...HEAD && node bin/canopytag.mjs publish-check --base origin/main && npm run build && npm test -- --run && npm run test:e2e -- --workers=1 && node bin/canopytag.mjs publish-check --tree && npm pack --dry-run --json",
+    "check:release": "git diff --check origin/main...HEAD && node bin/canopytag.mjs publish-check --base origin/main && npm run build && npm test -- --run --maxWorkers=4 && npm run test:e2e -- --workers=1 && node bin/canopytag.mjs publish-check --tree && npm pack --dry-run --json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
