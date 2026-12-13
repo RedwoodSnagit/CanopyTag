@@ -41,6 +41,25 @@ test('Projects is a first-level route with a direct execution-graph handoff', as
   await expect(page.getByPlaceholder('Filter files...')).toBeVisible();
 });
 
+test('the public trust example links the file route to annotation storage', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /connect to repo/i }).click();
+  await page.getByPlaceholder('/path/to/your/repo').fill(process.cwd());
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await page.getByRole('button', { name: 'Responsibilities', exact: true }).click();
+
+  const tree = page.getByRole('navigation', { name: 'Responsibility tree' });
+  await tree.getByRole('button', { name: /^trust\s+\d+$/ }).click();
+  const route = tree.getByRole('button', { name: 'Relationships for src/backend/routes/file.ts', exact: true });
+  await route.click();
+  const storage = 'src/backend/lib/canopy.ts';
+  // The same target can also have a different authored relationship.
+  const link = tree.getByText(/^Fed by\b/).locator('..');
+  await link.getByRole('button', { name: storage, exact: true }).click();
+  await expect(page.getByRole('main').getByText(storage, { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'File tree' }).getByText('canopy.ts', { exact: true })).toBeVisible();
+});
+
 test('Explorer follows a tagged responsibility through authored links across folders', async ({ page }) => {
   const spec = 'docs/review.md';
   const policy = 'rules/review.ts';

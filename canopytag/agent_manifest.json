@@ -5227,6 +5227,244 @@
           "summary": "Operating guide for contributors and agents. Covers public branches, the review and promotion workflow, shared metadata, local data, trust signals and validation."
         }
       }
+    },
+    {
+      "id": "AM-XEFB60653D5",
+      "project_id": "PRJ-003",
+      "created_at": "2026-12-13T19:20:57.633Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-031 (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Add a compact catalogue browse view with full authored summaries, primary-feature grouping, original search positions, and trust signals for CLI and MCP.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-031",
+        "todo_created_at": "2026-12-07T06:25:25.828Z",
+        "before": {
+          "status": "in_progress",
+          "receipts": [
+            {
+              "id": "AR-RT031-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Working-tree implementation verified with a production build, 506 tests, and a 40-card catalogue query showing full summaries and original search ranks.",
+              "actor": {
+                "role": "agent",
+                "name": "Codex"
+              },
+              "recorded_at": "2026-12-07T06:28:04.952Z"
+            },
+            {
+              "id": "AR-X06D8983316",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Integrated with 51b2e96. CLI and MCP browse tests passed in the 611-test run. Verified grouped results with full summaries and original ranks.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T18:19:18.099Z"
+            }
+          ]
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-13T19:20:57.633Z",
+          "receipts": [
+            {
+              "id": "AR-RT031-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Working-tree implementation verified with a production build, 506 tests, and a 40-card catalogue query showing full summaries and original search ranks.",
+              "actor": {
+                "role": "agent",
+                "name": "Codex"
+              },
+              "recorded_at": "2026-12-07T06:28:04.952Z"
+            },
+            {
+              "id": "AR-X06D8983316",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Integrated with 51b2e96. CLI and MCP browse tests passed in the 611-test run. Verified grouped results with full summaries and original ranks.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T18:19:18.099Z"
+            },
+            {
+              "id": "AR-XD9C005DDC0",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed on main at 4d81eec. CLI and MCP catalogue tests passed with full summaries, feature groups and search rank preserved. Release check passed 620 unit tests and 5 browser tests.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T19:20:57.633Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X3975976AE3",
+      "project_id": "PRJ-003",
+      "created_at": "2026-12-13T19:20:58.585Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XD318319E85 (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Add Explorer responsibility navigation across recorded tags, features, and real file paths. Follow authored relationships in either direction and share file selection with the physical tree.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XD318319E85",
+        "todo_created_at": "2026-12-07T08:39:32.652Z",
+        "before": {
+          "status": "in_progress",
+          "receipts": [
+            {
+              "id": "AR-XB5FB329BCE",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Working-tree review: README and roadmap document the Responsibilities view. Verified the documented tag and authored link in repo metadata. Build, package dry run, and desktop/mobile Explorer browser test passed. The full unit run passed 520 of 522 tests; both timed-out tests passed in a serial rerun.",
+              "actor": {
+                "role": "agent",
+                "name": "Codex",
+                "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+              },
+              "recorded_at": "2026-12-07T08:43:29.152Z"
+            },
+            {
+              "id": "AR-XF64B921C89",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Integrated with 51b2e96. Build, 611 unit tests and four Chromium smoke tests passed, including tag traversal and narrow viewport selection.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T18:19:18.806Z"
+            }
+          ]
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-13T19:20:58.585Z",
+          "receipts": [
+            {
+              "id": "AR-XB5FB329BCE",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Working-tree review: README and roadmap document the Responsibilities view. Verified the documented tag and authored link in repo metadata. Build, package dry run, and desktop/mobile Explorer browser test passed. The full unit run passed 520 of 522 tests; both timed-out tests passed in a serial rerun.",
+              "actor": {
+                "role": "agent",
+                "name": "Codex",
+                "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+              },
+              "recorded_at": "2026-12-07T08:43:29.152Z"
+            },
+            {
+              "id": "AR-XF64B921C89",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Integrated with 51b2e96. Build, 611 unit tests and four Chromium smoke tests passed, including tag traversal and narrow viewport selection.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T18:19:18.806Z"
+            },
+            {
+              "id": "AR-XA02CD14242",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed on main at 4d81eec. Chromium verified Explorer navigation and saved expansion across trees. The documented trust tag and fed-by link exist in the checkout. No human review recorded.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T19:20:58.585Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X3ADAFEADE5",
+      "project_id": "PRJ-003",
+      "created_at": "2026-12-13T19:20:59.531Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-003: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-003",
+        "before": {
+          "state_line": {
+            "outcome": "Catalogue browse and Explorer Responsibilities are integrated with the current project tools. Local checks passed. Both changes await review and merge.",
+            "health": "on_track",
+            "updated_at": "2026-12-13T18:19:17.355Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Catalogue browse and Explorer Responsibilities shipped together on main at 4d81eec. Future navigation changes should be measured against this version.",
+            "health": "on_track",
+            "updated_at": "2026-12-13T19:20:59.516Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-13T19:20:59.517Z"
+        }
+      }
     }
   ]
 }

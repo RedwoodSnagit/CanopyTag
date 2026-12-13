@@ -5294,7 +5294,7 @@
       "id": "PRJ-003",
       "name": "Curated catalogue navigation",
       "description": "Help agents understand repo responsibilities and choose the right source from short authored annotations.",
-      "status": "active",
+      "status": "done",
       "feature_ids": [
         "cli-tools",
         "mcp-server",
@@ -5320,7 +5320,7 @@
           "id": "RT-031",
           "text": "Add a compact catalogue browse view with full authored summaries, primary-feature grouping, original search positions, and trust signals for CLI and MCP.",
           "priority": 2,
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-12-07T06:25:25.828Z",
           "created_by": {
             "role": "agent",
@@ -5354,6 +5354,17 @@
                 "name": "GPT-6"
               },
               "recorded_at": "2026-12-13T18:19:18.099Z"
+            },
+            {
+              "id": "AR-XD9C005DDC0",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed on main at 4d81eec. CLI and MCP catalogue tests passed with full summaries, feature groups and search rank preserved. Release check passed 620 unit tests and 5 browser tests.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T19:20:57.633Z"
             }
           ],
           "checks": [
@@ -5363,13 +5374,14 @@
               "pass": "Tests pass. Browse mode shows full summaries grouped by primary feature while preserving paths, original search rank, and lifecycle routing. CLI and MCP use the same browse renderer with a bounded default and opt-in behavior.",
               "label": "browse"
             }
-          ]
+          ],
+          "completed_at": "2026-12-13T19:20:57.633Z"
         },
         {
           "id": "RT-XD318319E85",
           "text": "Add Explorer responsibility navigation across recorded tags, features, and real file paths. Follow authored relationships in either direction and share file selection with the physical tree.",
           "priority": 2,
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-12-07T08:39:32.652Z",
           "created_by": {
             "role": "agent",
@@ -5417,6 +5429,17 @@
                 "name": "GPT-6"
               },
               "recorded_at": "2026-12-13T18:19:18.806Z"
+            },
+            {
+              "id": "AR-XA02CD14242",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Landed on main at 4d81eec. Chromium verified Explorer navigation and saved expansion across trees. The documented trust tag and fed-by link exist in the checkout. No human review recorded.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T19:20:58.585Z"
             }
           ],
           "checks": [
@@ -5439,18 +5462,20 @@
               "judge": "maintainer",
               "label": "guide"
             }
-          ]
+          ],
+          "completed_at": "2026-12-13T19:20:58.585Z"
         }
       ],
       "state_line": {
-        "outcome": "Catalogue browse and Explorer Responsibilities are integrated with the current project tools. Local checks passed. Both changes await review and merge.",
+        "outcome": "Catalogue browse and Explorer Responsibilities shipped together on main at 4d81eec. Future navigation changes should be measured against this version.",
         "health": "on_track",
-        "updated_at": "2026-12-13T18:19:17.355Z",
+        "updated_at": "2026-12-13T19:20:59.516Z",
         "updated_by": {
           "role": "agent",
           "name": "GPT-6"
         }
-      }
+      },
+      "completed_at": "2026-12-13T19:20:59.517Z"
     }
   },
   "comment_id_high_water": 15,
