@@ -130,3 +130,38 @@ test('Explorer follows a tagged responsibility through authored links across fol
   await expect(responsibilities.getByText('Unavailable in Files')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('Activity separates changed edits from matching ones without recording a decision', async ({ page }) => {
+  const base = {
+    file: 'src/main.py', kind: 'annotate', status: 'pending', applied: true, canReject: true,
+    author: { role: 'agent', name: 'Example model' }, createdAt: '2026-10-05T12:00:00Z',
+    undo: { type: 'annotate', before: { summary: 'Old value' }, after: { summary: 'Saved value' } },
+  };
+  let writes = 0;
+  await page.route('**/api/activity**', async route => {
+    if (route.request().method() !== 'GET') writes++;
+    await route.fulfill({ json: [
+      { ...base, id: 'AM-101', comparison: { state: 'changed', reason: 'Summary changed afterward.' } },
+      { ...base, id: 'AM-102', comparison: { state: 'matches' } },
+    ] });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: /try the demo/i }).click();
+  await page.getByRole('button', { name: 'Explore the demo' }).click();
+  await page.getByRole('button', { name: 'Table', exact: true }).click();
+  await page.getByRole('button', { name: /^Activity/ }).click();
+  await page.getByLabel('Map check', { exact: true }).selectOption('Changed since');
+  const changed = page.getByRole('row').filter({ hasText: 'AM-101' });
+  await expect(changed).toContainText('Example model');
+  await expect(changed.getByRole('button', { name: 'Reject' })).toBeDisabled();
+  await expect(page.getByText('AM-102')).toHaveCount(0);
+  await changed.getByRole('button', { name: 'View details' }).click();
+  await expect(page.getByText(/Summary changed afterward/)).toBeVisible();
+  await expect(page.getByText(/Old value/)).toBeVisible();
+  await expect(page.getByText(/Saved value/)).toBeVisible();
+  await page.getByLabel('Map check', { exact: true }).selectOption('');
+  await page.getByLabel('Filter activity').fill('AM-102');
+  await expect(page.getByText('AM-101')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reject' })).toBeEnabled();
+  expect(writes).toBe(0);
+});

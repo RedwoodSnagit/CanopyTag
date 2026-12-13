@@ -1,4 +1,5 @@
 import type {
+  ActivityEntry,
   AgentManifestEntry,
   AgentReviewAction,
   ArchivedTodo,
@@ -175,7 +176,7 @@ export const api = {
   fetchAnalytics: () => get<CanopyAnalytics>('/analytics'),
 
   fetchManifest: () => get<AgentManifestEntry[]>('/manifest'),
-  fetchActivity: () => get<AgentManifestEntry[]>('/activity'),
+  fetchActivity: () => get<ActivityEntry[]>('/activity'),
   previewSuggestion: (id: string) =>
     get<StagedSuggestionPreview>(`/activity/preview?id=${encodeURIComponent(id)}`),
   reviewActivity: (id: string, action: AgentReviewAction, note?: string, token?: string) =>

@@ -42,6 +42,15 @@ directory, or the active web UI repo selection to find the target repo.
 
 ## Reviewing Older Activity
 
+In **Table → Activity**, [filter by map check](reference.md#review-and-attribution)
+to separate matching records from later changes. This comparison is computed
+when the table loads. Refresh it after other contributors make edits.
+Review decisions remain explicit. Conflicting or missing snapshots prevent
+undo, and a duplicate Activity ID blocks review until resolved.
+
+A comment can be reverted only if its ID identifies one unchanged comment
+on the original file and no live or archived TODO links to it.
+
 Web and agent mutations take the same per-repo lock and load current metadata
 inside it. The lock coordinates writers using CanopyTag in the same checkout.
 

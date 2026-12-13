@@ -343,9 +343,24 @@ ownership checks.
 MCP claim mutations require `agent_name`, `CANOPYTAG_AGENT_NAME`, or `MCP_CLIENT_NAME`. Supply a
 per-task `agent_session` whenever multiple agents may use the same name.
 
-Agent-authored changes stay useful immediately. Human review is a confidence
-layer, not a gate. The Activity view lets humans agree, request a fix, or reject
-recent agent work.
+Open **Table → Activity** and choose **Needs review**. Search by author,
+subject, ID or text. **View details** shows the recorded change, including
+the before and applied values for field updates. Agent edits can already be
+in the map while awaiting a human decision.
+
+| Map check | How to review |
+| --- | --- |
+| Matches map | The recorded edit still matches. Read it for accuracy before choosing Agree, Fix or Reject. |
+| Changed since | A later edit, removal or identity mismatch prevents undo. Inspect the current record alongside the original change. |
+| Linked work | A live or archived TODO refers to the comment. Keep that evidence with the follow-up. |
+| No snapshot | There is no reversible record for this edit. |
+| Duplicate ID | Resolve the duplicate Activity ID before reviewing either entry. |
+
+**Agree** records a decision. **Fix** records a note and adds an improvement
+comment for file subjects. **Reject** rechecks the current map before
+reverting. A matching snapshot says nothing about source correctness or
+release readiness. Staged suggestions use a separate preview with **Apply**
+and **Dismiss**. See [reviewing older activity](repo-local-data.md#reviewing-older-activity).
 
 ## What Gets Annotated
 

@@ -920,6 +920,14 @@ export interface AgentManifestEntry {
   rationale?: string;
 }
 
+/** Derived on read for the Activity table. Never written to the manifest. */
+export interface ActivityEntry extends AgentManifestEntry {
+  comparison?: {
+    state: 'matches' | 'changed' | 'blocked' | 'unavailable' | 'duplicate';
+    reason?: string;
+  };
+}
+
 export interface AgentManifest {
   version: number;
   entries: AgentManifestEntry[];

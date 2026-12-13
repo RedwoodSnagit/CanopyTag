@@ -51,10 +51,12 @@ what it actually reads. Search rank tells you what matches. Authority tells
 you which source takes precedence when two applicable documents disagree.
 
 To explore visually, run `npm run dev` from the CanopyTag checkout.
-Open [localhost:5180](http://localhost:5180) and choose **Try the Demo**.
+Open [localhost:5180](http://localhost:5180) and choose **Try the Demo**,
+then **Explore the demo**.
 In **Explorer**, select `docs/api-guide.md` to see its summary, scores and
 open work. **Graph** shows the relationships contributors recorded.
-**Activity** lets you inspect agent changes and record a review.
+In [**Table → Activity**](docs/reference.md#review-and-attribution), see who
+made each edit and whether it still matches the map before recording a decision.
 
 The backend API listens on `127.0.0.1:3100` by default and has no
 authentication. Keep it on loopback. `canopytag serve` starts only the API.

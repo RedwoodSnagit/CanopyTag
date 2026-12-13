@@ -17,14 +17,14 @@ Run `canopytag status --glance` in this checkout for current project work.
 | [Projects and TODOs](cli-cheatsheet.md#follow-multi-file-work) | Hand off intent, dependencies, resources, briefs and checks. Record evidence and link PRs through `Tracks:` and `Closes:` |
 | [Status](cli-cheatsheet.md#give-a-status-update) | See what landed, what's running and what needs a human. Include exported PR data when available |
 | [Coordination](cli-cheatsheet.md#coordinate-concurrent-edits) | Declare temporary claims, share findings across linked worktrees and preview metadata merges. Shared claims and Git's metadata merge driver are opt-in |
-| [Maintenance](cli-cheatsheet.md#check-purposeful-coverage) | Review agent edits in Activity, inspect local analytics, check metadata with `doctor` and measure coverage of explicitly chosen files and directories |
+| [Maintenance](cli-cheatsheet.md#check-purposeful-coverage) | Compare pending agent edits with the map in [Activity](reference.md#review-and-attribution), inspect local analytics, check metadata with `doctor` and measure coverage of explicitly chosen files and directories |
 | [Publishing checks](cli-cheatsheet.md#check-before-publishing) | Check outgoing commits, staged changes, unstaged edits and new files against a local list of private terms |
 
 ## Near-term product work
 
-- **Make review manageable.** Help people distinguish an agent's proposed
-  edit, an applied change and a human review. Make it easier to inspect
-  pending Activity and identify files whose annotations have drifted.
+- **Make review manageable.** Activity now separates matching edits from
+  changed records. Next, show which files triggered annotation drift and
+  distinguish a change to the file itself from a change to a linked file.
 - **Improve navigation with evidence.** Measure whether people and agents
   find the relevant implementation and test with fewer wrong turns. Compare
   browse and ranked search on the same tasks before changing ranking.

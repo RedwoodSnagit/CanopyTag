@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
+  listActivity,
   readAgentManifest,
   resolveAgentManifestPath,
   reviewAgentManifestEntry,
@@ -14,7 +15,10 @@ export async function manifestRoutes(app: FastifyInstance) {
   }
 
   app.get('/api/manifest', listEntries);
-  app.get('/api/activity', listEntries);
+  app.get('/api/activity', async () => {
+    const { canopyPath, repoRoot } = app.serverState;
+    return listActivity(canopyPath, resolveAgentManifestPath(repoRoot));
+  });
   app.get<{ Querystring: { id?: string } }>('/api/activity/preview', (request, reply) => {
     if (!request.query.id) return reply.status(400).send({ error: 'Missing Activity ID.' });
     const { canopyPath, repoRoot } = app.serverState;

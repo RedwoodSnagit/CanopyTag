@@ -6,6 +6,7 @@ import { snakeToCamel, camelToSnake } from '../../shared/case-transform';
 import { parseJsonFile, readCanopy, readRepoArchive, reserveCommentId, reserveTodoId, withCanopyMetadataLock, writeCanopyAndSidecar } from './canopy.js';
 import { createRecordId } from './record-id.js';
 import type {
+  ActivityEntry,
   AgentManifest,
   AgentManifestEntry,
   AgentReviewAction,
@@ -18,7 +19,7 @@ import type {
   StagedSuggestionPreview,
 } from '../../shared/types';
 import { resolveCanopyPath } from '../../cli/shared.js';
-import { commentFollowUps, createTodo, todoCreateSchema } from './todos.js';
+import { todoRecords, createTodo, todoCreateSchema } from './todos.js';
 
 const EMPTY_AGENT_MANIFEST: AgentManifest = {
   version: 1,
@@ -144,7 +145,7 @@ function applyProjectBeforeSnapshot(target: Project, snapshot: Partial<Project>,
 }
 
 function sameSnapshotValue(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
+  return isDeepStrictEqual(left, right);
 }
 
 function proposedCard(entry: AgentManifestEntry): Partial<FileCanopy> {
@@ -158,8 +159,14 @@ export function snapshotSuggestedFields(canopy: Canopy, entry: AgentManifestEntr
   return Object.fromEntries(Object.keys(proposedCard(entry)).map(field => [field, file?.[field as keyof FileCanopy]]));
 }
 
+function uniqueEntry(manifest: AgentManifest, id: string) {
+  const entries = manifest.entries.filter(candidate => candidate.id === id);
+  if (entries.length > 1) throw new Error(`Duplicate Activity ID ${id}. Resolve the duplicate before review.`);
+  return entries[0];
+}
+
 function readStage(manifest: AgentManifest, id: string): AgentManifestEntry {
-  const entry = manifest.entries.find(candidate => candidate.id === id);
+  const entry = uniqueEntry(manifest, id);
   if (!entry || entry.kind !== 'suggestion' || entry.applied !== false
     || (entry.status !== 'pending' && entry.status !== 'agreed') || !entry.file) {
     throw new Error(`Activity entry ${id} has no available staged suggestion.`);
@@ -222,143 +229,177 @@ function applyStagedSuggestion(canopyPath: string, entry: AgentManifestEntry, to
   return canopy;
 }
 
-function revertManifestEntry(canopyPath: string, entry: AgentManifestEntry): Canopy | undefined {
-  const undo = entry.undo;
-  if (!undo || !entry.canReject) return;
+// Build the follow-up index at most once per read, including archived TODOs.
+function linkedComments(canopyPath: string, canopy: Canopy) {
+  let refs: Set<string> | undefined;
+  return (file: string, id: string) => {
+    if (!refs) {
+      refs = new Set(todoRecords(canopy, readRepoArchive(canopyPath)).flatMap(({ item }) =>
+        item.sourceComment ? [JSON.stringify([item.sourceComment.file, item.sourceComment.commentId])] : []));
+    }
+    return refs.has(JSON.stringify([file, id]));
+  };
+}
 
-  const canopy = readCanopy(canopyPath);
+type Comparison = NonNullable<ActivityEntry['comparison']>;
+type Rejection =
+  | { state: 'matches'; apply: () => void; reason?: never }
+  | { state: Exclude<Comparison['state'], 'matches'>; reason: string; apply?: never };
+
+// Listing Activity only inspects snapshots. The write path repeats the same
+// checks under the metadata lock before calling the returned mutation.
+function prepareRejection(
+  canopy: Canopy,
+  entry: AgentManifestEntry,
+  hasFollowUp: ReturnType<typeof linkedComments>,
+): Rejection {
+  const undo = entry.undo;
+  const changed = (reason: string): Rejection => ({ state: 'changed', reason });
+  const matches = (apply: () => void): Rejection => ({ state: 'matches', apply });
+  const unavailable: Rejection = { state: 'unavailable', reason: 'No reversible snapshot.' };
+  if (!undo || !entry.canReject || entry.applied === false) return unavailable;
+  if ((undo.type === 'annotate' || undo.type === 'todo-update' || undo.type === 'project-update')
+    && (!isPlainObject(undo.before) || !isPlainObject(undo.after))) return unavailable;
 
   switch (undo.type) {
     case 'annotate': {
-      if (!entry.file) throw new Error(`Activity entry ${entry.id} has no file subject.`);
-      const file = ensureFileEntry(canopy, entry.file);
+      const path = entry.file;
+      if (!path) return unavailable;
+      const file = canopy.files[path];
       const fields = new Set<keyof FileCanopy>([
-        ...(Object.keys(undo.before) as Array<keyof FileCanopy>),
-        ...(Object.keys(undo.after) as Array<keyof FileCanopy>),
+        ...Object.keys(undo.before) as Array<keyof FileCanopy>,
+        ...Object.keys(undo.after) as Array<keyof FileCanopy>,
       ]);
-      // Validate the entire snapshot before restoring any field. An older
-      // review action must not erase annotations added by a later edit.
+      if (!fields.size) return unavailable;
       for (const field of fields) {
-        if (!sameSnapshotValue(file[field], undo.after[field])) {
-          throw new Error(`Cannot reject ${entry.id}: file ${entry.file}.${String(field)} changed afterward.`);
+        if (!file || !sameSnapshotValue(file[field], undo.after[field])) {
+          return changed(`file ${path}.${String(field)} changed afterward.`);
         }
       }
-      for (const field of fields) {
-        applyBeforeSnapshot(file, undo.before, field);
-      }
-      pruneEmptyFileCanopy(canopy, entry.file);
-      break;
+      return matches(() => {
+        for (const field of fields) applyBeforeSnapshot(file, undo.before, field);
+        pruneEmptyFileCanopy(canopy, path);
+      });
     }
     case 'comment': {
-      if (!entry.file) throw new Error(`Activity entry ${entry.id} has no file subject.`);
-      if (commentFollowUps(canopy, readRepoArchive(canopyPath), entry.file)
-        .some(row => row.item.sourceComment?.commentId === undo.commentId)) {
-        throw new Error(`Cannot reject ${entry.id}: comment ${undo.commentId} has linked TODOs.`);
+      const path = entry.file;
+      if (!path || !undo.comment || !undo.commentId) return unavailable;
+      const file = canopy.files[path];
+      const found = file?.comments?.filter(comment => comment.id === undo.commentId) ?? [];
+      if (found.length !== 1 || !sameSnapshotValue(found[0], undo.comment)) {
+        return changed(`comment ${undo.commentId} changed after creation.`);
       }
-      const file = ensureFileEntry(canopy, entry.file);
-      const comments = file.comments ?? [];
-      reserveCommentId(canopy, undo.commentId);
-      file.comments = comments.filter((comment) => comment.id !== undo.commentId);
-      if (file.comments.length === 0) delete file.comments;
-      pruneEmptyFileCanopy(canopy, entry.file);
-      break;
+      if (hasFollowUp(path, undo.commentId)) {
+        return { state: 'blocked', reason: `comment ${undo.commentId} has linked TODOs.` };
+      }
+      return matches(() => {
+        reserveCommentId(canopy, undo.commentId);
+        file.comments = file.comments!.filter(comment => comment.id !== undo.commentId);
+        if (!file.comments.length) delete file.comments;
+        pruneEmptyFileCanopy(canopy, path);
+      });
     }
-    case 'todo': {
-      const todos = entry.projectId
-        ? canopy.projects?.[entry.projectId]?.todos
-        : entry.file ? canopy.files[entry.file]?.todos : undefined;
-      const matches = todos?.filter(todo => todo.id === undo.todoId) ?? [];
-      if (matches.length > 1 || (matches.length === 1 && undo.todo && !isDeepStrictEqual(matches[0], undo.todo))) {
-        throw new Error(`Cannot reject ${entry.id}: TODO ${undo.todoId} changed after creation.`);
-      }
-      reserveTodoId(canopy, undo.todoId);
-      if (entry.projectId) {
-        const project = canopy.projects?.[entry.projectId];
-        if (!project) throw new Error(`Project not found while reverting ${entry.id}: ${entry.projectId}`);
-        project.todos = (project.todos ?? []).filter((todo) => todo.id !== undo.todoId);
-        if (project.todos.length === 0) delete project.todos;
-      } else {
-        if (!entry.file) throw new Error(`Activity entry ${entry.id} has no TODO subject.`);
-        const file = ensureFileEntry(canopy, entry.file);
-        file.todos = (file.todos ?? []).filter((todo) => todo.id !== undo.todoId);
-        if (file.todos.length === 0) delete file.todos;
-        pruneEmptyFileCanopy(canopy, entry.file);
-      }
-      break;
-    }
+    case 'todo':
     case 'todo-update': {
-      const todos = entry.projectId
-        ? canopy.projects?.[entry.projectId]?.todos
-        : entry.file ? canopy.files[entry.file]?.todos : undefined;
-      const matches = todos?.filter(todo => todo.id === undo.todoId) ?? [];
-      if (matches.length !== 1 || matches[0].createdAt !== undo.todoCreatedAt) {
-        throw new Error(`Cannot reject ${entry.id}: TODO ${undo.todoId} is missing or its identity changed.`);
+      const owner = entry.projectId
+        ? canopy.projects?.[entry.projectId]
+        : entry.file ? canopy.files[entry.file] : undefined;
+      const found = owner?.todos?.filter(todo => todo.id === undo.todoId) ?? [];
+      if (undo.type === 'todo') {
+        if (!undo.todo || !undo.todoId) return unavailable;
+        if (!owner || found.length !== 1 || !sameSnapshotValue(found[0], undo.todo)) {
+          return changed(`TODO ${undo.todoId} changed after creation.`);
+        }
+        return matches(() => {
+          reserveTodoId(canopy, undo.todoId);
+          owner.todos = owner.todos!.filter(todo => todo.id !== undo.todoId);
+          if (!owner.todos.length) delete owner.todos;
+          if (!entry.projectId && entry.file) pruneEmptyFileCanopy(canopy, entry.file);
+        });
       }
-      const todo: TodoUpdateFields = matches[0];
+      if (found.length !== 1 || found[0].createdAt !== undo.todoCreatedAt) {
+        return changed(`TODO ${undo.todoId} is missing or its identity changed.`);
+      }
+      const todo: TodoUpdateFields = found[0];
       const fields = new Set<keyof TodoUpdateFields>([
-        ...(Object.keys(undo.before) as Array<keyof TodoUpdateFields>),
-        ...(Object.keys(undo.after) as Array<keyof TodoUpdateFields>),
+        ...Object.keys(undo.before) as Array<keyof TodoUpdateFields>,
+        ...Object.keys(undo.after) as Array<keyof TodoUpdateFields>,
       ]);
+      if (!fields.size) return unavailable;
       for (const field of fields) {
         if (!sameSnapshotValue(todo[field], undo.after[field])) {
-          throw new Error(`Cannot reject ${entry.id}: TODO ${undo.todoId}.${field} changed afterward.`);
+          return changed(`TODO ${undo.todoId}.${field} changed afterward.`);
         }
       }
-      Object.assign(todo, undo.before);
-      for (const field of fields) {
-        if (undo.before[field] === undefined) delete todo[field];
-      }
-      break;
+      return matches(() => {
+        Object.assign(todo, undo.before);
+        for (const field of fields) if (undo.before[field] === undefined) delete todo[field];
+      });
     }
     case 'rename-tag': {
-      // A tag rename spans multiple cards, so preflight every card before
-      // restoring any of them.
+      if (!Array.isArray(undo.files) || !undo.files.length) return unavailable;
       for (const fileChange of undo.files) {
         const target = canopy.files[fileChange.path];
-        if (!sameSnapshotValue(target?.tags, fileChange.after)) {
-          throw new Error(`Cannot reject ${entry.id}: file ${fileChange.path}.tags changed afterward.`);
+        if (!target || !sameSnapshotValue(target.tags, fileChange.after)) {
+          return changed(`file ${fileChange.path}.tags changed afterward.`);
         }
       }
-      for (const fileChange of undo.files) {
-        const target = ensureFileEntry(canopy, fileChange.path);
-        if (fileChange.before === undefined) {
-          delete target.tags;
-        } else {
-          target.tags = [...fileChange.before];
+      return matches(() => {
+        for (const fileChange of undo.files) {
+          const target = canopy.files[fileChange.path];
+          if (fileChange.before === undefined) delete target.tags;
+          else target.tags = [...fileChange.before];
+          pruneEmptyFileCanopy(canopy, fileChange.path);
         }
-        pruneEmptyFileCanopy(canopy, fileChange.path);
-      }
-      break;
+      });
     }
-    case 'suggestion':
-      break;
     case 'project-create': {
       const current = canopy.projects?.[undo.projectId];
-      if (!current) break;
-      if (!sameSnapshotValue(current, undo.project)) {
-        throw new Error(`Cannot reject ${entry.id}: project ${undo.projectId} changed after creation.`);
+      if (!current || !sameSnapshotValue(current, undo.project)) {
+        return changed(`project ${undo.projectId} changed after creation.`);
       }
-      delete canopy.projects![undo.projectId];
-      break;
+      return matches(() => { delete canopy.projects![undo.projectId]; });
     }
     case 'project-update': {
       const project = canopy.projects?.[undo.projectId];
-      if (!project) throw new Error(`Project not found while reverting ${entry.id}: ${undo.projectId}`);
+      if (!project) return changed(`Project ${undo.projectId} is missing.`);
       const fields = new Set<keyof Project>([
-        ...(Object.keys(undo.before) as Array<keyof Project>),
-        ...(Object.keys(undo.after) as Array<keyof Project>),
+        ...Object.keys(undo.before) as Array<keyof Project>,
+        ...Object.keys(undo.after) as Array<keyof Project>,
       ]);
+      if (!fields.size) return unavailable;
       for (const field of fields) {
         if (!sameSnapshotValue(project[field], undo.after[field])) {
-          throw new Error(`Cannot reject ${entry.id}: project ${undo.projectId}.${String(field)} changed afterward.`);
+          return changed(`project ${undo.projectId}.${String(field)} changed afterward.`);
         }
       }
-      for (const field of fields) applyProjectBeforeSnapshot(project, undo.before, field);
-      break;
+      return matches(() => {
+        for (const field of fields) applyProjectBeforeSnapshot(project, undo.before, field);
+      });
     }
+    default: return unavailable;
   }
+}
 
-  return canopy;
+export function listActivity(canopyPath: string, manifestPath: string): ActivityEntry[] {
+  const { entries } = readAgentManifest(manifestPath);
+  if (!entries.length) return [];
+  const canopy = readCanopy(canopyPath);
+  const hasFollowUp = linkedComments(canopyPath, canopy);
+  const seen = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const { id } of entries) {
+    if (seen.has(id)) duplicates.add(id);
+    seen.add(id);
+  }
+  return entries.map(entry => {
+    if (duplicates.has(entry.id)) {
+      return { ...entry, comparison: { state: 'duplicate', reason: 'Duplicate Activity ID. Resolve before review.' } };
+    }
+    if (entry.status !== 'pending' || entry.applied === false) return { ...entry, comparison: undefined };
+    const { state, reason } = prepareRejection(canopy, entry, hasFollowUp);
+    return { ...entry, comparison: { state, reason } };
+  });
 }
 
 function addHumanFixComment(canopyPath: string, filePath: string, note: string, reviewer: Author): Canopy {
@@ -392,7 +433,7 @@ function reviewEntry(
   params: { id: string; action: AgentReviewAction; note?: string; reviewer?: Author; token?: string },
 ): AgentManifestEntry {
   const manifest = readAgentManifest(manifestPath);
-  const entry = manifest.entries.find((candidate) => candidate.id === params.id);
+  const entry = uniqueEntry(manifest, params.id);
 
   if (!entry) {
     throw new Error(`Activity entry not found: ${params.id}`);
@@ -430,7 +471,10 @@ function reviewEntry(
     entry.status = 'fixed';
     entry.reviewNote = note;
   } else if (params.action === 'reject') {
-    canopy = revertManifestEntry(canopyPath, entry);
+    canopy = readCanopy(canopyPath);
+    const plan = prepareRejection(canopy, entry, linkedComments(canopyPath, canopy));
+    if (!plan.apply) throw new Error(`Cannot reject ${entry.id}: ${plan.reason}`);
+    plan.apply();
     entry.status = 'rejected';
     entry.reviewNote = params.note?.trim() || undefined;
   } else if (params.action === 'agree') {

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { readCanopy, writeCanopy } from '../lib/canopy.js';
-import { getStagedSuggestionPreview, readAgentManifest, reviewAgentManifestEntry, writeAgentManifest } from '../lib/agent-manifest.js';
+import { listActivity, getStagedSuggestionPreview, readAgentManifest, reviewAgentManifestEntry, writeAgentManifest } from '../lib/agent-manifest.js';
 import { handleAddComment, handleAddProject, handleAnnotate, handleRenameTag, handleStageSuggestion, handleUpdateProject } from '../../mcp/tools/writes.js';
 
 let tmpDir: string;
@@ -239,6 +239,89 @@ describe('reviewAgentManifestEntry', () => {
       status: 'fixed',
       reviewNote: 'Keep the auth summary, but mention session expiry behavior.',
     });
+  });
+
+  it('compares pending fields without writing and rechecks changes after the list was read', () => {
+    const file = 'src/auth.ts';
+    handleAnnotate(canopyPath, { file, summary: 'One' });
+    handleAnnotate(canopyPath, { file, tags: ['api'] });
+    handleAnnotate(canopyPath, { file, summary: 'Two' });
+    const before = [canopyPath, manifestPath].map(p => fs.readFileSync(p, 'utf8'));
+    const entries = listActivity(canopyPath, manifestPath);
+    expect(entries.map(e => e.comparison?.state)).toEqual(['changed', 'matches', 'matches']);
+    expect(entries[0].comparison?.reason).toContain('summary changed');
+    expect([canopyPath, manifestPath].map(p => fs.readFileSync(p, 'utf8'))).toEqual(before);
+    handleAnnotate(canopyPath, { file, tags: ['later'] });
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, {
+      id: entries[1].id, action: 'reject',
+    })).toThrow('tags changed');
+    expect(readCanopy(canopyPath).files[file].tags).toEqual(['later']);
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: entries[2].id, action: 'reject' });
+    expect(readCanopy(canopyPath).files[file].summary).toBe('One');
+    expect(listActivity(canopyPath, manifestPath)[0].comparison?.state).toBe('matches');
+    expect(fs.readFileSync(manifestPath, 'utf8')).not.toContain('"comparison"');
+  });
+
+  it('keeps staged, reviewed and ambiguous entries out of the reversible set', () => {
+    const file = 'src/auth.ts';
+    handleAddComment(canopyPath, { file, text: 'Original' });
+    handleStageSuggestion(canopyPath, manifestPath, { file, summary: 'Later' });
+    const manifest = readAgentManifest(manifestPath);
+    expect(listActivity(canopyPath, manifestPath)[1].comparison).toBeUndefined();
+    const { id } = manifest.entries[0];
+    manifest.entries.push({ ...manifest.entries[0] });
+    writeAgentManifest(manifestPath, manifest);
+    expect(listActivity(canopyPath, manifestPath)[0].comparison?.state).toBe('duplicate');
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id, action: 'agree' })).toThrow('Duplicate');
+    manifest.entries.pop();
+    writeAgentManifest(manifestPath, manifest);
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id, action: 'agree' });
+    expect(listActivity(canopyPath, manifestPath)[0].comparison).toBeUndefined();
+  });
+
+  it('keeps missing snapshots visible without offering a destructive action', () => {
+    handleAnnotate(canopyPath, { file: 'src/auth.ts', summary: 'Saved' });
+    const manifest = readAgentManifest(manifestPath);
+    const entry = manifest.entries[0];
+    delete entry.undo;
+    writeAgentManifest(manifestPath, manifest);
+    expect(listActivity(canopyPath, manifestPath)[0].comparison?.state).toBe('unavailable');
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: entry.id, action: 'reject' }))
+      .toThrow('No reversible snapshot');
+    expect(readAgentManifest(manifestPath).entries[0].status).toBe('pending');
+  });
+
+  it('checks linked follow-ups and removes only the unchanged comment', () => {
+    const file = 'src/auth.ts';
+    handleAddComment(canopyPath, { file, text: 'Keep' });
+    handleAddComment(canopyPath, { file, text: 'Remove' });
+    const canopy = readCanopy(canopyPath);
+    const commentId = canopy.files[file].comments![0].id!;
+    canopy.files[file].todos = [{ id: 'RT-001', text: 'Investigate', priority: 2, status: 'open',
+      createdAt: '2026-12-13', createdBy: 'agent', sourceComment: { file, commentId, createdAt: canopy.files[file].comments![0].createdAt! } }];
+    writeCanopy(canopyPath, canopy);
+    const [keep, remove] = listActivity(canopyPath, manifestPath);
+    expect(keep.comparison?.state).toBe('blocked');
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id: keep.id, action: 'reject' }))
+      .toThrow('linked TODOs');
+    expect(remove.comparison?.state).toBe('matches');
+    reviewAgentManifestEntry(canopyPath, manifestPath, { id: remove.id, action: 'reject' });
+    expect(readCanopy(canopyPath).files[file].comments?.map(c => c.text)).toEqual(['Keep']);
+  });
+
+  it.each(['edited', 'duplicated', 'missing'])('keeps a comment safe when %s when rejecting creation', state => {
+    handleAddComment(canopyPath, { file: 'src/auth.ts', text: 'Initial note' });
+    const { id } = readAgentManifest(manifestPath).entries[0];
+    const canopy = readCanopy(canopyPath);
+    const comments = canopy.files['src/auth.ts'].comments!;
+    if (state === 'edited') comments[0].text = 'A later correction';
+    if (state === 'duplicated') comments.push({ ...comments[0] });
+    if (state === 'missing') comments.pop();
+    writeCanopy(canopyPath, canopy);
+    const before = [canopyPath, manifestPath].map(p => fs.readFileSync(p, 'utf8'));
+    expect(() => reviewAgentManifestEntry(canopyPath, manifestPath, { id, action: 'reject' }))
+      .toThrow('changed after creation');
+    expect([canopyPath, manifestPath].map(p => fs.readFileSync(p, 'utf8'))).toEqual(before);
   });
 
   it('marks comment activity agreed without mutating the canopy', () => {

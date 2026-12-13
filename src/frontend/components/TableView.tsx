@@ -8,7 +8,7 @@ import {
   type SortingState,
   useReactTable,
 } from '@tanstack/react-table';
-import type { AgentManifestEntry, AgentReviewAction, Author, MergedFileRecord, Priority, ProjectSummary, StagedSuggestionPreview } from '../../shared/types';
+import type { ActivityEntry, AgentManifestEntry, AgentReviewAction, Author, MergedFileRecord, Priority, ProjectSummary, StagedSuggestionPreview } from '../../shared/types';
 import { checkAuthorityHealth, normalizeAuthor } from '../../shared/types';
 import { useWorkspace } from '../stores/workspace';
 import { PRIORITY_COLORS } from '../lib/tokens';
@@ -128,7 +128,9 @@ interface ManifestRow {
   kinds: string;
   preview: string;
   followUps: string;
-  entry: AgentManifestEntry;
+  author: string;
+  comparison: string;
+  entry: ActivityEntry;
 }
 
 const SCORE_FOCUS_LABELS: Record<ScoreFocus, string> = {
@@ -337,7 +339,17 @@ export function buildManifestPreview(entry: AgentManifestEntry): string {
   return parts.join(' • ') || 'No activity detail.';
 }
 
-export function toManifestRow(entry: AgentManifestEntry): ManifestRow {
+const COMPARISON_LABELS = {
+  matches: 'Matches map',
+  changed: 'Changed since',
+  blocked: 'Linked work',
+  unavailable: 'No snapshot',
+  duplicate: 'Duplicate ID',
+};
+
+export function toManifestRow(entry: ActivityEntry): ManifestRow {
+  const author = entry.author ? normalizeAuthor(entry.author) : undefined;
+  const comparison = entry.comparison ? COMPARISON_LABELS[entry.comparison.state] : '—';
   return {
     id: entry.id,
     file: entry.file ?? (entry.projectId ? `project:${entry.projectId}` : '-'),
@@ -345,6 +357,8 @@ export function toManifestRow(entry: AgentManifestEntry): ManifestRow {
     status: entry.status,
     kinds: buildManifestKinds(entry),
     preview: buildManifestPreview(entry),
+    author: author?.name || author?.role || 'Unknown',
+    comparison,
     followUps: entry.followUps?.join(', ') ?? '-',
     entry,
   };
@@ -998,6 +1012,26 @@ function formatStageValue(value: unknown): string {
 
 const activityDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
+function ChangeDetails({ entry }: { entry: ActivityEntry }) {
+  const undo = entry.undo;
+  if (!undo || undo.type === 'suggestion') return null;
+  const changes = 'before' in undo
+    ? [{ label: 'Before', value: undo.before }, { label: 'Applied', value: undo.after }]
+    : [{ label: 'Recorded change', value: undo.type === 'rename-tag' ? undo.files
+        : undo.type === 'project-create' ? undo.project
+        : undo.type === 'comment' ? undo.comment : undo.todo }];
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {changes.map(({ label, value }) => (
+        <div key={label} className="min-w-0">
+          <p className="mb-1 font-semibold text-text-secondary">{label}</p>
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-canvas p-2">{formatStageValue(value)}</pre>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ManifestTable({
   rows,
   loading,
@@ -1021,8 +1055,15 @@ function ManifestTable({
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [stage, setStage] = useState<{ id: string; preview?: StagedSuggestionPreview; error?: string }>();
 
+  const [detailId, setDetailId] = useState<string>();
+  const [comparison, setComparison] = useState('');
   const counts = useMemo(() => manifestRecencyCounts(rows), [rows]);
-  const filteredRows = useMemo(() => filterManifestRowsByRecency(rows, recency), [recency, rows]);
+  const recentRows = useMemo(() => filterManifestRowsByRecency(rows, recency), [recency, rows]);
+  const comparisonOptions = Object.values(COMPARISON_LABELS)
+    .map(label => ({ label, count: recentRows.filter(row => row.comparison === label).length }))
+    .filter(option => option.count > 0 || option.label === comparison);
+  const filteredRows = useMemo(() => comparison
+    ? recentRows.filter(row => row.comparison === comparison) : recentRows, [recentRows, comparison]);
 
   const handleReview = async (id: string, action: AgentReviewAction, note?: string, token?: string) => {
     setReviewingId(id);
@@ -1062,7 +1103,17 @@ function ManifestTable({
       }),
       manifestColumnHelper.accessor('file', {
         header: 'Subject',
-        cell: info => <span className={MONO_PRIMARY_CLASS}>{info.getValue()}</span>,
+        cell: info => <div className="max-w-56 [overflow-wrap:anywhere]">
+          {info.row.original.entry.file
+            ? <button type="button" className={MONO_PRIMARY_CLASS + ' text-left hover:underline'}
+                onClick={event => { event.stopPropagation(); onRowClick(info.getValue()); }}>{info.getValue()}</button>
+            : <span className={MONO_PRIMARY_CLASS}>{info.getValue()}</span>}
+          <div className={MONO_MUTED_CLASS}>{info.row.original.id}</div>
+        </div>,
+      }),
+      manifestColumnHelper.accessor('author', {
+        header: 'Author',
+        cell: info => <span className={TEXT_SECONDARY_CLASS}>{info.getValue()}</span>,
       }),
       manifestColumnHelper.accessor('status', {
         header: 'Status',
@@ -1072,21 +1123,27 @@ function ManifestTable({
         header: 'Kinds',
         cell: info => <span className={TEXT_SECONDARY_CLASS}>{info.getValue()}</span>,
       }),
-      manifestColumnHelper.accessor('preview', {
-        header: 'Preview',
-        cell: info => (
-          <span className={TEXT_PRIMARY_CLASS}>
-            {info.getValue().length > 120 ? `${info.getValue().slice(0, 120)}...` : info.getValue()}
-          </span>
-        ),
-      }),
-      manifestColumnHelper.accessor('followUps', {
-        header: 'Follow-ups',
+      manifestColumnHelper.accessor('comparison', {
+        header: 'Map check',
         cell: info => {
-          const value = info.getValue();
-          return value === '-'
-            ? <span className={TEXT_MUTED_CLASS}>-</span>
-            : <span className={TEXT_SECONDARY_CLASS}>{value}</span>;
+          const check = info.row.original.entry.comparison;
+          if (!check) return <span className={TEXT_MUTED_CLASS}>—</span>;
+          return <StatusBadge label={info.getValue()} className={check.state === 'matches' ? STATUS_INFO_CLASS : STATUS_WARNING_CLASS} />;
+        },
+      }),
+      manifestColumnHelper.accessor('preview', {
+        header: 'Change',
+        cell: info => {
+          const row = info.row.original;
+          return <div className="min-w-44 max-w-md [overflow-wrap:anywhere]">
+            <span className={TEXT_PRIMARY_CLASS}>{row.preview.length > 100 ? row.preview.slice(0, 100) + '…' : row.preview}</span>
+            <button type="button" className="block text-xs text-accent hover:underline"
+              aria-expanded={detailId === row.id}
+              onClick={event => {
+                event.stopPropagation();
+                setDetailId(current => current === row.id ? undefined : row.id);
+              }}>{detailId === row.id ? 'Hide details' : 'View details'}</button>
+          </div>;
         },
       }),
       manifestColumnHelper.display({
@@ -1095,6 +1152,9 @@ function ManifestTable({
         cell: ({ row }) => {
           const entry = row.original.entry;
           const isBusy = reviewingId === entry.id;
+          if (entry.comparison?.state === 'duplicate') {
+            return <span className={TEXT_MUTED_CLASS}>Duplicate ID</span>;
+          }
           if (isStagedReviewAvailable(entry)) {
             return <button type="button" disabled={isBusy}
               className={`rounded border px-2 py-1 text-xs ${STATUS_INFO_CLASS}`}
@@ -1129,7 +1189,8 @@ function ManifestTable({
                 Fix
               </button>
               <button
-                disabled={isBusy || entry.canReject === false}
+                disabled={isBusy || entry.comparison?.state !== 'matches'}
+                title={entry.comparison?.reason}
                 onClick={() => {
                   if (window.confirm('Reject this agent change and revert it from canopy.json?')) {
                     void handleReview(entry.id, 'reject');
@@ -1144,13 +1205,19 @@ function ManifestTable({
         },
       }),
     ],
-    [reviewingId, fixNote]
+    [reviewingId, detailId, onRowClick]
   );
 
   const table = useReactTable({
     data: filteredRows,
+    getRowId: (row, index) => `${row.id}-${index}`,
     columns,
     state: { sorting, globalFilter },
+    // Include the activity ID even though it sits inside the subject cell.
+    globalFilterFn: (row, columnId, filter) => {
+      const text = columnId === 'file' ? row.original.file + ' ' + row.original.id : row.getValue<string>(columnId);
+      return (text ?? '').toLowerCase().includes(filter.toLowerCase());
+    },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
     getCoreRowModel: getCoreRowModel(),
@@ -1165,9 +1232,17 @@ function ManifestTable({
           type="text"
           value={globalFilter}
           onChange={event => setGlobalFilter(event.target.value)}
-          placeholder="Filter activity by file, kind, preview..."
+          placeholder="Filter by subject, author, ID or text"
+          aria-label="Filter activity"
           className="w-80 rounded border border-border bg-surface px-2 py-1 text-sm text-text-primary placeholder-text-muted focus:border-accent focus:outline-none"
         />
+        <select aria-label="Map check" value={comparison} onChange={event => setComparison(event.target.value)}
+          className="rounded border border-border bg-surface px-2 py-1 text-sm text-text-primary">
+          <option value="">All map checks</option>
+          {comparisonOptions.map(({ label, count }) => (
+            <option key={label} value={label}>{label} ({count})</option>
+          ))}
+        </select>
         <button
           onClick={onRefresh}
           className="rounded border border-border bg-surface px-2 py-1 text-xs text-text-muted transition-colors hover:border-accent hover:text-text-primary"
@@ -1180,7 +1255,7 @@ function ManifestTable({
         {(Object.keys(MANIFEST_RECENCY_LABELS) as ManifestRecency[]).map((value) => (
           <button
             key={value}
-            onClick={() => setRecency(value)}
+            onClick={() => { setRecency(value); setComparison(''); }}
             className={`rounded border px-2 py-1 text-xs transition-colors ${
               recency === value
                 ? 'border-accent bg-accent text-on-accent'
@@ -1193,6 +1268,10 @@ function ManifestTable({
         ))}
       </div>
 
+      <p className="mb-2 text-xs text-text-secondary">
+        Map checks compare pending edits with the current annotations. A match still needs review.
+        {' '}Reject is available only while the recorded change matches and can be undone.
+      </p>
       {error && (
         <p className="mb-3 text-sm text-error">{error}</p>
       )}
@@ -1205,13 +1284,17 @@ function ManifestTable({
                 {headerGroup.headers.map(header => (
                   <th
                     key={header.id}
-                    onClick={header.column.getToggleSortingHandler()}
+                    aria-sort={header.column.getIsSorted() === 'asc' ? 'ascending'
+                      : header.column.getIsSorted() === 'desc' ? 'descending' : undefined}
                     className={TABLE_HEADER_CLASS}
                   >
-                    <span className="flex items-center gap-1">
-                      {flexRender(header.column.columnDef.header, header.getContext())}
-                      <SortIndicator direction={header.column.getIsSorted() as SortDirection} />
-                    </span>
+                    {header.column.getCanSort() ? (
+                      <button type="button" className="flex items-center gap-1 uppercase"
+                        onClick={header.column.getToggleSortingHandler()}>
+                        {flexRender(header.column.columnDef.header, header.getContext())}
+                        <SortIndicator direction={header.column.getIsSorted() as SortDirection} />
+                      </button>
+                    ) : flexRender(header.column.columnDef.header, header.getContext())}
                   </th>
                 ))}
               </tr>
@@ -1232,6 +1315,18 @@ function ManifestTable({
                     </td>
                   ))}
                 </tr>
+                {detailId === row.original.id && (
+                  <tr className={TABLE_EXPANDED_ROW_CLASS}>
+                    <td colSpan={row.getVisibleCells().length} className="space-y-2 px-3 py-3 text-xs text-text-primary">
+                      <p className="whitespace-pre-wrap break-words">{row.original.preview}</p>
+                      {row.original.entry.followUps?.length ? <p>{row.original.followUps}</p> : null}
+                      {row.original.entry.comparison?.reason && (
+                        <p className="font-medium">{row.original.entry.comparison.reason}</p>
+                      )}
+                      <ChangeDetails entry={row.original.entry} />
+                    </td>
+                  </tr>
+                )}
                 {stage?.id === row.original.id && (
                   <tr className={TABLE_EXPANDED_ROW_CLASS}>
                     <td colSpan={row.getVisibleCells().length} className="space-y-2 px-3 py-2 text-xs">
@@ -1304,9 +1399,9 @@ function ManifestTable({
             No agent activity yet.
           </p>
         )}
-        {!loading && rows.length > 0 && filteredRows.length === 0 && (
+        {!loading && rows.length > 0 && table.getRowModel().rows.length === 0 && (
           <p className={TABLE_EMPTY_CLASS}>
-            {recency === 'pending' ? 'Review queue clear. Select All to see activity history.' : 'No activity entries in this date range.'}
+            {comparison || globalFilter ? 'No activity matches these filters.' : recency === 'pending' ? 'Review queue clear. Select All to see activity history.' : 'No activity entries in this date range.'}
           </p>
         )}
         {loading && (
@@ -1334,7 +1429,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
   const [tableMode, setTableMode] = useState<TableMode>(initialMode);
   const [showArchive, setShowArchive] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
-  const [manifestEntries, setManifestEntries] = useState<AgentManifestEntry[]>([]);
+  const [manifestEntries, setManifestEntries] = useState<ActivityEntry[]>([]);
   const [manifestLoading, setManifestLoading] = useState(false);
   const [manifestError, setManifestError] = useState<string | null>(null);
 
