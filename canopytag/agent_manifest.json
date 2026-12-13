@@ -4779,6 +4779,106 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-XF2E81473DF",
+      "project_id": "PRJ-003",
+      "created_at": "2026-12-13T18:20:35.583Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-031 (checks, acceptance)",
+      "fields": [
+        "todos.checks",
+        "todos.acceptance"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Add a compact catalogue browse view with full authored summaries, primary-feature grouping, original search positions, and trust signals for CLI and MCP.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-031",
+        "todo_created_at": "2026-12-07T06:25:25.828Z",
+        "before": {
+          "acceptance": [
+            "Browse mode shows full summaries grouped by primary feature while preserving paths, original search rank, and lifecycle routing.",
+            "CLI and MCP use the same browse renderer with a bounded default and opt-in behavior."
+          ]
+        },
+        "after": {
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm test -- --run src/cli/__tests__/query.test.ts src/cli/__tests__/query-cli.test.ts src/mcp/__tests__/query-tools.test.ts",
+              "pass": "Tests pass. Browse mode shows full summaries grouped by primary feature while preserving paths, original search rank, and lifecycle routing. CLI and MCP use the same browse renderer with a bounded default and opt-in behavior.",
+              "label": "browse"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X828C2B13EB",
+      "project_id": "PRJ-003",
+      "created_at": "2026-12-13T18:20:36.324Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XD318319E85 (checks, acceptance)",
+      "fields": [
+        "todos.checks",
+        "todos.acceptance"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Add Explorer responsibility navigation across recorded tags, features, and real file paths. Follow authored relationships in either direction and share file selection with the physical tree.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XD318319E85",
+        "todo_created_at": "2026-12-07T08:39:32.652Z",
+        "before": {
+          "acceptance": [
+            "Explorer groups existing tags across features and folders and distinguishes linked files from directly tagged members.",
+            "Users can follow typed links in either direction, open a physical path, and keep branch expansion when switching trees.",
+            "Document the flow and register the implementation and tests in the repo catalogue."
+          ]
+        },
+        "after": {
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm test -- --run src/frontend/lib/responsibilities.test.ts",
+              "pass": "Tests pass. Explorer groups existing tags across features and folders and distinguishes linked files from directly tagged members.",
+              "label": "tag-membership"
+            },
+            {
+              "kind": "objective",
+              "run": "npm run test:e2e",
+              "pass": "Chromium tests pass. Users can follow typed links in either direction, open a physical path, and keep branch expansion when switching trees.",
+              "label": "navigation"
+            },
+            {
+              "kind": "subjective",
+              "principles": "docs/reference.md#browse-responsibilities-in-explorer",
+              "audit": "Follow the documented trust example and confirm the implementation and tests appear in the repo catalogue.",
+              "judge": "maintainer",
+              "label": "guide"
+            }
+          ]
+        }
+      }
     }
   ]
 }
