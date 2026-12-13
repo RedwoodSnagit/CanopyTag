@@ -7,8 +7,10 @@ which files are authoritative, risky, stale, or worth reading next.
 
 ## Quick Start
 
+From the `demo/` directory, run the sample with Python 3.10 or newer.
+
 ```bash
-python -m demo.src.main sample-observations.json
+python -m src.main sample-observations.json
 ```
 
 ## Structure

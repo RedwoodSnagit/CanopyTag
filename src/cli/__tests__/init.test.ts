@@ -54,6 +54,9 @@ describe('canopytag init', { timeout: 30_000 }, () => {
     expect(ignore).toContain('canopytag/private-terms.local.txt');
 
     expect(output).toContain('Initialized');
+    expect(output).toContain('npm run dev from the CanopyTag checkout');
+    expect(output).toContain('http://localhost:5180');
+    expect(output).not.toContain('canopytag serve');
   });
 
   it('detects existing canopytag/ and reports status without overwriting', () => {

@@ -504,25 +504,15 @@ reads like a real attribution while carrying no information.
    repo rather than one finding per record — hundreds of identical findings
    would crowd out every other check.
 
-Measured against this repo: all **11 agent-authored records** in `canopy.json`
-carry model identity (`ChatGPT 5.6 Sol`, `claude-opus`, `codex`,
-`claude-opus-5`); none fall through to the generic fallback. When the finding
-does fire it sorts below per-file `review-drift` warnings and is therefore
-hidden at the default `--limit 50`. Whether repo-level findings should outrank
-per-file ones in doctor's sort order is left open rather than changed
-unilaterally.
+The public [Activity file](../../canopytag/agent_manifest.json) now supplies
+the evidence for RT-018. For example, look up an entry for `PRJ-002` and
+compare its author, fields and timestamp with the corresponding project or
+TODO in [the map](../../canopytag/canopy.json). Use `canopytag doctor` to
+check for missing attribution as the record grows.
 
-The human side already works correctly via `profile.local.json` and needs no
-change. This is specifically an agent-side gap.
-
-Accountability, not just attribution: the manifest already models
-`status: pending → agreed | fixed | rejected` with `reviewer`, `reviewedAt`, and
-`reviewNote`. That loop is built and entirely unused: CanopyTag writes no
-`agent_manifest.json` at all, so no entry has ever reached `agreed`, `fixed`,
-or `rejected` here (tracked as RT-018). Model identity is what makes the loop
-worth running, because
-"which model produced work I later had to fix" is only answerable once the name
-is real.
+An applied change can still be pending review. The Activity view records a
+separate human decision (`agreed`, `fixed` or `rejected`). The presence of an
+author or an action receipt alone establishes no such decision.
 
 ## Required HTTP API and human surface
 

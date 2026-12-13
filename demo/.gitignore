@@ -1,2 +1,4 @@
 # CanopyTag local identity
 canopytag/profile.local.json
+# CanopyTag local analytics
+canopytag/.analytics.json*

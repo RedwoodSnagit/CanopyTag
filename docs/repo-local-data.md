@@ -1,6 +1,5 @@
 # Repo-Local Data And Public Repo Hygiene
 
-**Date:** 2026-04-29
 **Status:** active guidance
 
 CanopyTag is local-first. It reads and writes metadata in the target repository;
@@ -26,7 +25,10 @@ intended to be reviewable project knowledge:
 Treat these like documentation. If the repo is public, review them before
 committing or publishing. Authored text is where private names usually slip
 in: a comment or finding that cites a path in another repository. Run
-`canopytag publish-check` before a push.
+[the publishing checks](./cli-cheatsheet.md#check-before-publishing)
+before a push. Keep a private repo's names, paths, work logs and screenshots
+in that repo. When reporting a problem here, use a small example that a
+contributor can reproduce from the public checkout or the bundled demo.
 
 Generated artifacts deserve a separate sharing decision. Small reproducible
 JSON evidence can be committed when collaborators benefit from the same view;
@@ -85,15 +87,15 @@ These files are local operating state and should not be committed:
 - `canopytag-comment-inbox/` in the Git common directory holds immutable live
   submissions. A promoted comment carries its submission ID, source commit,
   and exact source fingerprint into the selected worktree's reviewed map.
+- `.mcp.json` - MCP launch config; the generated file contains absolute local
+  paths to this CanopyTag checkout and the target repo.
+- `.claude/settings.json` when installed by `canopytag hook install` - may
+  contain an absolute local path to `hooks/canopytag-analytics.mjs`.
 
 Set `CANOPYTAG_COORDINATION_DIR` to an absolute writable directory outside
 tracked source to put shared claims and the live inbox there. CanopyTag
 namespaces the state by the Git common directory. Every participating session
 needs the same setting, including the environment of a local MCP server.
-- `.mcp.json` - MCP launch config; the generated file contains absolute local
-  paths to this CanopyTag checkout and the target repo.
-- `.claude/settings.json` when installed by `canopytag hook install` - may
-  contain an absolute local path to `hooks/canopytag-analytics.mjs`.
 
 `canopytag init` keeps `profile.local.json` ignored. The first active-work claim
 keeps `.active_work.json` and its crash/temp siblings ignored. Analytics writes

@@ -118,6 +118,6 @@ withCanopyMetadataLock(canopyJsonPath, () => {
   process.stdout.write(`  canopytag ls --repo ${repoRoot}       # browse annotated files\n`);
   process.stdout.write(`  canopytag mcp --repo ${repoRoot}      # write ${path.join(repoRoot, '.mcp.json')}\n`);
   process.stdout.write(`\nNote: if you later generate MCP or hook config, review local absolute paths before sharing a public repo.\n`);
-  process.stdout.write(`\nTo annotate files, use the web UI (canopytag serve) or MCP tools.\n`);
+  process.stdout.write(`\nFor the web UI, run npm run dev from the CanopyTag checkout and open http://localhost:5180.\n`);
   process.stdout.write(`Agents can populate canopy.json via canopytag_annotate or stage suggestions in agent_manifest.json via canopytag_stage_suggestion.\n`);
 });

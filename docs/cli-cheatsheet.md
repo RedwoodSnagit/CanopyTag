@@ -7,6 +7,11 @@ relationship context.
 
 ## Start Here
 
+Run `npm run dev` in the CanopyTag checkout for the web UI at
+[localhost:5180](http://localhost:5180). `canopytag serve` runs only the API.
+For the CLI, use `npm link` or replace `canopytag` with `node bin/canopytag.mjs`
+from the checkout. See the [guided demo](../README.md#try-the-demo).
+
 ```bash
 canopytag stats --repo /path/to/repo
 canopytag ls --sort attention --repo /path/to/repo
@@ -20,6 +25,7 @@ canopytag doctor --repo /path/to/repo
 ```bash
 canopytag query --search "token validation"
 canopytag query --search "token" --tag security --kind code
+canopytag query --browse --search "token validation"
 rg -l "validateToken" src tests
 canopytag context src/auth/middleware.ts src/auth/tokens.ts
 ```
@@ -27,11 +33,21 @@ canopytag context src/auth/middleware.ts src/auth/tokens.ts
 `query --search` searches only authored catalogue fields: path, title, summary,
 tags, feature name/description, open TODO text/tags, active lifecycle reasons,
 and finding/bug comments (including legacy warning comments). It uses
-field-weighted prefix matching and typo tolerance for longer terms, defaults to
-10 direct results, and never returns
-more than 100. Results show both matched fields and matched terms. Filters
-compose with search. `related_files` are traversal edges and are not indexed as
-search text.
+field-weighted prefix matching and typo tolerance for longer terms. The standard
+search view defaults to 10 direct results and shows matched fields and terms.
+Search has a cap of 100 direct results. Filters compose with search.
+`related_files` are traversal edges and are not indexed as search text.
+
+Use `--browse` when you want to read across a broader set of cards. It groups
+direct results by their existing primary feature and keeps the repo-relative
+paths, full authored summaries, original search ranks, and freshness labels.
+Browse starts at detail 1 with a limit of 40 direct cards. Use `--limit` up to
+100, combine it with the usual filters, or increase `--detail` to expand
+relationships. The standard view still shows match diagnostics.
+
+```ts
+canopytag_query({ browse: true, search: "token validation", limit: 20 })
+```
 
 CLI and MCP query results show `[SUPERSEDED]` for superseded files and disclose
 unresolved or invalid lifecycle marks on direct and connected results. Reasons,
@@ -646,13 +662,24 @@ boundary.
 ```bash
 canopytag publish-check                     # commits ahead of upstream + working tree
 canopytag publish-check --base origin/main  # explicit base
-canopytag publish-check --tree              # audit every tracked file
+canopytag publish-check --tree              # audit tracked text on disk
 ```
 
 Keep private names in `canopytag/private-terms.local.txt`: one term per line,
 case-insensitive, `/pattern/` for a regular expression, `#` for comments. The
 check keeps a list inside the repository out of Git and refuses a tracked one.
 Set `CANOPYTAG_PRIVATE_TERMS` to share one list across several repositories.
-Each outgoing commit is scanned on its own, because a term added and later
-removed is still in published history. Exit status 1 means hits, so the
-command works as a pre-push hook.
+The default check reads each outgoing commit separately, including the
+message. It also checks staged additions, unstaged additions and unignored
+new files. If you remove a private name after staging it, check the index
+again before committing. A later cleanup commit leaves earlier text in history.
+
+`--tree` checks the current contents of tracked files on disk. Use both
+modes before sharing a public checkout. For whole files (the tree audit and
+new files), the check skips files larger than 2 MiB and files containing NUL
+bytes. Review filenames, binary assets, large files and any sensitive details
+outside your term list separately. Results can include matching text, so keep
+the report local.
+
+Exit codes are 0 for no matches, 1 for matches and 2 if the check could
+not run.
