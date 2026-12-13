@@ -4879,6 +4879,238 @@
           ]
         }
       }
+    },
+    {
+      "id": "AM-X2E0FF5DD8A",
+      "file": "src/backend/lib/agent-manifest.ts",
+      "created_at": "2026-12-13T18:49:20.868Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Stores the Activity history, compares pending edits with the live map and rechecks undo under the metadata lock. Protects changed or linked comments, rejects ambiguous Activity IDs and handles separate preview, apply and dismiss actions for staged suggestions."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Persists attributed agent activity, guards rejection against later edits, and previews, applies, or dismisses staged proposals with recorded reviewer attribution. Legacy proposals require a current preview."
+        },
+        "after": {
+          "summary": "Stores the Activity history, compares pending edits with the live map and rechecks undo under the metadata lock. Protects changed or linked comments, rejects ambiguous Activity IDs and handles separate preview, apply and dismiss actions for staged suggestions."
+        }
+      }
+    },
+    {
+      "id": "AM-X2E12CF1B6E",
+      "file": "src/backend/routes/manifest.ts",
+      "created_at": "2026-12-13T18:49:20.903Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "GET /api/activity compares pending edits with the selected map on read. GET /api/manifest returns the recorded entries. Review endpoints use the local reviewer and recheck the selected entry before applying a decision."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Lists the agent manifest through manifest and activity aliases, then applies agree, fix, or reject decisions using the local human profile for attribution. Reject can invoke recorded undo behavior on already-applied changes."
+        },
+        "after": {
+          "summary": "GET /api/activity compares pending edits with the selected map on read. GET /api/manifest returns the recorded entries. Review endpoints use the local reviewer and recheck the selected entry before applying a decision."
+        }
+      }
+    },
+    {
+      "id": "AM-X653E86FBA1",
+      "file": "src/frontend/components/TableView.tsx",
+      "created_at": "2026-12-13T18:49:20.933Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Hosts file, rating, TODO, project and Activity tables. The Activity view filters by author, entry ID, text and map comparison. View details shows recorded changes and explains blocked undo. Staged suggestions have a separate preview."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Shows files, ratings, TODOs, projects and Activity. Partial ratings are displayed separately from assessed rating bands. Activity starts on Needs review, including older pending or unapplied suggestions."
+        },
+        "after": {
+          "summary": "Hosts file, rating, TODO, project and Activity tables. The Activity view filters by author, entry ID, text and map comparison. View details shows recorded changes and explains blocked undo. Staged suggestions have a separate preview."
+        }
+      }
+    },
+    {
+      "id": "AM-XACC0AE720F",
+      "file": "src/backend/__tests__/agent-manifest.test.ts",
+      "created_at": "2026-12-13T18:49:20.957Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Tests Activity comparisons and guarded undo, including changed fields, linked or edited comments, missing snapshots, duplicate Activity IDs, tag renames, project edits and staged suggestions. Conflict cases check the files remain unchanged."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Offline review and undo contracts: restoring matching snapshots, preserving unrelated later fields, refusing stale or removed-card annotation undo, atomic multi-card tag-rename rejection, and keeping both metadata and review state unchanged on conflicts."
+        },
+        "after": {
+          "summary": "Tests Activity comparisons and guarded undo, including changed fields, linked or edited comments, missing snapshots, duplicate Activity IDs, tag renames, project edits and staged suggestions. Conflict cases check the files remain unchanged."
+        }
+      }
+    },
+    {
+      "id": "AM-XEE78B2F649",
+      "file": "tests/e2e/app-smoke.spec.ts",
+      "created_at": "2026-12-13T18:49:20.979Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Chromium smoke tests cover welcome and proxy access, Projects navigation, tagged Responsibilities on wide and narrow screens, and filtering and inspecting Activity without recording a decision."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Checks the welcome screen, the frontend config proxy, and Projects navigation into the execution graph. Exercises the Responsibilities tree across folders and features, including reverse links, missing targets, cycles, shared file selection, and preserving the navigation state when switching panes on narrow screens."
+        },
+        "after": {
+          "summary": "Chromium smoke tests cover welcome and proxy access, Projects navigation, tagged Responsibilities on wide and narrow screens, and filtering and inspecting Activity without recording a decision."
+        }
+      }
+    },
+    {
+      "id": "AM-X06E1503319",
+      "file": "src/backend/routes/comment.ts",
+      "created_at": "2026-12-13T18:49:20.997Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Adds attributed comments using branch-independent IDs. Deletion checks for live or archived follow-up TODOs and reserves the original ID. Both writes run the archive sweep."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "POST /api/comment creates comments with auto-generated RC-NNN IDs, optional type (finding/bug/improvement/note), and optional confidence (1-5). DELETE by path+commentId. Runs archive sweep after every write. Structurally parallel to todo.ts but simpler — comments are append-only (no update path)."
+        },
+        "after": {
+          "summary": "Adds attributed comments using branch-independent IDs. Deletion checks for live or archived follow-up TODOs and reserves the original ID. Both writes run the archive sweep."
+        }
+      }
+    },
+    {
+      "id": "AM-XCA8BB17E6D",
+      "file": "src/cli/todos.ts",
+      "created_at": "2026-12-13T18:49:21.020Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Lists and locates file and project TODOs, creates and updates records, restores archives, records completion with receipts and reconciles Tracks and Closes lines with the from-pr command. Supports reviewable writes and expected-status checks."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Lists file and project TODOs and provides exact ID lookup, archive browsing, and finding follow-up filters. Update and restore subcommands reuse the same mutation contract as MCP."
+        },
+        "after": {
+          "summary": "Lists and locates file and project TODOs, creates and updates records, restores archives, records completion with receipts and reconciles Tracks and Closes lines with the from-pr command. Supports reviewable writes and expected-status checks."
+        }
+      }
+    },
+    {
+      "id": "AM-XD28C128ED7",
+      "file": "src/mcp/tools/active-work.ts",
+      "created_at": "2026-12-13T18:49:21.039Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Exposes expiring claim checks, creation, renewal and release to MCP. Uses checkout-local storage by default or the configured shared store for linked worktrees. Claims can reference TODOs without changing their status."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Registers agent-first tools to query, claim, renew, and release local expiring work. It shares the CLI claim engine, emits snake-case JSON, links TODOs without mutating them, reports conflicts explicitly, and keeps all coordination offline in the ignored target-repo sidecar."
+        },
+        "after": {
+          "summary": "Exposes expiring claim checks, creation, renewal and release to MCP. Uses checkout-local storage by default or the configured shared store for linked worktrees. Claims can reference TODOs without changing their status."
+        }
+      }
     }
   ]
 }

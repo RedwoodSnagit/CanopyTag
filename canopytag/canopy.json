@@ -348,7 +348,7 @@
     },
     "src/backend/lib/agent-manifest.ts": {
       "title": "Agent Review Manifest And Undo Engine",
-      "summary": "Persists attributed agent activity, guards rejection against later edits, and previews, applies, or dismisses staged proposals with recorded reviewer attribution. Legacy proposals require a current preview.",
+      "summary": "Stores the Activity history, compares pending edits with the live map and rechecks undo under the metadata lock. Protects changed or linked comments, rejects ambiguous Activity IDs and handles separate preview, apply and dismiss actions for staged suggestions.",
       "tags": [
         "review-feed",
         "governance"
@@ -400,6 +400,21 @@
           "created_at": "2026-11-11T08:55:16.584Z",
           "type": "finding",
           "confidence": 5
+        },
+        {
+          "id": "RC-3aed233b-728d-4f9a-b4b0-87706bb61124",
+          "live_event_id": "3aed233b-728d-4f9a-b4b0-87706bb61124",
+          "live_source": {
+            "commit": "439faad0935c356b63ecf802c7b52e6cdcaa44d0",
+            "content_sha256": "e458ba88eb105ee375d7459b8bbc988572fada237773a88fc00f8baba7231344"
+          },
+          "text": "Rejecting comment creation filters by ID without checking the saved comment. A later edit or duplicate can be deleted. Compare the current record with the saved version before enabling or applying Reject.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "created_at": "2026-12-13T18:36:22.109Z",
+          "type": "finding"
         }
       ]
     },
@@ -733,7 +748,7 @@
     },
     "src/cli/todos.ts": {
       "title": "canopytag todos — TODO Query and Update",
-      "summary": "Lists file and project TODOs and provides exact ID lookup, archive browsing, and finding follow-up filters. Update and restore subcommands reuse the same mutation contract as MCP.",
+      "summary": "Lists and locates file and project TODOs, creates and updates records, restores archives, records completion with receipts and reconciles Tracks and Closes lines with the from-pr command. Supports reviewable writes and expected-status checks.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
@@ -849,7 +864,7 @@
     },
     "src/backend/routes/manifest.ts": {
       "title": "Agent Activity Review API",
-      "summary": "Lists the agent manifest through manifest and activity aliases, then applies agree, fix, or reject decisions using the local human profile for attribution. Reject can invoke recorded undo behavior on already-applied changes.",
+      "summary": "GET /api/activity compares pending edits with the selected map on read. GET /api/manifest returns the recorded entries. Review endpoints use the local reviewer and recheck the selected entry before applying a decision.",
       "tags": [
         "api",
         "review-feed",
@@ -992,7 +1007,7 @@
     },
     "src/backend/routes/comment.ts": {
       "title": "Comment CRUD API",
-      "summary": "POST /api/comment creates comments with auto-generated RC-NNN IDs, optional type (finding/bug/improvement/note), and optional confidence (1-5). DELETE by path+commentId. Runs archive sweep after every write. Structurally parallel to todo.ts but simpler — comments are append-only (no update path).",
+      "summary": "Adds attributed comments using branch-independent IDs. Deletion checks for live or archived follow-up TODOs and reserves the original ID. Both writes run the archive sweep.",
       "validity": 4,
       "clarity": 4,
       "completeness": 3,
@@ -1155,7 +1170,7 @@
     },
     "src/frontend/components/TableView.tsx": {
       "title": "Files, Scores, TODOs, Projects, And Activity Tables",
-      "summary": "Shows files, ratings, TODOs, projects and Activity. Partial ratings are displayed separately from assessed rating bands. Activity starts on Needs review, including older pending or unapplied suggestions.",
+      "summary": "Hosts file, rating, TODO, project and Activity tables. The Activity view filters by author, entry ID, text and map comparison. View details shows recorded changes and explains blocked undo. Staged suggestions have a separate preview.",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -1537,7 +1552,7 @@
     },
     "src/backend/__tests__/agent-manifest.test.ts": {
       "title": "Manifest Review And Undo Contracts",
-      "summary": "Offline review and undo contracts: restoring matching snapshots, preserving unrelated later fields, refusing stale or removed-card annotation undo, atomic multi-card tag-rename rejection, and keeping both metadata and review state unchanged on conflicts.",
+      "summary": "Tests Activity comparisons and guarded undo, including changed fields, linked or edited comments, missing snapshots, duplicate Activity IDs, tag renames, project edits and staged suggestions. Conflict cases check the files remain unchanged.",
       "tags": [
         "review-feed",
         "governance"
@@ -1928,7 +1943,7 @@
     },
     "tests/e2e/app-smoke.spec.ts": {
       "title": "Welcome And Config Proxy Smoke Contracts",
-      "summary": "Checks the welcome screen, the frontend config proxy, and Projects navigation into the execution graph. Exercises the Responsibilities tree across folders and features, including reverse links, missing targets, cycles, shared file selection, and preserving the navigation state when switching panes on narrow screens.",
+      "summary": "Chromium smoke tests cover welcome and proxy access, Projects navigation, tagged Responsibilities on wide and narrow screens, and filtering and inspecting Activity without recording a decision.",
       "tags": [
         "frontend",
         "onboarding",
@@ -3003,7 +3018,7 @@
     },
     "src/mcp/tools/active-work.ts": {
       "title": "MCP Active Work Coordination Tools",
-      "summary": "Registers agent-first tools to query, claim, renew, and release local expiring work. It shares the CLI claim engine, emits snake-case JSON, links TODOs without mutating them, reports conflicts explicitly, and keeps all coordination offline in the ignored target-repo sidecar.",
+      "summary": "Exposes expiring claim checks, creation, renewal and release to MCP. Uses checkout-local storage by default or the configured shared store for linked worktrees. Claims can reference TODOs without changing their status.",
       "tags": [
         "mcp",
         "coordination",
