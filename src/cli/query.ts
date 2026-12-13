@@ -149,6 +149,37 @@ interface QueryResult {
   connectionHops?: number;
 }
 
+interface QueryRow {
+  result: QueryResult;
+  rank?: number;
+  heading?: string;
+}
+
+function browseRows(rows: QueryRow[], features: Canopy['features']): QueryRow[] {
+  const byId = new Map(Object.entries(features).map(([id, feature]) => [id.toLowerCase(), { id, feature }]));
+  const groups = new Map<string | undefined, QueryRow[]>();
+  for (const row of rows) {
+    const key = row.result.fc.featureId?.toLowerCase() || undefined;
+    const group = groups.get(key);
+    if (group) {
+      group.push(row);
+    } else {
+      const entry = key && byId.get(key);
+      const heading = entry
+        ? `${entry.feature.name} (${entry.id})`
+        : row.result.fc.featureId
+          ? `Unregistered feature (${row.result.fc.featureId})`
+          : 'No feature assigned';
+      groups.set(key, [{ ...row, heading }]);
+    }
+  }
+  return [...groups.values()].flat();
+}
+
+function formatSummary(summary: string, browse = false): string {
+  return browse ? summary.replace(/\r?\n/g, '\n      ') : truncate(summary, 74);
+}
+
 export interface BuildQueryResult {
   text: string;
   matchedPaths: string[];
@@ -163,6 +194,7 @@ export interface QueryOptions {
   showAll?: boolean;
   repoRoot?: string;
   project?: string;
+  browse?: boolean;
 }
 
 export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOptions = {}): BuildQueryResult {
@@ -174,6 +206,9 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
   const search = opts.search?.trim();
   const sortKey = opts.sortKey ?? 'authority';
   const repoRoot = opts.repoRoot;
+  if (opts.browse && opts.limit !== undefined && (!Number.isInteger(opts.limit) || opts.limit < 1)) {
+    throw new Error('Browse limit must be a positive integer.');
+  }
   const projectEntry = opts.project ? findProject(canopy, opts.project) : undefined;
   const project = projectEntry?.[1];
 
@@ -223,7 +258,9 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
 
   // Apply limit — scales with detail
   const defaultLimits: Record<number, number> = { 1: 2, 2: 5, 3: 10, 4: 20, 5: 999 };
-  const limit = opts.limit || (search ? 10 : (defaultLimits[detail] ?? 10));
+  const limit = opts.browse
+    ? Math.min(opts.limit ?? 40, CATALOGUE_SEARCH_MAX_RESULTS)
+    : opts.limit || (search ? 10 : (defaultLimits[detail] ?? 10));
   const limited = directMatches.slice(0, limit);
   const searchHitsByPath = new Map(searchHits.map(hit => [hit.path, hit]));
 
@@ -303,7 +340,7 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
     ? `search: "${search}"${scopeHeading ? ` · ${scopeHeading}` : ''}`
     : scopeHeading ?? 'all files';
 
-  const detailLabel = `detail ${detail}/${detailName}`;
+  const detailLabel = `${opts.browse ? 'browse by feature · ' : ''}detail ${detail}/${detailName}`;
   lines.push(`── ${heading} (${detailLabel}) ${'─'.repeat(Math.max(1, 60 - heading.length - detailLabel.length - 6))}`);
   if (featureObj?.description) {
     lines.push(truncate(featureObj.description, 80));
@@ -323,23 +360,28 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
     return fetchGitDates(repoRoot ?? process.cwd(), paths);
   })();
 
-  for (const { filePath, fc, searchHit } of directResults) {
+  const directRows = directResults.map((result, index) => ({ result, rank: search ? index + 1 : undefined }));
+  const displayedRows: QueryRow[] = opts.browse ? browseRows(directRows, canopy.features) : directRows;
+  for (const { result: { filePath, fc, searchHit }, rank, heading: groupHeading } of displayedRows) {
+    if (groupHeading) lines.push(`── ${groupHeading} ──`);
     const label = authLabel(fc);
     const flag = statusFlag(fc);
     const hflag = healthFlag(fc);
     const review = freshnessLabel(getFreshnessStatus(filePath, fc, freshnessDates));
-    lines.push(`${label}  ${filePath}${flag}${hflag}`);
+    const position = opts.browse && rank !== undefined ? `#${rank} ` : '';
+    const inlineReview = opts.browse ? ` [Review: ${review}]` : '';
+    lines.push(`${position}${label}  ${filePath}${flag}${hflag}${inlineReview}`);
     if (fc.title) {
-      lines.push(`      Title: ${truncate(fc.title, 67)}`);
+      lines.push(`      Title: ${opts.browse ? fc.title : truncate(fc.title, 67)}`);
     }
     if (fc.summary) {
-      lines.push(`      ${truncate(fc.summary, 74)}`);
+      lines.push(`      ${formatSummary(fc.summary, opts.browse)}`);
     }
-    if (searchHit) {
+    if (!opts.browse && searchHit) {
       lines.push(`      Match fields: ${searchHit.matchedFields.join(', ')}`);
       lines.push(`      Match terms: ${searchHit.matchedTerms.join(', ')}`);
     }
-    lines.push(`      Review: ${review}`);
+    if (!opts.browse) lines.push(`      Review: ${review}`);
     lines.push(...lifecycleLines(fc, detail, asOfDate));
 
     const open = getOpenTodos(fc);
@@ -379,7 +421,7 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
       const review = freshnessLabel(getFreshnessStatus(filePath, fc, freshnessDates));
       lines.push(`${label}  ${filePath}${statusFlag(fc)}  ${relLabel}${closeLabel}${hopLabel}${viaLabel}`);
       if (fc.summary) {
-        lines.push(`      ${truncate(fc.summary, 74)}`);
+        lines.push(`      ${formatSummary(fc.summary, opts.browse)}`);
       }
       lines.push(`      Review: ${review}`);
       lines.push(...lifecycleLines(fc, detail, asOfDate));
@@ -449,11 +491,15 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
     totalInScope = allEntries;
   }
 
-  const hiddenByLimit = directMatches.length - shownCount;
+  const available = opts.browse ? Math.min(directMatches.length, CATALOGUE_SEARCH_MAX_RESULTS) : directMatches.length;
+  const hiddenByLimit = available - shownCount;
   const deprecatedCount = totalInScope.filter(([, fc]) => fc.status === 'deprecated').length;
-  const hiddenDeprecated = detail <= 3 ? deprecatedCount : 0;
+  const hiddenDeprecated = detail <= 3 && !(opts.browse && opts.showAll) ? deprecatedCount : 0;
 
-  if (hiddenByLimit > 0) parts.push(`${hiddenByLimit} more with --limit ${directMatches.length}`);
+  if (hiddenByLimit > 0) parts.push(`${hiddenByLimit} more with --limit ${available}`);
+  if (opts.browse && directMatches.length >= CATALOGUE_SEARCH_MAX_RESULTS) {
+    parts.push(`limit ${CATALOGUE_SEARCH_MAX_RESULTS} direct files`);
+  }
   if (hiddenDeprecated > 0) parts.push(`${hiddenDeprecated} deprecated (visible at detail ≥ 4)`);
   if (detail < 5) parts.push(`wider: --detail ${detail + 1}`);
   if (!search && sortKey !== 'recent' && results.some(r => r.fc.lastReviewed)) {
@@ -474,6 +520,7 @@ function run() {
         detail:   { type: 'string', short: 'd' },
         relation: { type: 'string' },
         search:   { type: 'string' },
+        browse:   { type: 'boolean' },
         project:  { type: 'string', short: 'p' },
       },
       strict: true,
@@ -501,6 +548,7 @@ Detail (1-5, or named alias):
 Options:
   -r, --repo <path>         Repo root (default: cwd)
       --search <text>       Search authored catalogue fields (default limit: 10)
+      --browse              Group full authored summaries by primary feature (default 40, max 100 direct files)
   -f, --feature <name>      Filter by feature ID
   -p, --project <id>        Filter to files implicated by a project
   -t, --tag <name>          Filter by tag
@@ -554,7 +602,10 @@ Options:
   }
 
   const sortKey = (values.sort as SortKey | undefined) ?? 'authority';
-  const limit = parseInt(values.limit as string, 10) || undefined;
+  const browse = values.browse as boolean | undefined;
+  const limit = browse && values.limit !== undefined
+    ? Number(values.limit)
+    : parseInt(values.limit as string, 10) || undefined;
 
   let result: BuildQueryResult;
   try {
@@ -567,6 +618,7 @@ Options:
       showAll: values.all as boolean | undefined,
       repoRoot,
       project: values.project as string | undefined,
+      browse,
     });
   } catch (error: any) {
     console.error(error.message);

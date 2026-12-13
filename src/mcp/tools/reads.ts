@@ -145,17 +145,18 @@ export function registerReadTools(server: McpServer): void {
   // 3. canopytag_query
   server.tool(
     'canopytag_query',
-    'Bounded authored catalogue search plus progressive exploration by feature, tag, or filter. Returns titles, summaries, visible search evidence, lifecycle warnings and successors, TODOs, and relationships.',
+    'Bounded authored catalogue search plus progressive exploration by feature, tag, or filter. Use browse to scan full authored summaries grouped by primary feature.',
     {
       ...filterParams,
       search: z.string().min(1).optional()
         .describe('Search authored path, title, summary, tags, feature metadata, open TODOs, active lifecycle reasons, and finding/warning comments'),
       project: z.string().optional().describe('Restrict direct file matches to one project ID or name'),
+      browse: z.boolean().optional().describe('Group full authored summaries by primary feature and show original search ranks. Defaults to detail 1 and 40 direct files, capped at 100.'),
       detail: z.union([z.number().min(1).max(5), z.enum(['low', 'medium', 'medium-high', 'high', 'full'])]).optional()
-        .describe('Detail level 1-5 or low/medium/medium-high/high/full (default: medium)'),
+        .describe('Detail level 1-5 or low/medium/medium-high/high/full (default medium, or low in browse)'),
       relation: z.string().optional().describe('Filter connections by relation type'),
       sort: z.enum(['authority', 'scores', 'stability', 'attention', 'modified', 'recent', 'name', 'todos', 'priority']).optional(),
-      limit: z.number().optional().describe('Max results (default: 10)'),
+      limit: z.number().optional().describe('Maximum direct results (default 10, or 40 in browse)'),
       all: z.boolean().optional().describe('Show all results'),
     },
     async (params) => {
@@ -165,16 +166,17 @@ export function registerReadTools(server: McpServer): void {
         const canopy = readCanopy(canopyPath);
         const filters = buildFilters(params);
         const rawDetail = params.detail;
-        const detail = typeof rawDetail === 'string' ? (DETAIL_ALIASES[rawDetail] ?? 2) : (rawDetail ?? 2);
+        const detail = typeof rawDetail === 'string' ? (DETAIL_ALIASES[rawDetail] ?? 2) : (rawDetail ?? (params.browse ? 1 : 2));
         const { text, matchedPaths } = buildQuery(canopy, filters, {
           detail,
           relation: params.relation as any,
           search: params.search,
           sortKey: (params.sort ?? 'authority') as SortKey,
-          limit: params.limit ?? 10,
+          limit: params.limit ?? (params.browse ? undefined : 10),
           showAll: params.all,
           repoRoot,
           project: params.project,
+          browse: params.browse,
         });
         // Track only targeted queries (not full-repo unfiltered)
         if ((params.search || params.feature || params.tag || params.project) && matchedPaths.length > 0) {

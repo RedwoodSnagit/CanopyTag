@@ -115,6 +115,59 @@ describe('buildQuery connection traversal', () => {
   });
 });
 
+describe('buildQuery catalogue browsing', () => {
+  it('groups paths by feature while preserving original search ranks and full authored prose', () => {
+    const firstLine = 'Reviewing an annotation records what was checked, including the original review date and reviewer.';
+    const secondLine = 'Changing a tag leaves that prior review intact.';
+    const canopy: Canopy = {
+      ...GRAPH_CANOPY,
+      files: {
+        'src/a.ts': { title: 'Lookup', featureId: 'engine', summary: `${firstLine}\n${secondLine}` },
+        'src/b.ts': { title: 'Lookup', featureId: 'transport' },
+        'src/c.ts': { title: 'Lookup', featureId: 'engine' },
+        'src/d.ts': { title: 'Lookup' },
+      },
+      features: {
+        engine: GRAPH_CANOPY.features.engine,
+        transport: { name: 'Network', description: 'Communication with the client.' },
+      },
+    };
+
+    const ranked = buildQuery(canopy, {}, { search: 'lookup' });
+    const browsed = buildQuery(canopy, {}, { search: 'lookup', browse: true });
+
+    expect(ranked.matchedPaths).toEqual(['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts']);
+    expect(browsed.matchedPaths).toEqual(ranked.matchedPaths);
+    expect(browsed.text).toMatch(/Engine[^\n]*engine/);
+    expect(browsed.text).toMatch(/Network[^\n]*transport/);
+    expect(browsed.text).toContain('No feature assigned');
+    expect(browsed.text.indexOf('src/c.ts')).toBeLessThan(browsed.text.indexOf('src/b.ts'));
+    ranked.matchedPaths.forEach((filePath, rank) => {
+      const line = browsed.text.split('\n').find(entry => entry.includes(filePath));
+      expect(line).toContain(`#${rank + 1}`);
+    });
+    expect(browsed.text).toContain(firstLine);
+    expect(browsed.text).toContain(secondLine);
+    expect(browsed.text).not.toContain('Match fields:');
+    expect(browsed.text).not.toContain('Match terms:');
+    expect(ranked.text).toContain('Match fields:');
+    expect(ranked.text).not.toContain(secondLine);
+  });
+
+  it('applies one bounded limit to the whole browse result', () => {
+    const canopy: Canopy = {
+      ...GRAPH_CANOPY,
+      files: Object.fromEntries(Array.from({ length: 101 }, (_, i) => [
+        `src/example-${i}.ts`, { featureId: i % 2 ? 'engine' : undefined },
+      ])),
+    };
+
+    expect(buildQuery(canopy, {}, { browse: true }).matchedPaths).toHaveLength(40);
+    expect(buildQuery(canopy, {}, { browse: true, limit: 5 }).matchedPaths).toHaveLength(5);
+    expect(buildQuery(canopy, {}, { browse: true, limit: 500 }).matchedPaths).toHaveLength(100);
+  });
+});
+
 describe('buildQuery lifecycle disclosure', () => {
   beforeEach(() => vi.useFakeTimers().setSystemTime(new Date(2026, 6, 9, 12)));
   afterEach(() => vi.useRealTimers());

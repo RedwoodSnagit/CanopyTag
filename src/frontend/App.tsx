@@ -1,3 +1,4 @@
+import { lazy, Suspense, useState } from 'react';
 import { FileTree } from './components/FileTree';
 import { FileDetail } from './components/FileDetail';
 import { DirectoryDetail } from './components/DirectoryDetail';
@@ -10,6 +11,40 @@ import { GraphView } from './components/GraphView';
 import { Settings } from './components/Settings';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { useWorkspace } from './stores/workspace';
+
+const ResponsibilityTree = lazy(() => import('./components/ResponsibilityTree'));
+
+function ExplorerNavigation({ showingDetails }: { showingDetails: boolean }) {
+  const [mode, setMode] = useState<'initial' | 'files' | 'responsibilities'>('initial');
+  const showResponsibilities = mode === 'responsibilities';
+
+  return (
+    <aside aria-label="Explorer navigation" className={`${showingDetails ? 'hidden md:flex' : 'flex'} min-w-0 flex-1 flex-col overflow-hidden md:w-64 md:flex-none md:border-r md:border-border ${showResponsibilities ? 'xl:w-[37rem]' : 'xl:w-72'}`}>
+      <div className="flex shrink-0 gap-1 border-b border-border p-2">
+        <button type="button" onClick={() => setMode(current => current === 'initial' ? current : 'files')} aria-pressed={!showResponsibilities}
+          className={`rounded px-2 py-1 text-sm font-medium hover:bg-surface-hover ${showResponsibilities ? 'text-text-secondary' : 'bg-surface-hover text-text-primary'}`}>
+          Files
+        </button>
+        <button type="button" onClick={() => setMode('responsibilities')} aria-pressed={showResponsibilities}
+          className={`rounded px-2 py-1 text-sm font-medium hover:bg-surface-hover ${showResponsibilities ? 'bg-surface-hover text-text-primary' : 'text-text-secondary'}`}>
+          Responsibilities
+        </button>
+      </div>
+      <div className="flex min-h-0 flex-1">
+        <div aria-label="File tree" role="region" className={`${showResponsibilities ? 'hidden xl:block' : ''} min-w-0 flex-1`}>
+          <FileTree revealSelection />
+        </div>
+        {mode !== 'initial' && (
+          <div className={`${showResponsibilities ? '' : 'hidden'} min-w-0 flex-1 xl:border-l xl:border-border`}>
+            <Suspense fallback={<p role="status" className="p-2 text-sm text-text-muted">Loading responsibilities…</p>}>
+              <ResponsibilityTree />
+            </Suspense>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}
 
 export function App() {
   const { connected, repoConfig, loading, error, selectedFile, selectedDirectory, viewMode, saveNotice, disconnect, clearSelection } = useWorkspace();
@@ -81,12 +116,10 @@ export function App() {
         <AnalyticsView />
       ) : (
         <div className="flex min-h-0 flex-1 overflow-hidden">
-          <aside className={`${showingDetails ? 'hidden md:flex' : 'flex'} min-w-0 flex-1 flex-col overflow-hidden md:w-64 md:flex-none md:border-r md:border-border xl:w-72`}>
-            <FileTree />
-          </aside>
+          <ExplorerNavigation key={repoConfig?.repoRoot} showingDetails={showingDetails} />
           <main className={`${showingDetails ? 'block' : 'hidden md:block'} min-w-0 flex-1 overflow-y-auto p-3 sm:p-4`}>
             {showingDetails && <button type="button" onClick={clearSelection}
-              className="mb-3 rounded border border-border px-3 py-1.5 text-sm text-text-secondary md:hidden">← Files</button>}
+              className="mb-3 rounded border border-border px-3 py-1.5 text-sm text-text-secondary md:hidden">← Explorer</button>}
             {!loading && !selectedFile && !selectedDirectory && (
               <p className="text-text-muted text-sm">Select a file or directory to view details</p>
             )}

@@ -227,7 +227,10 @@ function makeNode(
   return Node;
 }
 
-export function FileTree({ defaultShowHeat = false }: { defaultShowHeat?: boolean }) {
+export function FileTree({ defaultShowHeat = false, revealSelection = false }: {
+  defaultShowHeat?: boolean;
+  revealSelection?: boolean;
+}) {
   const { tree, index, searchQuery, setSearchQuery, selectFile, selectDirectory, selectedPath, analytics } = useWorkspace();
   const [showHeat, setShowHeat] = useState(defaultShowHeat);
   const data = treeToArborist(tree);
@@ -310,6 +313,7 @@ export function FileTree({ defaultShowHeat = false }: { defaultShowHeat?: boolea
           openByDefault={false}
           width={containerWidth}
           height={containerHeight}
+          selection={revealSelection ? selectedPath ?? undefined : undefined}
           indent={16}
           rowHeight={32}
           searchTerm={searchQuery}
