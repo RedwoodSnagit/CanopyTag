@@ -107,6 +107,27 @@ describe('publish-check on a repository', { timeout: 30_000 }, () => {
     expect(fs.readFileSync(path.join(repo, '.git', 'info', 'exclude'), 'utf-8')).toContain('canopytag/private-terms.local.txt');
   });
 
+  it('checks the staged snapshot even when later edits remove a term from disk', () => {
+    write('README.md', 'AcmeCorp in the index\n');
+    git('add', 'README.md');
+    write('README.md', 'Public readme\n');
+    const result = runPublishCheck(repo, { base });
+    expect(result.hits).toMatchObject([{ source: 'staged', path: 'README.md', line: 1 }]);
+    expect(result.files).toBe(1);
+  });
+
+  it('reports staged and unstaged additions once each and counts distinct files', () => {
+    write('README.md', 'AcmeCorp\n');
+    git('add', 'README.md');
+    write('README.md', 'AcmeCorp\nproject-22\n');
+    const result = runPublishCheck(repo, { base });
+    expect(result.hits).toMatchObject([
+      { source: 'staged', line: 1 },
+      { source: 'working tree', line: 2 },
+    ]);
+    expect(result.files).toBe(1);
+  });
+
   it('passes clean work', () => {
     write('docs/b.md', 'Nothing private\n');
     commit('docs: add b');

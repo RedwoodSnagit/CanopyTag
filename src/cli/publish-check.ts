@@ -30,7 +30,7 @@ export interface PrivateTerm {
 }
 
 export interface PublishHit {
-  source: string;          // "commit abc1234", "commit abc1234 message", "working tree", "tracked file"
+  source: string;          // "commit abc1234", "commit abc1234 message", "staged", "working tree", "tracked file"
   path?: string;
   line?: number;
   termLine: number;
@@ -199,7 +199,7 @@ export function resolveTermsFile(repoRoot: string, explicit?: string): string {
 }
 
 export function runPublishCheck(repoRoot: string, opts: { base?: string; terms?: string; tree?: boolean } = {}): PublishCheckResult {
-  if (!tryGit(repoRoot, ['rev-parse', '--is-inside-work-tree'])) {
+  if (tryGit(repoRoot, ['rev-parse', '--is-inside-work-tree']) !== 'true') {
     throw new PublishCheckError(`Not a Git working tree: ${repoRoot}`);
   }
   const termsFile = resolveTermsFile(repoRoot, opts.terms);
@@ -230,7 +230,7 @@ export function runPublishCheck(repoRoot: string, opts: { base?: string; terms?:
   }
 
   // Each commit separately: a term added and later removed is still in published history.
-  const shas = (tryGit(repoRoot, ['rev-list', '--reverse', `${base}..HEAD`]) ?? '').split('\n').filter(Boolean);
+  const shas = git(repoRoot, ['rev-list', '--reverse', `${base}..HEAD`]).split('\n').filter(Boolean);
   for (const sha of shas) {
     commits += 1;
     const short = sha.slice(0, 7);
@@ -239,28 +239,29 @@ export function runPublishCheck(repoRoot: string, opts: { base?: string; terms?:
     hits.push(...scanAdded(parseAddedLines(diff), terms, `commit ${short}`));
   }
 
-  // Uncommitted tracked changes and new files that are not ignored.
-  const hasHead = Boolean(tryGit(repoRoot, ['rev-parse', '--verify', '--quiet', 'HEAD']));
-  if (hasHead) {
-    const diff = git(repoRoot, ['diff', 'HEAD', '-U0', '--no-color', '--no-ext-diff', '--no-renames']);
+  // A later edit can hide a staged addition from a direct HEAD-to-disk diff.
+  const changed = new Set<string>();
+  for (const source of ['staged', 'working tree']) {
+    const args = source === 'staged' ? ['--cached', 'HEAD'] : [];
+    const diff = git(repoRoot, ['diff', ...args, '-U0', '--no-color', '--no-ext-diff', '--no-renames']);
     const added = parseAddedLines(diff);
-    files += new Set(added.map(line => line.path)).size;
-    hits.push(...scanAdded(added, terms, 'working tree'));
+    for (const line of added) changed.add(line.path);
+    hits.push(...scanAdded(added, terms, source));
   }
   for (const file of git(repoRoot, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean)) {
     const text = readTextFile(path.join(repoRoot, file));
     if (text === undefined) continue;
-    files += 1;
+    changed.add(file);
     hits.push(...scanText(text, terms, { source: 'working tree', path: file }));
   }
 
-  return { termsFile, termCount: terms.length, base, commits, files, hits };
+  return { termsFile, termCount: terms.length, base, commits, files: changed.size, hits };
 }
 
 export function renderPublishCheck(result: PublishCheckResult, repoRoot: string): string {
   const where = path.relative(repoRoot, result.termsFile) || result.termsFile;
   const scope = result.base
-    ? `${result.commits} commit${result.commits === 1 ? '' : 's'} ahead of ${result.base} and ${result.files} working-tree file${result.files === 1 ? '' : 's'}`
+    ? `${result.commits} commit${result.commits === 1 ? '' : 's'} ahead of ${result.base} and ${result.files} uncommitted file${result.files === 1 ? '' : 's'}`
     : `${result.files} tracked file${result.files === 1 ? '' : 's'}`;
   const lines = [`publish-check: ${result.termCount} terms from ${where}; scanned ${scope}.`];
   if (!result.hits.length) {
@@ -291,11 +292,11 @@ function run(): void {
     console.log(`canopytag publish-check — scan what is about to be published for private terms
 
 Default scope: each commit ahead of the upstream branch (added lines and the
-message) plus uncommitted changes and new files that Git does not ignore.
+message), staged and unstaged additions separately, and new unignored files.
 
 Options:
   --base <ref>       Compare with this ref instead of the upstream branch
-  --tree             Scan every tracked file instead (an audit of the whole repo)
+  --tree             Audit tracked text on disk instead (up to 2 MiB per file)
   --terms <file>     Term list to use (or CANOPYTAG_PRIVATE_TERMS)
   --format <format>  text or json
   -r, --repo <path>  Repo root (default: cwd)

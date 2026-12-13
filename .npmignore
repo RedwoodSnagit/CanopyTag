@@ -19,6 +19,9 @@ src/**/__tests__/
 src/**/*.test.ts
 src/**/*.test.tsx
 .claude/
+.mcp.json
+__pycache__/
+*.pyc
 alignment-*.png
 canopy*.png
 CanopyTag*.png
