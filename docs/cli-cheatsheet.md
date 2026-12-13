@@ -669,15 +669,17 @@ Keep private names in `canopytag/private-terms.local.txt`: one term per line,
 case-insensitive, `/pattern/` for a regular expression, `#` for comments. The
 check keeps a list inside the repository out of Git and refuses a tracked one.
 Set `CANOPYTAG_PRIVATE_TERMS` to share one list across several repositories.
-The default check reads each outgoing commit separately, including the
-message. It also checks staged additions, unstaged additions and unignored
-new files. If you remove a private name after staging it, check the index
+The default check reads each outgoing commit and message separately. It
+compares each merge with its first parent and scans incoming commits too.
+It checks staged and unstaged additions separately, plus unignored new files.
+New paths count even for renames, empty files and binary assets.
+If you remove a private name after staging it, check the index
 again before committing. A later cleanup commit leaves earlier text in history.
 
-`--tree` checks the current contents of tracked files on disk. Use both
+`--tree` checks tracked paths and their current text on disk. Use both
 modes before sharing a public checkout. For whole files (the tree audit and
 new files), the check skips files larger than 2 MiB and files containing NUL
-bytes. Review filenames, binary assets, large files and any sensitive details
+bytes. Review binary contents, large files and any sensitive details
 outside your term list separately. Results can include matching text, so keep
 the report local.
 

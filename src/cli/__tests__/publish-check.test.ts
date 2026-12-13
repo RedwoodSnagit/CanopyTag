@@ -66,12 +66,12 @@ describe('scanning', () => {
     const diff = [
       'diff --git a/a.md b/a.md', '--- a/a.md', '+++ b/a.md',
       '@@ -3,0 +4,2 @@', '+first', '+++ looks like a header',
-      '--- a/b.md', '+++ b/b.md', '@@ -1 +1 @@', '-old', '+new',
+      'diff --git a/b.md b/b.md', '--- a/b.md', '+++ b/b.md', '@@ -1 +1 @@', '--- old', '+++ new',
     ].join('\n');
     expect(parseAddedLines(diff)).toEqual([
       { path: 'a.md', line: 4, text: 'first' },
       { path: 'a.md', line: 5, text: '++ looks like a header' },
-      { path: 'b.md', line: 1, text: 'new' },
+      { path: 'b.md', line: 1, text: '++ new' },
     ]);
   });
 });
@@ -126,6 +126,39 @@ describe('publish-check on a repository', { timeout: 30_000 }, () => {
       { source: 'working tree', line: 2 },
     ]);
     expect(result.files).toBe(1);
+  });
+
+  it('checks a merge resolution even when a follow-up commit removes it', () => {
+    write(TERMS, '/^AcmeCorp/\n');
+    git('checkout', '-qb', 'topic');
+    write('topic.md', 'A new topic\n');
+    commit('topic');
+    git('checkout', '-qb', 'integration', base);
+    write('other.md', 'Independent change\n');
+    commit('other');
+    git('merge', '-q', '--no-ff', '--no-commit', 'topic');
+    write('README.md', 'AcmeCorp added during the merge\n');
+    const merge = commit('merge topic');
+    write('README.md', 'Public readme\n');
+    commit('clean up');
+
+    expect(runPublishCheck(repo, { base }).hits).toMatchObject([
+      { source: 'commit ' + merge.slice(0, 7), path: 'README.md', line: 1 },
+    ]);
+  });
+
+  it('checks new paths including empty, binary and renamed files, even after removal', () => {
+    write('AcmeCorp logo.png', '\0binary');
+    commit('asset');
+    git('mv', 'AcmeCorp logo.png', 'public.png');
+    commit('rename asset');
+    git('mv', 'public.png', 'project-27.png');
+    write('drafts/acmecorp notes.md', '');
+
+    const hits = runPublishCheck(repo, { base }).hits;
+    expect(hits.map(hit => hit.path)).toEqual(['AcmeCorp logo.png', 'project-27.png', 'drafts/acmecorp notes.md']);
+    expect(hits.every(hit => hit.line === undefined)).toBe(true);
+    expect(runPublishCheck(repo, { tree: true }).hits.map(hit => hit.path)).toEqual(['project-27.png']);
   });
 
   it('passes clean work', () => {

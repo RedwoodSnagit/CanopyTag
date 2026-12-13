@@ -113,9 +113,13 @@ export function parseAddedLines(diff: string): AddedLine[] {
   let next = 0;
   let previous = '';
   for (const line of diff.split('\n')) {
-    // A file header always follows its `--- ` line; an added line that itself
-    // begins with "++ " also renders as "+++ " and must stay content.
-    const isHeader = line.startsWith('+++ ') && previous.startsWith('--- ');
+    // A deletion beginning "-- " followed by an addition beginning "++ "
+    // looks like a header pair inside a hunk. Only accept headers before it.
+    if (line.startsWith('diff --git ')) {
+      file = undefined;
+      next = 0;
+    }
+    const isHeader = !next && line.startsWith('+++ ') && previous.startsWith('--- ');
     previous = line;
     if (isHeader) {
       const target = line.slice(4).replace(/\r$/, '').replace(/^"(.*)"$/, '$1');
@@ -156,7 +160,11 @@ function tryGit(repoRoot: string, args: string[]): string | undefined {
 
 function scanAdded(added: AddedLine[], terms: PrivateTerm[], source: string): PublishHit[] {
   const byFile = new Map<string, AddedLine[]>();
-  for (const line of added) byFile.set(line.path, [...(byFile.get(line.path) ?? []), line]);
+  for (const line of added) {
+    const lines = byFile.get(line.path);
+    if (lines) lines.push(line);
+    else byFile.set(line.path, [line]);
+  }
   return [...byFile].flatMap(([file, lines]) => scanText(
     lines.map(line => line.text).join('\n'),
     terms,
@@ -211,8 +219,18 @@ export function runPublishCheck(repoRoot: string, opts: { base?: string; terms?:
   let files = 0;
   let base: string | undefined;
 
+  // Git's text patch omits empty files and binary contents and may quote
+  // unusual paths. Scan the raw names separately, including rename targets.
+  function scanPath(file: string, source: string): void {
+    for (const term of terms) {
+      const match = term.pattern.exec(file);
+      if (match) hits.push({ source, path: file, termLine: term.line, excerpt: 'Matched filename' });
+    }
+  }
+
   if (opts.tree) {
     for (const file of git(repoRoot, ['ls-files', '-z']).split('\0').filter(Boolean)) {
+      scanPath(file, 'tracked file');
       const text = readTextFile(path.join(repoRoot, file));
       if (text === undefined) continue;
       files += 1;
@@ -225,17 +243,26 @@ export function runPublishCheck(repoRoot: string, opts: { base?: string; terms?:
   if (!base) {
     throw new PublishCheckError('This branch has no upstream. Pass --base <ref> (for example origin/main), or --tree to scan every tracked file.');
   }
-  if (!tryGit(repoRoot, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`])) {
+  const baseId = tryGit(repoRoot, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${base}^{commit}`]);
+  if (!baseId) {
     throw new PublishCheckError(`Unknown base: ${base}`);
   }
 
   // Each commit separately: a term added and later removed is still in published history.
-  const shas = git(repoRoot, ['rev-list', '--reverse', `${base}..HEAD`]).split('\n').filter(Boolean);
+  const names = ['--name-only', '-z', '--diff-filter=A', '--no-renames'];
+  const patch = ['-U0', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames'];
+  const shas = git(repoRoot, ['rev-list', '--reverse', `${baseId}..HEAD`]).split('\n').filter(Boolean);
   for (const sha of shas) {
     commits += 1;
     const short = sha.slice(0, 7);
     hits.push(...scanText(git(repoRoot, ['log', '-1', '--format=%B', sha]), terms, { source: `commit ${short} message` }));
-    const diff = git(repoRoot, ['show', '--format=', '-U0', '--no-color', '--no-ext-diff', '--no-renames', sha]);
+    // Combined merge patches prefix each line once per parent, which
+    // corrupts anchored matches. All incoming side commits get their own scan.
+    const show = ['show', '--format=', '--diff-merges=first-parent'];
+    for (const file of git(repoRoot, [...show, ...names, sha]).split('\0').filter(Boolean)) {
+      scanPath(file, `commit ${short}`);
+    }
+    const diff = git(repoRoot, [...show, ...patch, sha]);
     hits.push(...scanAdded(parseAddedLines(diff), terms, `commit ${short}`));
   }
 
@@ -243,15 +270,20 @@ export function runPublishCheck(repoRoot: string, opts: { base?: string; terms?:
   const changed = new Set<string>();
   for (const source of ['staged', 'working tree']) {
     const args = source === 'staged' ? ['--cached', 'HEAD'] : [];
-    const diff = git(repoRoot, ['diff', ...args, '-U0', '--no-color', '--no-ext-diff', '--no-renames']);
+    for (const file of git(repoRoot, ['diff', ...args, ...names]).split('\0').filter(Boolean)) {
+      changed.add(file);
+      scanPath(file, source);
+    }
+    const diff = git(repoRoot, ['diff', ...args, ...patch]);
     const added = parseAddedLines(diff);
     for (const line of added) changed.add(line.path);
     hits.push(...scanAdded(added, terms, source));
   }
   for (const file of git(repoRoot, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean)) {
+    changed.add(file);
+    scanPath(file, 'working tree');
     const text = readTextFile(path.join(repoRoot, file));
     if (text === undefined) continue;
-    changed.add(file);
     hits.push(...scanText(text, terms, { source: 'working tree', path: file }));
   }
 
@@ -293,10 +325,11 @@ function run(): void {
 
 Default scope: each commit ahead of the upstream branch (added lines and the
 message), staged and unstaged additions separately, and new unignored files.
+New paths are checked even for empty or binary files.
 
 Options:
   --base <ref>       Compare with this ref instead of the upstream branch
-  --tree             Audit tracked text on disk instead (up to 2 MiB per file)
+  --tree             Audit tracked paths and text on disk (up to 2 MiB per file)
   --terms <file>     Term list to use (or CANOPYTAG_PRIVATE_TERMS)
   --format <format>  text or json
   -r, --repo <path>  Repo root (default: cwd)
