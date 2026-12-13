@@ -362,7 +362,7 @@
           "text": "CanopyTag does not populate agent_manifest.json, so the model-identity feature argued for in docs/design/project-layer.md is built but never self-hosted. The doc evidence therefore comes from a private external repo and no reader can reproduce it here. Dogfood it: record manifest entries for agent writes in this repo so the claims rest on in-repo, verifiable data.",
           "priority": 2,
           "difficulty": 3,
-          "status": "open",
+          "status": "done",
           "tags": [
             "dogfooding",
             "docs-integrity"
@@ -371,7 +371,21 @@
           "created_by": {
             "role": "agent",
             "name": "claude-opus-5"
-          }
+          },
+          "completed_at": "2026-12-13T18:14:39.618Z",
+          "receipts": [
+            {
+              "id": "AR-XC75E09275D",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Public canopytag/agent_manifest.json at 51b2e96 contains 73 attributed Activity entries, including project and TODO updates. Pending human review is separate.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T18:14:39.618Z"
+            }
+          ]
         }
       ],
       "comments": [
@@ -585,7 +599,7 @@
     },
     "src/cli/query.ts": {
       "title": "canopytag query — Catalogue Search And Bounded Traversal",
-      "summary": "Primary catalogue router combining bounded authored-field search with structured project, feature, tag, kind, trust, date, and relation filters. Project queries include their why, open questions, and project TODOs; detail levels expand the authored relationship graph within explicit hop and closeness bounds. Direct and connected results disclose superseded status and bounded unresolved or invalid lifecycle warnings with successors, without changing ranking, filtering or retrieval-treatment policy.",
+      "summary": "Searches authored metadata using structured filters and bounded relationship traversal. The standard view explains matches. Browse groups full summaries by feature with original ranks. Both disclose superseded files and unresolved lifecycle warnings.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
@@ -625,6 +639,17 @@
           "created_at": "2026-10-13T02:15:34.869Z",
           "type": "finding",
           "confidence": 4
+        },
+        {
+          "id": "RC-015",
+          "text": "The standard query clips the authored summary at 74 characters, which can hide the distinction that tells a reader which source to open. RT-031 adds an opt-in browse view that keeps the full summary, original search rank, source path, and lifecycle routing.",
+          "author": {
+            "role": "agent",
+            "name": "Codex",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "created_at": "2026-12-07T06:26:19.342Z",
+          "type": "finding"
         }
       ],
       "related_files": [
@@ -1186,7 +1211,7 @@
     },
     "src/frontend/components/FileTree.tsx": {
       "title": "Explorer File Tree And Activity Heat",
-      "summary": "Explorer navigation over discovered files and directories, enriched with TODO badges and optional seven-day activity heat. Search here filters the visible tree by path or name; it is not semantic or fuzzy catalogue retrieval.",
+      "summary": "Explorer navigation over discovered files and directories, enriched with TODO badges and optional seven-day activity heat. Explorer reveals the physical path selected through Responsibilities. The search field filters visible tree entries by name.",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -1250,7 +1275,7 @@
     },
     "src/frontend/App.tsx": {
       "title": "Root Layout & View Router",
-      "summary": "Routes the repository picker, Explorer, Tables, Projects, Graph and Analytics. The narrow Explorer switches between file navigation and details, with a return action.",
+      "summary": "Routes the repository picker, Explorer, Tables, Projects, Graph, and Analytics. Explorer shares a selection between the physical file tree, the Responsibilities pane, and file details. The trees sit side by side on wide screens and keep their expanded branches when switching on narrow screens.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
@@ -1279,6 +1304,10 @@
         {
           "path": "src/frontend/components/ScoreDisplay.tsx",
           "closeness": 3
+        },
+        {
+          "path": "src/frontend/components/ResponsibilityTree.tsx",
+          "closeness": 4
         }
       ],
       "last_reviewed_by": {
@@ -1899,7 +1928,7 @@
     },
     "tests/e2e/app-smoke.spec.ts": {
       "title": "Welcome And Config Proxy Smoke Contracts",
-      "summary": "Checks welcome-screen entry actions and frontend proxy reachability for GET config. It does not exercise repository switching, directory browsing, or the backend's network-exposure boundary.",
+      "summary": "Checks the welcome screen, the frontend config proxy, and Projects navigation into the execution graph. Exercises the Responsibilities tree across folders and features, including reverse links, missing targets, cycles, shared file selection, and preserving the navigation state when switching panes on narrow screens.",
       "tags": [
         "frontend",
         "onboarding",
@@ -1918,6 +1947,11 @@
           "path": "src/backend/routes/config.ts",
           "relation": "test-of",
           "closeness": 4
+        },
+        {
+          "path": "src/frontend/components/ResponsibilityTree.tsx",
+          "closeness": 4,
+          "relation": "test-of"
         }
       ]
     },
@@ -1936,7 +1970,7 @@
     },
     "README.md": {
       "title": "Public-Facing Project Overview",
-      "summary": "Public entry point for installation and the local CLI/MCP workflow. It presents authored catalogue discovery and post-rg enrichment as complementary, documents purposeful scope coverage and provider proposal separation, and preserves local-data, active-work, and loopback security boundaries.",
+      "summary": "First visit, source install and a runnable forest demo. Compare a draft with a standard, open Explorer, annotate a first file and check the public sharing boundary.",
       "validity": 4,
       "clarity": 5,
       "completeness": 3,
@@ -1977,7 +2011,7 @@
     },
     "docs/cli-cheatsheet.md": {
       "title": "CLI Cheatsheet",
-      "summary": "Compact agent sequence: discover with authored search, confirm with rg, enrich and compare paths, inspect projects and purposeful scope coverage, coordinate active work, then review TODO, health, doctor, and analytics signals.",
+      "summary": "CLI and MCP workflows for catalogue search and browse, context, projects, checks, PR receipts, status, worktree coordination, metadata merging and publishing checks.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
@@ -2062,7 +2096,7 @@
     },
     "docs/roadmap.md": {
       "title": "Public Roadmap",
-      "summary": "Curated public roadmap covering prerelease status, implemented project UI and purposeful production-scope coverage, completed external-pattern comparison gates, agent navigation, analytics, graph views, structural overlays, and release boundaries.",
+      "summary": "Public product direction and release checks. Separates supported workflows from near-term review and navigation work, historical retrieval results and longer-term integration ideas.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
@@ -2153,6 +2187,23 @@
         {
           "path": "docs/design/project-pattern-comparison.md",
           "closeness": 5
+        }
+      ],
+      "comments": [
+        {
+          "id": "RC-fcd0120b-c634-4277-b0e1-0ed07778d9c1",
+          "live_event_id": "fcd0120b-c634-4277-b0e1-0ed07778d9c1",
+          "live_source": {
+            "commit": "51b2e9651d4e56e982a3a099276db3aa4557d134",
+            "content_sha256": "4f4387ed32669088b65eb0056bcdd5f6d695035f34db8ae3ef9079812a8fcf52"
+          },
+          "text": "RT-018 now has public evidence in canopytag/agent_manifest.json. The Activity entries show attribution, while pending entries still need a human decision.",
+          "author": {
+            "role": "agent",
+            "name": "Codex"
+          },
+          "created_at": "2026-12-13T18:12:41.315Z",
+          "type": "finding"
         }
       ]
     },
@@ -2781,7 +2832,7 @@
     },
     "src/cli/init.ts": {
       "title": "canopytag init — Repo Bootstrap",
-      "summary": "Creates canopytag/ with an empty canopy.json, a default settings.json, an empty agent_manifest.json, and a local profile.local.json that it also adds to the repo's git exclude. Safe to run on already-initialized repos — detects an existing canopytag/canopy.json and reports each file's presence without overwriting. Prints next-step guidance pointing to stats, ls, and MCP config.",
+      "summary": "Creates the empty map, Activity file, settings and ignored profile. Protects the local private-term list and reports existing metadata without overwriting it. Guides contributors to the CLI, MCP and web UI.",
       "validity": 5,
       "clarity": 5,
       "completeness": 5,
@@ -2810,7 +2861,24 @@
       "last_reviewed_by": {
         "role": "agent",
         "name": "claude-opus-5"
-      }
+      },
+      "comments": [
+        {
+          "id": "RC-b795e409-4835-4b0c-b581-c4f95a798b2f",
+          "live_event_id": "b795e409-4835-4b0c-b581-c4f95a798b2f",
+          "live_source": {
+            "commit": "51b2e9651d4e56e982a3a099276db3aa4557d134",
+            "content_sha256": "43c6a9a2f1aec0404871b3cb52b0b1734035dd6fb45a906114836e36113423fd"
+          },
+          "text": "The setup message sends new users to canopytag serve, which starts only the JSON API. The web UI requires npm run dev from the tool checkout.",
+          "author": {
+            "role": "agent",
+            "name": "Codex"
+          },
+          "created_at": "2026-12-13T18:14:14.559Z",
+          "type": "finding"
+        }
+      ]
     },
     "src/mcp/server.ts": {
       "title": "MCP Server Entry Point",
@@ -2861,7 +2929,7 @@
     },
     "src/mcp/tools/reads.ts": {
       "title": "MCP Read Tools — Agent Query Interface",
-      "summary": "MCP read tools reuse CLI/shared builders for bounded catalogue discovery, recent comment review, context, trust, tasks, coverage, metadata maintenance and relationship navigation. The comments projection preserves source identity and chronology without analytics or writes.",
+      "summary": "Registers MCP reads using the CLI builders for ranked search, full-summary browse, context, trust, recent comments, projects, status and glance, coverage, maintenance and relationships.",
       "validity": 5,
       "clarity": 4,
       "completeness": 5,
@@ -3584,6 +3652,106 @@
         "maintenance"
       ],
       "feature_id": "cli-tools"
+    },
+    "src/frontend/components/ResponsibilityTree.tsx": {
+      "summary": "Explorer navigation by recorded tags across features and folders. Direct tag members can expand incoming and outgoing authored relationships without treating linked files as tag members. Uses real paths for selection, shows links unavailable in Files, and stops expansion when a path repeats along a branch.",
+      "tags": [
+        "frontend",
+        "retrieval",
+        "graph-traversal"
+      ],
+      "feature_id": "web-ui",
+      "related_files": [
+        {
+          "path": "src/frontend/lib/responsibilities.ts",
+          "closeness": 4,
+          "relation": "fed-by"
+        }
+      ]
+    },
+    "src/frontend/lib/responsibilities.ts": {
+      "summary": "Builds the read-only Explorer projection from recorded path tags and file relationships. Groups case variants of tags, retains the original repo paths, and indexes each distinct authored relationship in both directions when both endpoints have records. Preserves unresolved outgoing targets for the UI to disclose.",
+      "tags": [
+        "frontend",
+        "retrieval",
+        "graph-traversal"
+      ],
+      "feature_id": "web-ui"
+    },
+    "src/frontend/lib/responsibilities.test.ts": {
+      "summary": "Covers tag grouping across folders and features, case-insensitive membership, and typed relationships in both directions. Checks duplicate and self links, unresolved targets, and preservation of the source records.",
+      "tags": [
+        "frontend",
+        "graph-traversal",
+        "tests"
+      ],
+      "feature_id": "web-ui",
+      "related_files": [
+        {
+          "path": "src/frontend/lib/responsibilities.ts",
+          "closeness": 4,
+          "relation": "test-of"
+        }
+      ]
+    },
+    "src/cli/publish-check.ts": {
+      "comments": [
+        {
+          "id": "RC-950d833c-997e-4786-b619-108c37bfe9bd",
+          "live_event_id": "950d833c-997e-4786-b619-108c37bfe9bd",
+          "live_source": {
+            "commit": "51b2e9651d4e56e982a3a099276db3aa4557d134",
+            "content_sha256": "06df9313cc0f6c4cf482624d56fe1e416bf8509d7e841dba3dceb42d5150ebbd"
+          },
+          "text": "Comparing HEAD directly to the working copy can hide a private line staged for commit when a later edit removes it from disk. Check the index and unstaged diff separately.",
+          "author": {
+            "role": "agent",
+            "name": "Codex"
+          },
+          "created_at": "2026-12-13T18:12:19.673Z",
+          "type": "finding"
+        }
+      ],
+      "summary": "Checks outgoing commits and messages, the index, unstaged additions and unignored new text against a local private-term list. The separate --tree audit reads tracked text on disk.",
+      "tags": [
+        "cli",
+        "privacy",
+        "maintenance"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "docs/reference.md": {
+      "summary": "Command examples, MCP registration and tools, repository selection, Responsibilities navigation, review, authority, freshness, worktree coordination and coverage semantics.",
+      "tags": [
+        "docs",
+        "cli",
+        "agent-interface"
+      ],
+      "feature_id": "docs"
+    },
+    "src/cli/__tests__/publish-check.test.ts": {
+      "summary": "Temporary Git repositories exercise private-term parsing, commit history, staged content hidden by later edits, tree audits, ignored lists and exit codes.",
+      "tags": [
+        "cli",
+        "privacy"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "src/cli/status.ts": {
+      "summary": "Builds project status from state lines, TODOs, claims, PR text and receipts. Routes --glance to the cross-project summary and supports reading a committed map by ref.",
+      "tags": [
+        "cli",
+        "coordination",
+        "pull-requests"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "src/backend/lib/git-repo.ts": {
+      "summary": "Resolves a Git worktree root and its common directory for linked-worktree claims and live findings. Namespaces an optional external coordination directory by repository.",
+      "tags": [
+        "coordination"
+      ],
+      "feature_id": "annotation-engine"
     }
   },
   "directories": {
@@ -4397,6 +4565,15 @@
         "role": "agent",
         "name": "ChatGPT 5.6 Sol",
         "session": "project-layer-2026-08-20"
+      },
+      "state_line": {
+        "outcome": "All six implementation tasks are complete. Revisit shared layouts and external integrations when a concrete workflow needs them.",
+        "health": "on_track",
+        "updated_at": "2026-12-13T18:14:41.027Z",
+        "updated_by": {
+          "role": "agent",
+          "name": "GPT-6"
+        }
       }
     },
     "PRJ-002": {
@@ -4422,8 +4599,6 @@
         "docs/roadmap.md"
       ],
       "open_questions": [
-        "Should status read pull requests through gh directly, or accept a pull request list as JSON so it stays host-neutral, with a gh recipe documented?",
-        "Where does the one hand-written state line live: a new project field, or the first line of the description?",
         "Does local-only planning need an ignored overlay file, or is a separate private repository enough?"
       ],
       "created_at": "2026-11-26T21:59:23.948Z",
@@ -4687,7 +4862,7 @@
             "active-work",
             "multi-agent"
           ],
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-11-26T21:59:24.195Z",
           "created_by": {
             "role": "agent",
@@ -4705,6 +4880,24 @@
                 "session": "5116847d"
               },
               "recorded_at": "2026-11-28T00:44:33.577Z"
+            },
+            {
+              "id": "AR-XA18F813BF8",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Merged in c56272d. The active-work tests verify separate default paths and conflicting exclusive claims in linked worktrees with canopytag.sharedWork enabled.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T18:14:38.884Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "implements",
+                  "ref": "#1"
+                }
+              ]
             }
           ],
           "acceptance": [
@@ -4716,7 +4909,8 @@
               "role": "agent",
               "name": "codex"
             }
-          ]
+          ],
+          "completed_at": "2026-12-13T18:14:38.884Z"
         },
         {
           "id": "RT-027",
@@ -5057,16 +5251,158 @@
         }
       ],
       "state_line": {
-        "outcome": "Any agent can follow a TODO from its pull request to a per-project status line; RT-019 to RT-025 built, claims and decision receipts next",
+        "outcome": "Shared claims, merge support, briefs, TODO receipts and status --glance have landed. The next open task is recording human decisions.",
         "health": "on_track",
-        "updated_at": "2026-11-27T06:55:59.290Z",
+        "updated_at": "2026-12-13T18:14:40.330Z",
         "updated_by": {
           "role": "agent",
-          "name": "Claude Opus 5.5"
+          "name": "GPT-6"
+        }
+      }
+    },
+    "PRJ-003": {
+      "id": "PRJ-003",
+      "name": "Curated catalogue navigation",
+      "description": "Help agents understand repo responsibilities and choose the right source from short authored annotations.",
+      "status": "active",
+      "feature_ids": [
+        "cli-tools",
+        "mcp-server",
+        "web-ui"
+      ],
+      "files": [
+        "src/cli/query.ts",
+        "src/mcp/tools/reads.ts",
+        "src/frontend/App.tsx",
+        "src/frontend/components/FileTree.tsx",
+        "src/frontend/components/ResponsibilityTree.tsx",
+        "src/frontend/lib/responsibilities.ts",
+        "src/frontend/lib/responsibilities.test.ts",
+        "tests/e2e/app-smoke.spec.ts"
+      ],
+      "created_at": "2026-12-07T06:24:44.245Z",
+      "created_by": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "todos": [
+        {
+          "id": "RT-031",
+          "text": "Add a compact catalogue browse view with full authored summaries, primary-feature grouping, original search positions, and trust signals for CLI and MCP.",
+          "priority": 2,
+          "status": "in_progress",
+          "created_at": "2026-12-07T06:25:25.828Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Codex"
+          },
+          "acceptance": [
+            "Browse mode shows full summaries grouped by primary feature while preserving paths, original search rank, and lifecycle routing.",
+            "CLI and MCP use the same browse renderer with a bounded default and opt-in behavior."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "Codex"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "AR-RT031-001",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Working-tree implementation verified with a production build, 506 tests, and a 40-card catalogue query showing full summaries and original search ranks.",
+              "actor": {
+                "role": "agent",
+                "name": "Codex"
+              },
+              "recorded_at": "2026-12-07T06:28:04.952Z"
+            },
+            {
+              "id": "AR-X06D8983316",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Integrated with 51b2e96. CLI and MCP browse tests passed in the 611-test run. Verified grouped results with full summaries and original ranks.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T18:19:18.099Z"
+            }
+          ]
+        },
+        {
+          "id": "RT-XD318319E85",
+          "text": "Add Explorer responsibility navigation across recorded tags, features, and real file paths. Follow authored relationships in either direction and share file selection with the physical tree.",
+          "priority": 2,
+          "status": "in_progress",
+          "created_at": "2026-12-07T08:39:32.652Z",
+          "created_by": {
+            "role": "agent",
+            "name": "Codex",
+            "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+          },
+          "acceptance": [
+            "Explorer groups existing tags across features and folders and distinguishes linked files from directly tagged members.",
+            "Users can follow typed links in either direction, open a physical path, and keep branch expansion when switching trees.",
+            "Document the flow and register the implementation and tests in the repo catalogue."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "Codex"
+            }
+          ],
+          "resources": [
+            {
+              "kind": "test",
+              "role": "validates",
+              "ref": "tests/e2e/app-smoke.spec.ts"
+            },
+            {
+              "kind": "test",
+              "role": "validates",
+              "ref": "src/frontend/lib/responsibilities.test.ts"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "AR-XB5FB329BCE",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Working-tree review: README and roadmap document the Responsibilities view. Verified the documented tag and authored link in repo metadata. Build, package dry run, and desktop/mobile Explorer browser test passed. The full unit run passed 520 of 522 tests; both timed-out tests passed in a serial rerun.",
+              "actor": {
+                "role": "agent",
+                "name": "Codex",
+                "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
+              },
+              "recorded_at": "2026-12-07T08:43:29.152Z"
+            },
+            {
+              "id": "AR-XF64B921C89",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "Integrated with 51b2e96. Build, 611 unit tests and four Chromium smoke tests passed, including tag traversal and narrow viewport selection.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-13T18:19:18.806Z"
+            }
+          ]
+        }
+      ],
+      "state_line": {
+        "outcome": "Catalogue browse and Explorer Responsibilities are integrated with the current project tools. Local checks passed. Both changes await review and merge.",
+        "health": "on_track",
+        "updated_at": "2026-12-13T18:19:17.355Z",
+        "updated_by": {
+          "role": "agent",
+          "name": "GPT-6"
         }
       }
     }
   },
-  "comment_id_high_water": 14,
-  "todo_id_high_water": 30
+  "comment_id_high_water": 15,
+  "todo_id_high_water": 31
 }
