@@ -190,7 +190,7 @@
     },
     "src/shared/catalogue-search.ts": {
       "title": "Bounded Authored Catalogue Search",
-      "summary": "Builds a local weighted index over authored paths, titles, summaries, tags, feature context, open TODOs, active lifecycle reasons, and findings. Returns bounded matches with visible evidence while excluding source text and relationship paths.",
+      "summary": "Ranks search candidates with MiniSearch field weights, prefix and fuzzy matches. Trims common English question words. Indexes authored metadata, excluding source text and relationship paths. Check the CLI query builder for filters and display limits.",
       "feature_id": "cli-tools",
       "authority_level": "specification",
       "status": "active",
@@ -201,7 +201,7 @@
       ]
     },
     "src/shared/catalogue-search.test.ts": {
-      "summary": "Protects searchable-field inclusion and exclusion, title-over-comment ranking, conservative prefix and typo matching, visible match evidence, lifecycle-date handling, and the hard result ceiling for authored catalogue search.",
+      "summary": "Checks ranking under a tight result limit, path lookups, fuzzy matches and the boundary between searchable findings and excluded comments.",
       "feature_id": "cli-tools",
       "authority_level": "specification",
       "status": "active",
@@ -1625,7 +1625,7 @@
     },
     "src/cli/__tests__/compare.test.ts": {
       "title": "File Trust Comparison Invariants",
-      "summary": "Protects authority-first trust ordering while surfacing quality, review drift, warnings, TODO pressure, partial scores, normalized Windows paths, and lifecycle state. Lifecycle problems must not silently reorder authority precedence.",
+      "summary": "Checks partial ratings, unreviewed peers, trust order and lifecycle warnings. Covers a third file changing whether two peers can use ratings to break a tie.",
       "tags": [
         "cli",
         "trust",
@@ -2639,7 +2639,7 @@
     },
     "src/cli/compare.ts": {
       "title": "canopytag compare - File Trust Comparator",
-      "summary": "Compares exact files by authority rank, quality composite, freshness, warning count, TODO pressure, per-dimension scores, summaries, and trust order. This is the agent-facing tool for deciding which document or source file should win when multiple search hits conflict. Reuses shared authorityScore, aggregateScore, warningCount, and freshness helpers, and tracks explicit compared files as canopy queries.",
+      "summary": "Orders files by authority. Score warnings and totals only break ties when every peer has four reviewed ratings. Shows partial coverage, review drift and lifecycle warnings. Check current use in source.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
@@ -2694,6 +2694,21 @@
           "created_at": "2026-11-15T02:02:42.528Z",
           "type": "finding",
           "confidence": 5
+        },
+        {
+          "id": "RC-d8843742-a268-478e-ad34-868699baf382",
+          "live_event_id": "d8843742-a268-478e-ad34-868699baf382",
+          "live_source": {
+            "commit": "2fa1f5c5a83c5b59669504fa27dbc4544a165472",
+            "content_sha256": "af6aad3ffc5ea4297f682bfc221d8b3b9ae393294f162adc8ef0f0a19ef347e0"
+          },
+          "text": "The partial quality total uses a four-dimension denominator even with missing values. Show coverage and reserve score tie breaks for complete, reviewed peers.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "created_at": "2026-12-14T00:31:20.264Z",
+          "type": "improvement"
         }
       ]
     },
@@ -3782,6 +3797,9 @@
         "coordination"
       ],
       "feature_id": "annotation-engine"
+    },
+    "demo/README.md": {
+      "summary": "Walkthrough for the forest demo. Trace why the sample reports 30/25 from the scoring loop to its regression test. Compare current CLI behavior with a draft import proposal."
     }
   },
   "directories": {
@@ -5476,6 +5494,71 @@
         }
       },
       "completed_at": "2026-12-13T19:20:59.517Z"
+    },
+    "PRJ-XC47E941AE3": {
+      "id": "PRJ-XC47E941AE3",
+      "name": "Finding the right evidence",
+      "description": "Test how a short question leads to the current implementation. Use the forest demo and this repository to show when a rating can help decide between files.",
+      "status": "active",
+      "owners": [
+        {
+          "role": "agent",
+          "name": "codex"
+        }
+      ],
+      "feature_ids": [
+        "cli-tools",
+        "mcp-server"
+      ],
+      "files": [
+        "src/cli/compare.ts",
+        "src/shared/catalogue-search.ts",
+        "demo/README.md"
+      ],
+      "created_at": "2026-12-14T00:32:39.172Z",
+      "created_by": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "todos": [
+        {
+          "id": "RT-X75D48F0D47",
+          "text": "Reduce noise in question searches, show gaps in score coverage and trace a forest report to code and tests.",
+          "priority": 2,
+          "status": "in_progress",
+          "created_at": "2026-12-14T00:32:47.568Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm run check:release",
+              "pass": "All release checks pass on the reviewed candidate",
+              "label": "navigation"
+            }
+          ],
+          "acceptance": [
+            "Question searches preserve keyword lookup, partial or unreviewed scores cannot break ties, and demo results are reproducible."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      ],
+      "state_line": {
+        "outcome": "The forest walkthrough and search and comparison changes have focused test coverage. Verify the full release candidate before promotion.",
+        "health": "on_track",
+        "updated_at": "2026-12-14T00:37:13.962Z",
+        "updated_by": {
+          "role": "agent",
+          "name": "GPT-6"
+        }
+      }
     }
   },
   "comment_id_high_water": 15,

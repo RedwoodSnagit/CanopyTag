@@ -22,6 +22,12 @@ canopytag doctor --repo /path/to/repo
 
 ## Search Then Enrich
 
+Start with `canopytag query --search "How are search candidates ranked?" --limit 3`.
+For English questions, search trims common question words before expanding
+prefixes. Short keyword lookups and individual paths still work. Check one
+implementation with `context` and read its nearest test before widening the
+search. Match terms explain the lead. They do not establish current use.
+
 ```bash
 canopytag query --search "token validation"
 canopytag query --search "token" --tag security --kind code
@@ -80,12 +86,16 @@ Use `compare` when multiple files appear relevant and you need to decide which
 one should win a conflict. It returns:
 
 - Authority rank: conflict precedence from `1-Idea` to `5-Standard`
-- Quality: validity + clarity + completeness + stability, out of 20
+- Quality out of 20 for four ratings, or coverage such as `partial 2/4`
 - Review freshness: `Fresh`, `Review Drift`, or `Unknown`
 - Lifecycle state: `OPEN`, `REVIEW DUE`, `EXPIRED`, or `INVALID`; resolved marks
   are preserved but hidden from default reads
 - Warning count and TODO pressure
 - Trust order across the requested files
+
+Among files with the same authority, score warnings and totals break ties
+only if every peer has four reviewed ratings. Otherwise those values remain
+visible for inspection. Ties then use fewer open TODOs and alphabetical path.
 
 Check scope and lifecycle before following the displayed trust order.
 `compare` sorts by authored authority first, so a superseded entry can still

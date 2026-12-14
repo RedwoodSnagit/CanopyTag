@@ -76,8 +76,8 @@ function authorityLabel(fc: FileCanopy): string {
 
 function qualityLabel(row: CompareRow): string {
   if (row.scoredCount === 0) return '-';
-  const suffix = row.scoredCount < DIMENSIONS.length ? ` (${row.scoredCount}/4)` : '';
-  return `${row.quality}/20${suffix}`;
+  if (row.scoredCount < DIMENSIONS.length) return `partial ${row.scoredCount}/4`;
+  return `${row.quality}/20`;
 }
 
 function todoLabel(row: CompareRow): string {
@@ -131,15 +131,19 @@ function lifecycleLabel(row: CompareRow): string {
     .join(',');
 }
 
-function compareTrust(a: CompareRow, b: CompareRow): number {
+function compareTrust(a: CompareRow, b: CompareRow, skipScores: Set<number>): number {
   const authority = b.authority - a.authority;
   if (authority !== 0) return authority;
 
-  const warnings = a.warnings - b.warnings;
-  if (warnings !== 0) return warnings;
+  // Warning counts also come from the ratings. Apply one rule across each
+  // authority group so a third, partially rated peer cannot create a sort cycle.
+  if (!skipScores.has(a.authority)) {
+    const warnings = a.warnings - b.warnings;
+    if (warnings !== 0) return warnings;
 
-  const quality = b.quality - a.quality;
-  if (quality !== 0) return quality;
+    const quality = b.quality - a.quality;
+    if (quality !== 0) return quality;
+  }
 
   const todos = a.todos - b.todos;
   if (todos !== 0) return todos;
@@ -215,7 +219,7 @@ export function buildCompare(
 
   const lines: string[] = [];
   lines.push(`Compared ${rows.length}/${requested.length} annotated file${requested.length !== 1 ? 's' : ''}.`);
-  lines.push('Authority is conflict precedence. Quality is validity + clarity + completeness + stability out of 20.');
+  lines.push('Authority is conflict precedence. Scores and warnings break ties only when all peers have four reviewed ratings.');
   lines.push('');
 
   const header = [
@@ -246,13 +250,16 @@ export function buildCompare(
     ].join('  '));
   }
 
-  const trustOrder = [...rows].sort(compareTrust);
+  const skipScores = new Set(rows
+    .filter(row => row.fc.scoresReviewed !== true || row.scoredCount !== DIMENSIONS.length)
+    .map(row => row.authority));
+  const trustOrder = [...rows].sort((a, b) => compareTrust(a, b, skipScores));
   lines.push('');
   lines.push('Trust order:');
   trustOrder.forEach((row, index) => {
     const flags = [
       row.warnings > 0 ? `${row.warnings} warning${row.warnings !== 1 ? 's' : ''}` : undefined,
-      row.fc.scoresReviewed === false && row.scoredCount > 0 ? 'unreviewed scores' : undefined,
+      row.fc.scoresReviewed !== true && row.scoredCount > 0 ? 'unreviewed scores' : undefined,
       row.review === 'Review Drift' ? 'review drift' : undefined,
       row.lifecycle.length > 0 ? `lifecycle ${lifecycleLabel(row)}` : undefined,
     ].filter((value): value is string => Boolean(value));
@@ -304,7 +311,7 @@ Usage:
 
 Shows:
   - authority rank used for conflict precedence
-  - quality composite out of 20
+  - quality out of 20 for complete ratings, otherwise dimension coverage
   - freshness/review status
   - active or invalid lifecycle warnings (resolved marks stay hidden)
   - warning and TODO pressure

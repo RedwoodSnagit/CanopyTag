@@ -1,27 +1,22 @@
 # Forest Repo Demo Architecture
 
-## Overview
+The [CLI](../src/main.py) accepts one optional file path. It calls
+`load_config()` with no arguments, so it always uses the
+[defaults](../src/config.py). The loader also accepts an override path
+when called directly. No CLI option selects one.
 
-Forest Repo Demo is a single-command forest-health reporter. It accepts species
-observations, filters out unusable entries, scores habitat value, and prints a
-compact ecosystem summary. The project is deliberately modest so CanopyTag's
-navigation layer stays easy to inspect.
+## From input to output
 
-## Components
+1. Read the `observations` array from the [JSON file](../sample-observations.json).
+   An omitted or nonexistent file produces an empty report.
+2. [Filter](../src/utils.py) for a nonempty species and a positive count.
+   This assumes a well-formed input with numeric counts.
+3. Rank by habitat value, highest first. Each value includes the count,
+   native and canopy adjustments, and a threat penalty, with a floor of zero.
+4. Include whole observations until the running total reaches or exceeds
+   the target or the list runs out. Print the integer score, target and
+   selected species. The [tests](../tests/test_utils.py) cover this rule.
 
-- **CLI entry point** (`src/main.py`) owns argument parsing and output.
-- **Configuration** (`src/config.py`) defines health and invasive-pressure thresholds.
-- **Ecosystem helpers** (`src/utils.py`) normalize observations, score habitat
-  value, and format the report.
-
-## Data Flow
-
-1. User passes a species-observation JSON file.
-2. The CLI loads defaults and optional config overrides.
-3. Species observations are normalized and validated.
-4. Observations are sorted by habitat value.
-5. A short forest-health summary is printed for the demo forest.
-
-The architecture is stable, but the API guide is intentionally still draft.
-That contrast lets CanopyTag show the difference between a standard, a draft,
-and implementation files that sit between them.
+`max_invasive_pressure` exists in the defaults. The CLI passes only the
+target to the scoring function. The [draft import notes](api-guide.md)
+leave further checks open.

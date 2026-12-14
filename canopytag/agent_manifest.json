@@ -5523,6 +5523,317 @@
           "summary": "Chromium tests cover welcome, API proxying, deferred Table and Projects loading, the graph handoff, the documented trust path in this checkout, responsive Responsibilities and inspection of Activity without recording a decision."
         }
       }
+    },
+    {
+      "id": "AM-XDAB4DBE42D",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T00:32:39.172Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-create",
+      "headline": "Created project PRJ-XC47E941AE3: Finding the right evidence",
+      "fields": [
+        "projects"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-create",
+        "project_id": "PRJ-XC47E941AE3",
+        "project": {
+          "id": "PRJ-XC47E941AE3",
+          "name": "Finding the right evidence",
+          "description": "Test how a short question leads to the current implementation. Use the forest demo and this repository to show when a rating can help decide between files.",
+          "status": "active",
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ],
+          "feature_ids": [
+            "cli-tools",
+            "mcp-server"
+          ],
+          "files": [
+            "src/cli/compare.ts",
+            "src/shared/catalogue-search.ts",
+            "demo/README.md"
+          ],
+          "created_at": "2026-12-14T00:32:39.172Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-X303F082647",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T00:32:47.568Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-X75D48F0D47",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Reduce noise in question searches, show gaps in score coverage and trace a forest report to code and tests.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-X75D48F0D47",
+        "todo": {
+          "id": "RT-X75D48F0D47",
+          "text": "Reduce noise in question searches, show gaps in score coverage and trace a forest report to code and tests.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-14T00:32:47.568Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-X94E3223798",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T00:33:18.935Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X75D48F0D47 (open → in_progress)",
+      "fields": [
+        "todos.checks",
+        "todos.status",
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Reduce noise in question searches, show gaps in score coverage and trace a forest report to code and tests.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X75D48F0D47",
+        "todo_created_at": "2026-12-14T00:32:47.568Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm run check:release",
+              "pass": "All release checks pass on the reviewed candidate",
+              "label": "navigation"
+            }
+          ],
+          "status": "in_progress",
+          "acceptance": [
+            "Question searches preserve keyword lookup, partial or unreviewed scores cannot break ties, and demo results are reproducible."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-XBB22CBAD79",
+      "file": "src/shared/catalogue-search.ts",
+      "created_at": "2026-12-14T00:34:44.234Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Ranks search candidates with MiniSearch field weights, prefix and fuzzy matches. Trims common English question words. Indexes authored metadata, excluding source text and relationship paths. Check the CLI query builder for filters and display limits."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Builds a local weighted index over authored paths, titles, summaries, tags, feature context, open TODOs, active lifecycle reasons, and findings. Returns bounded matches with visible evidence while excluding source text and relationship paths."
+        },
+        "after": {
+          "summary": "Ranks search candidates with MiniSearch field weights, prefix and fuzzy matches. Trims common English question words. Indexes authored metadata, excluding source text and relationship paths. Check the CLI query builder for filters and display limits."
+        }
+      }
+    },
+    {
+      "id": "AM-X78209DCCB4",
+      "file": "src/shared/catalogue-search.test.ts",
+      "created_at": "2026-12-14T00:34:44.260Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Checks ranking under a tight result limit, path lookups, fuzzy matches and the boundary between searchable findings and excluded comments."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Protects searchable-field inclusion and exclusion, title-over-comment ranking, conservative prefix and typo matching, visible match evidence, lifecycle-date handling, and the hard result ceiling for authored catalogue search."
+        },
+        "after": {
+          "summary": "Checks ranking under a tight result limit, path lookups, fuzzy matches and the boundary between searchable findings and excluded comments."
+        }
+      }
+    },
+    {
+      "id": "AM-X792C91D573",
+      "file": "src/cli/compare.ts",
+      "created_at": "2026-12-14T00:34:44.290Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Orders files by authority. Score warnings and totals only break ties when every peer has four reviewed ratings. Shows partial coverage, review drift and lifecycle warnings. Check current use in source."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Compares exact files by authority rank, quality composite, freshness, warning count, TODO pressure, per-dimension scores, summaries, and trust order. This is the agent-facing tool for deciding which document or source file should win when multiple search hits conflict. Reuses shared authorityScore, aggregateScore, warningCount, and freshness helpers, and tracks explicit compared files as canopy queries."
+        },
+        "after": {
+          "summary": "Orders files by authority. Score warnings and totals only break ties when every peer has four reviewed ratings. Shows partial coverage, review drift and lifecycle warnings. Check current use in source."
+        }
+      }
+    },
+    {
+      "id": "AM-X7CE3C59526",
+      "file": "src/cli/__tests__/compare.test.ts",
+      "created_at": "2026-12-14T00:34:44.315Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Checks partial ratings, unreviewed peers, trust order and lifecycle warnings. Covers a third file changing whether two peers can use ratings to break a tie."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Protects authority-first trust ordering while surfacing quality, review drift, warnings, TODO pressure, partial scores, normalized Windows paths, and lifecycle state. Lifecycle problems must not silently reorder authority precedence."
+        },
+        "after": {
+          "summary": "Checks partial ratings, unreviewed peers, trust order and lifecycle warnings. Covers a third file changing whether two peers can use ratings to break a tie."
+        }
+      }
+    },
+    {
+      "id": "AM-X5FE5E4B039",
+      "file": "demo/README.md",
+      "created_at": "2026-12-14T00:34:44.340Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Walkthrough for the forest demo. Trace why the sample reports 30/25 from the scoring loop to its regression test. Compare current CLI behavior with a draft import proposal."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Walkthrough for the forest demo. Trace why the sample reports 30/25 from the scoring loop to its regression test. Compare current CLI behavior with a draft import proposal."
+        }
+      }
+    },
+    {
+      "id": "AM-X5DE885FB72",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T00:37:13.971Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XC47E941AE3: stateLine",
+      "fields": [
+        "stateLine"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XC47E941AE3",
+        "before": {},
+        "after": {
+          "state_line": {
+            "outcome": "The forest walkthrough and search and comparison changes have focused test coverage. Verify the full release candidate before promotion.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T00:37:13.962Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          }
+        }
+      }
     }
   ]
 }

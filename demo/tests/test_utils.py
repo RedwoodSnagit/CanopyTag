@@ -1,4 +1,4 @@
-"""Tests for planning helpers."""
+"""Tests for forest habitat scoring and reporting."""
 
 from demo.src.utils import format_report, habitat_value, summarize_habitat, valid_observation
 
@@ -19,6 +19,20 @@ def test_summarize_habitat_ignores_invalid_observations():
         {"species": "red oak", "count": 7, "native": True, "canopy_layer": "canopy"},
     ], target_health_score=8)
     assert [observation["species"] for observation in report["observations"]] == ["red oak"]
+
+
+def test_target_is_a_stopping_rule_and_allows_overshoot():
+    observations = [
+        {"species": "lichen", "count": 1},
+        {"species": "oak", "count": 7},
+        {"species": "pine", "count": 5},
+    ]
+    # Default bonuses add three points. Take 10 and 8, then stop before 4.
+    report = summarize_habitat(observations, target_health_score=15)
+    assert report["score"] == 18
+    assert [item["species"] for item in report["observations"]] == ["oak", "pine"]
+    exact = summarize_habitat(observations, target_health_score=10)
+    assert exact["observations"] == [observations[1]]
 
 
 def test_valid_observation_requires_count():

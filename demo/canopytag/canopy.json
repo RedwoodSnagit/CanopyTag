@@ -12,7 +12,7 @@
   "files": {
     "README.md": {
       "title": "Demo Orientation",
-      "summary": "Entry document that explains forest_repo_demo and invites users to inspect the Graph and Activity views.",
+      "summary": "Trace a sample score of 30/25 to the scoring rule and its tests. Compare the operating CLI with a draft import API.",
       "io_metadata": {
         "inputs": [
           "reader with no CanopyTag context"
@@ -100,7 +100,7 @@
     },
     "docs/architecture.md": {
       "title": "Forest Repo Demo Architecture",
-      "summary": "Authoritative architecture note describing the CLI, configuration, ecosystem scoring helper, and data flow.",
+      "summary": "Describes how the CLI reads a JSON file, applies default settings, ranks observations and prints the result. Config overrides are only available to direct callers of load_config.",
       "io_metadata": {
         "inputs": [
           "current source layout",
@@ -221,7 +221,7 @@
     },
     "src/main.py": {
       "title": "CLI Entry Point",
-      "summary": "Loads optional species observations, asks the helper layer for a habitat summary, and prints terminal output.",
+      "summary": "Reads the optional observations file, calls load_config with no overrides and passes the default target to summarize_habitat.",
       "io_metadata": {
         "inputs": [
           "optional species-observation JSON path",
@@ -302,7 +302,7 @@
     },
     "src/config.py": {
       "title": "Forest Defaults",
-      "summary": "Defines runtime defaults such as target health score and maximum invasive pressure.",
+      "summary": "Sets the default health target to 25. load_config accepts an optional override file. The CLI does not pass one. The invasive pressure limit is unused.",
       "io_metadata": {
         "inputs": [
           "optional JSON config path"
@@ -354,7 +354,7 @@
     },
     "src/utils.py": {
       "title": "Ecosystem Scoring Helpers",
-      "summary": "Scores species observations by habitat value, filters invalid observations, and formats the terminal report.",
+      "summary": "summarize_habitat can exceed the target habitat score. It checks the running total before taking the next whole observation, ranked by habitat_value. Also filters invalid observations and formats the report.",
       "io_metadata": {
         "inputs": [
           "list of species observation dictionaries",
@@ -504,7 +504,7 @@
     },
     "tests/test_utils.py": {
       "title": "Ecosystem Helper Tests",
-      "summary": "Exercises habitat value, invalid observation filtering, and output formatting.",
+      "summary": "Tests the stopping rule at and above the target, invalid counts, habitat value and report formatting.",
       "validity": 4,
       "clarity": 4,
       "completeness": 3,

@@ -38,6 +38,21 @@ export interface CatalogueSearchOptions {
   limit?: number;
 }
 
+// Drop question scaffolding before prefix and fuzzy expansion. Keep literal
+// keyword searches and identifiers (including paths) intact.
+const QUESTION_START = /^(?:how|what|which|where|when|why|who|can|could|does|do|is|are)\s/i;
+const QUESTION_WORDS = new Set([
+  'how', 'what', 'which', 'where', 'when', 'why', 'who', 'can', 'could', 'does', 'do',
+  'is', 'are', 'a', 'an', 'the', 'in', 'for', 'of', 'to', 'and', 'i', 'we', 'it',
+]);
+
+function searchTerms(query: string): string {
+  const text = query.trim();
+  if (!QUESTION_START.test(text)) return text;
+  const terms = text.split(/\s+/).filter(term => !QUESTION_WORDS.has(term.toLowerCase().replace(/\?$/, '')));
+  return terms.join(' ') || text;
+}
+
 const FIELD_BOOSTS: Record<CatalogueSearchField, number> = {
   path: 5,
   title: 5,
@@ -137,7 +152,7 @@ export function searchCatalogue(
   });
   index.addAll(documents);
 
-  return index.search(query, {
+  return index.search(searchTerms(query), {
     boost: FIELD_BOOSTS,
     prefix: term => term.length >= 3,
     fuzzy: term => term.length >= 6 ? 0.2 : false,

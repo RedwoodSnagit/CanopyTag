@@ -13,7 +13,7 @@ Run `canopytag status --glance` in this checkout for current project work.
 | Available now | What it helps you do |
 | --- | --- |
 | [Catalogue search and browse](cli-cheatsheet.md#search-then-enrich), Explorer and Graph | Find annotated files, read full summaries grouped by feature and follow authored links across folders through Responsibilities |
-| [Compare and context](cli-cheatsheet.md#compare-trust-between-files) | See authority, quality, annotation drift and lifecycle warnings before choosing a source |
+| [Compare and context](cli-cheatsheet.md#compare-trust-between-files) | See authority, score coverage, annotation drift and lifecycle warnings. Only complete, reviewed peer groups use ratings to break ties |
 | [Projects and TODOs](cli-cheatsheet.md#follow-multi-file-work) | Hand off intent, dependencies, resources, briefs and checks. Record evidence and link PRs through `Tracks:` and `Closes:` |
 | [Status](cli-cheatsheet.md#give-a-status-update) | See what landed, what's running and what needs a human. Include exported PR data when available |
 | [Coordination](cli-cheatsheet.md#coordinate-concurrent-edits) | Declare temporary claims, share findings across linked worktrees and preview metadata merges. Shared claims and Git's metadata merge driver are opt-in |

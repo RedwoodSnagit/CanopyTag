@@ -23,6 +23,19 @@ beforeAll(() => {
 });
 
 describe('MCP read tool integration', () => {
+  it('keeps implementation and test in the first three hits for the documented questions', () => {
+    const local = readCanopy(path.resolve('canopytag/canopy.json'));
+    const demo = readCanopy(path.resolve('demo/canopytag/canopy.json'));
+    const ranking = buildQuery(local, {}, { search: 'How are search candidates ranked?', limit: 3 });
+    expect(ranking.matchedPaths).toEqual(expect.arrayContaining([
+      'src/shared/catalogue-search.ts', 'src/shared/catalogue-search.test.ts',
+    ]));
+    const score = buildQuery(demo, {}, { search: 'Why does the habitat score exceed the target?', limit: 3 });
+    expect(score.matchedPaths).toEqual(expect.arrayContaining(['src/utils.py', 'tests/test_utils.py']));
+    expect(buildQuery(demo, {}, { search: 'species', limit: 3 }).matchedPaths[0]).toBe('docs/api-guide.md');
+    expect(demo.files['docs/api-guide.md'].status).toBe('draft');
+  });
+
   it('buildStats returns text with file counts', () => {
     const result = buildStats(canopy, {});
     expect(typeof result).toBe('string');

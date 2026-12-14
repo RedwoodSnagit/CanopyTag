@@ -66,6 +66,19 @@ const SEARCH_CANOPY = canopyWith({
 const OPTIONS = { asOfDate: '2026-08-01' };
 
 describe('searchCatalogue', () => {
+  it('keeps question words from crowding out relevant paths under a tight limit', () => {
+    const canopy = canopyWith({
+      'where/are/the.ts': { title: 'Where are the' },
+      'lib/lookup.ts': { summary: 'Ranks candidates by field.' },
+    });
+    const [first] = searchCatalogue(canopy, 'Where are the candidates?', { ...OPTIONS, limit: 1 });
+    expect(first.path).toBe('lib/lookup.ts');
+    expect(first.matchedTerms).toEqual(['candidates']);
+    expect(searchCatalogue(canopy, 'where/are/the.ts', OPTIONS)[0].path).toBe('where/are/the.ts');
+    expect(searchCatalogue(canopy, 'where', OPTIONS)[0].path).toBe('where/are/the.ts');
+    expect(searchCatalogue(canopy, 'where are', OPTIONS)[0].path).toBe('where/are/the.ts');
+  });
+
   it.each([
     ['power/model', 'path'],
     ['Aerobic', 'title'],

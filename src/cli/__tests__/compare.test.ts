@@ -76,8 +76,28 @@ describe('buildCompare', () => {
     const { text } = buildCompare(TEST_CANOPY, ['docs/idea.md']);
 
     expect(text).toContain('1-Idea');
-    expect(text).toContain('5/20 (2/4)');
+    expect(text).toContain('partial 2/4');
+    expect(text).not.toContain('5/20');
+    expect(text).toContain('unreviewed scores');
     expect(text).toContain('valid:2 clear:3 complete:- stable:-');
+  });
+
+  it('only lets scores or their warnings break ties across fully reviewed peers', () => {
+    const high = { ...TEST_CANOPY.files['docs/standard.md'], validity: 5 };
+    const low = { ...high, validity: 1 };
+    const files = { 'a.md': low, 'b.md': high };
+    const order = (peers: Canopy['files']) =>
+      buildCompare({ ...TEST_CANOPY, files: peers }, Object.keys(peers)).text.split('Trust order:')[1];
+    expect(order(files)).toContain('1. b.md');
+    for (const extra of [
+      { ...high, scoresReviewed: false },
+      { ...high, scoresReviewed: undefined },
+      { ...high, stability: undefined },
+      { authorityLevel: high.authorityLevel },
+    ]) {
+      expect(order({ ...files, 'c.md': extra })).toContain('1. a.md');
+    }
+    expect(order({ ...files, 'c.md': { authorityLevel: 'idea' } })).toContain('1. b.md');
   });
 
   it('normalizes Windows-style path separators before matching canopy entries', () => {

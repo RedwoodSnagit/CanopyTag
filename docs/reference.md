@@ -427,7 +427,17 @@ Quality dimensions use 1 to 5:
 | Completeness | How much of the intended work is done? |
 | Stability | How settled is this design? Will it change soon? |
 
-Authority is hierarchy, not just quality:
+Leave an unsupported dimension blank. Record the observed behavior and
+the file or test that supports it. A test that verifies one edge case says
+little about the design's stability. A short, clear draft may still be a
+proposal. Keep those judgments separate.
+
+`compare` reports partial coverage without assigning zero to missing ratings.
+Within each authority level it uses score warnings and totals to order files
+only when all four scores have been reviewed for every peer. Annotation
+review dates and score approval are independent.
+
+Authority sets precedence within a scope.
 
 | Level | Meaning |
 |-------|---------|

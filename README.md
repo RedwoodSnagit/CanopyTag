@@ -50,6 +50,20 @@ the **Standard**. Start there, then check [the CLI](demo/src/main.py) to see
 what it actually reads. Search rank tells you what matches. Authority tells
 you which source takes precedence when two applicable documents disagree.
 
+For a code question, [trace the sample's 30/25 score](demo/README.md)
+to its stopping rule and regression test. Then try the same approach on
+CanopyTag itself.
+
+```bash
+node bin/canopytag.mjs query --search "How are search candidates ranked?" --limit 3
+node bin/canopytag.mjs context src/shared/catalogue-search.ts
+```
+
+Check the [ranking code](src/shared/catalogue-search.ts) against its
+[tests](src/shared/catalogue-search.test.ts). Stop when you have the rule
+and a test that could disprove your reading. Expand to the caller only
+if your question depends on filtering or output.
+
 To explore visually, run `npm run dev` from the CanopyTag checkout.
 Open [localhost:5180](http://localhost:5180) and choose **Try the Demo**,
 then **Explore the demo**.
