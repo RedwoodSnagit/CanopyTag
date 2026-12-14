@@ -6547,6 +6547,102 @@
           "summary": "Tests focus with grep filenames, empty lists and unknown paths. Checks caption budgets, explicit counts, complete paging, lifecycle warnings, analytics and errors."
         }
       }
+    },
+    {
+      "id": "AM-X0325E47EB2",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T03:15:27.370Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X0A94537AF4 (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Use short captions and a text budget for focus. Support explicit larger pages and clarify where merge drivers apply.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X0A94537AF4",
+        "todo_created_at": "2026-12-14T03:05:54.171Z",
+        "before": {
+          "status": "in_progress"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-14T03:15:27.370Z",
+          "receipts": [
+            {
+              "id": "AR-XDAEBE2E515",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "4e7894a CLI and MCP caption paging, explicit 50-file reads and continuation verified in 57 focused tests.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-14T03:15:27.370Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X1998988B78",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T03:15:28.103Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XA4C465C0CB: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XA4C465C0CB",
+        "before": {
+          "state_line": {
+            "outcome": "Make the first reading pass fit the amount of available text. Verify shared work and PR merge guidance before promotion.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T03:05:53.471Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Focus ranks catalogue or grep paths in a page of short captions. Use a file count for a wider scan and the returned offset to continue. Hosted PRs still need local merge checks.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T03:15:28.093Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-14T03:15:28.093Z"
+        }
+      }
     }
   ]
 }

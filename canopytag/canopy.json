@@ -5621,7 +5621,7 @@
       "id": "PRJ-XA4C465C0CB",
       "name": "Focus after source search",
       "description": "Rank a bounded page of search matches with path and catalogue evidence while retaining unknown files.",
-      "status": "active",
+      "status": "done",
       "owners": [
         {
           "role": "agent",
@@ -5691,7 +5691,7 @@
           "id": "RT-X0A94537AF4",
           "text": "Use short captions and a text budget for focus. Support explicit larger pages and clarify where merge drivers apply.",
           "priority": 2,
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-12-14T03:05:54.171Z",
           "created_by": {
             "role": "agent",
@@ -5713,18 +5713,33 @@
               "role": "agent",
               "name": "codex"
             }
+          ],
+          "completed_at": "2026-12-14T03:15:27.370Z",
+          "receipts": [
+            {
+              "id": "AR-XDAEBE2E515",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "4e7894a CLI and MCP caption paging, explicit 50-file reads and continuation verified in 57 focused tests.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-14T03:15:27.370Z"
+            }
           ]
         }
       ],
       "state_line": {
-        "outcome": "Make the first reading pass fit the amount of available text. Verify shared work and PR merge guidance before promotion.",
+        "outcome": "Focus ranks catalogue or grep paths in a page of short captions. Use a file count for a wider scan and the returned offset to continue. Hosted PRs still need local merge checks.",
         "health": "on_track",
-        "updated_at": "2026-12-14T03:05:53.471Z",
+        "updated_at": "2026-12-14T03:15:28.093Z",
         "updated_by": {
           "role": "agent",
           "name": "GPT-6"
         }
-      }
+      },
+      "completed_at": "2026-12-14T03:15:28.093Z"
     }
   },
   "comment_id_high_water": 15,
