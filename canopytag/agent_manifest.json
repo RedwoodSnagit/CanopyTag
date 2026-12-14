@@ -7094,6 +7094,102 @@
           "summary": "Covers names parsing, Unicode and case collisions, suffix hints, scoped results and paging. A disposable Git checkout verifies that the CLI skips untracked files and creates no catalogue."
         }
       }
+    },
+    {
+      "id": "AM-XA4828BEE16",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T04:28:10.028Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X66C2B9B04C (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Audit tracked file and folder names, display parsed words and the shortest distinguishing path, without renaming or indexing source text.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X66C2B9B04C",
+        "todo_created_at": "2026-12-14T04:16:56.287Z",
+        "before": {
+          "status": "in_progress"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-14T04:28:10.028Z",
+          "receipts": [
+            {
+              "id": "AR-XD6263C8133",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "83abaa1 added the tracked name audit. Build and 33 targeted name, focus and catalogue tests passed.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-14T04:28:10.028Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-XA8CC586DF4",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T04:28:11.305Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XC47E941AE3: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XC47E941AE3",
+        "before": {
+          "state_line": {
+            "outcome": "Check where tracked names are hard to disambiguate before opening files.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T04:16:54.502Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Use names to distinguish similar tracked paths before reading code. Focus and catalogue rankings are unchanged.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T04:28:11.292Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-14T04:28:11.292Z"
+        }
+      }
     }
   ]
 }
