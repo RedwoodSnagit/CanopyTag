@@ -192,7 +192,7 @@ export function registerReadTools(server: McpServer): void {
 
   server.tool(
     'canopytag_focus',
-    'Shortlist paths for a question. Omit paths for catalogue search or supply the complete list from grep. Returns three leads by default. Repeat with the same paths and offset for more. Reads no source text.',
+    'Scan ranked captions for a question. Omit paths for catalogue search or supply the complete list from grep. Defaults to a page of about 2,400 caption characters. Set limit (1–100) for a specific count and repeat with the returned offset for more. Reads no source text.',
     {
       question: z.string().min(1),
       paths: z.array(z.string()).max(MAX_FOCUS_PATHS).optional().describe('Repo-relative filenames only. An empty list returns no hits.'),

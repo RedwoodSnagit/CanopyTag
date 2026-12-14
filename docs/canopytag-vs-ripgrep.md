@@ -44,8 +44,9 @@ rg -l -0 -F buildQuery src | canopytag focus "Which test checks the query comman
   The count covers distinct normalized paths. An empty list cannot trigger a
   broader search. Check the upstream command if it produced nothing.
 - **Evidence.** CanopyTag matches the question against path words, including
-  camel case and underscores, and available authored fields. It prints a
-  short summary and sample matching terms and fields. An unannotated
+  camel case and underscores, and available authored fields. Each caption
+  pairs the path with up to 160 characters of summary or title. Use `--json`
+  for matching terms and fields. An unannotated
   filename can be an excellent lead. The strongest independent path match
   gets a place in the first three if richer cards would push it lower.
 - **Uncertainty.** `no card` means no exact file annotation. `source hit only`
@@ -56,7 +57,11 @@ rg -l -0 -F buildQuery src | canopytag focus "Which test checks the query comman
   lead. They do not prove deployment or choose a winner. A successor in a
   warning is a reference and does not extend the candidate list.
 - **Continuation.** Repeat the same input and question with the suggested
-  `--offset`. `--limit` controls the page size from 1 to 20. In JSON,
+  `--offset`. The default page holds about 2,400 characters of captions.
+  Shorter cards fit more rows. A warning stays with its file even if the
+  first row alone exceeds the budget. Headers and JSON fields are extra.
+  Pass `--limit 50` to scan fifty candidates together. Explicit counts from
+  1 to 100 replace the automatic budget. Each page has at most 100 rows. In JSON,
   `nextOffset` is null at the end. The ordering is computed before paging.
   Start over if the input or catalogue changes.
 

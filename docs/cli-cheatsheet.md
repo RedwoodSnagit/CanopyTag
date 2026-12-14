@@ -25,12 +25,14 @@ canopytag doctor --repo /path/to/repo
 ```sh
 canopytag focus "Where is water quality measured?"
 rg -l -F water src tests | canopytag focus "Which test checks sensor calibration?" --stdin
-rg -l -F water src tests | canopytag focus "Which test checks sensor calibration?" --stdin --offset 3
+rg -l -F water src tests | canopytag focus "Which test checks sensor calibration?" --stdin --limit 50
 ```
 
 Choose one producer and repeat it unchanged for subsequent pages. Use
 `--stdin --null` with `rg -l -0` for NUL separators. Use filenames only,
-relative to the target root. `--limit` defaults to 3 and accepts 1–20.
+relative to the target root. By default, focus fits about 2,400 characters of
+captions per page. Use `--limit 1` through `--limit 100` to choose a file count
+instead. Repeat the same command with the suggested `--offset` for the next page.
 `--json` includes `total`, `matched`, `unannotated`, `results` and
 `nextOffset`. An empty pipe stays empty. Without `--stdin`, only catalogue
 matches are eligible. [Full example and limits](canopytag-vs-ripgrep.md).
@@ -665,9 +667,35 @@ record by record, keeping each branch's new Activity entries together. When
 records truly conflict, it lists the conflicting records and the merge stops
 as usual. The file then holds Git's line merge, usually with conflict
 markers. When the line merge itself was clean, for example the same ID added
-on two cards, there are no markers: fix the listed records before `git add`.
+on two cards, fix the listed records before `git add` even without markers.
 Git does not pass `-X ours` or `-X theirs` to a merge driver, and a Git
 host's merge button never runs local drivers.
+
+### When a pull request reports metadata conflicts
+
+A local merge driver runs in the clone that configured it. GitHub evaluates
+the pull request separately. Two agents can write safely in different
+worktrees and still see a hosted conflict. Checkout locks serialize writes
+to the same metadata file. Shared claims advertise intent. Neither changes
+the commit graph.
+
+On the PR's own branch, start with a clean checkout and fetch the destination.
+Replace `origin/develop` with the actual destination if different.
+
+```sh
+git fetch origin
+git check-attr merge -- canopytag/canopy.json canopytag/agent_manifest.json
+git config --get merge.canopytag.driver
+canopytag merge --preview --theirs origin/develop
+```
+
+Check for `merge: canopytag` on both files and a working driver command.
+If the preview is clean and you own the branch, merge the destination
+locally, inspect the combined diff, run the relevant tests and push the PR
+branch normally. Verify the remote head and the PR status again. A preview
+only compares metadata. Source conflicts, conflicting edits and duplicate IDs
+still require review. Preserve both records when the same old ID names
+different work and check every reference before assigning a replacement.
 
 ## Install Agent Hooks
 

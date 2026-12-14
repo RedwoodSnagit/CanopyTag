@@ -3836,11 +3836,11 @@
       "summary": "Walkthrough for the forest demo. Trace why the sample reports 30/25 from the scoring loop to its regression test. Compare current CLI behavior with a draft import proposal."
     },
     "src/cli/focus.ts": {
-      "summary": "Ranks a small reading list from a question and either catalogue entries or piped grep filenames. Preserves unannotated paths, explicit empty sets, review cues and stable offsets. The MCP tool uses the same builder.",
+      "summary": "Ranks catalogue or grep paths for CLI and MCP. Fits captions and lifecycle warnings to a text budget or explicit file count. Keeps unannotated hits and stable offsets.",
       "feature_id": "cli-tools"
     },
     "src/cli/__tests__/focus.test.ts": {
-      "summary": "Exercises focus with filename pipes, empty lists, unknown paths and pages beyond the regular catalogue cap. Checks visible lifecycle warnings, analytics scope and input errors.",
+      "summary": "Tests focus with grep filenames, empty lists and unknown paths. Checks caption budgets, explicit counts, complete paging, lifecycle warnings, analytics and errors.",
       "feature_id": "cli-tools"
     }
   },
@@ -5621,7 +5621,7 @@
       "id": "PRJ-XA4C465C0CB",
       "name": "Focus after source search",
       "description": "Rank a bounded page of search matches with path and catalogue evidence while retaining unknown files.",
-      "status": "done",
+      "status": "active",
       "owners": [
         {
           "role": "agent",
@@ -5686,18 +5686,45 @@
               "recorded_at": "2026-12-14T02:46:04.413Z"
             }
           ]
+        },
+        {
+          "id": "RT-X0A94537AF4",
+          "text": "Use short captions and a text budget for focus. Support explicit larger pages and clarify where merge drivers apply.",
+          "priority": 2,
+          "status": "in_progress",
+          "created_at": "2026-12-14T03:05:54.171Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm run check:release",
+              "pass": "All tests pass with automatic pages, explicit limits and CLI and MCP checks.",
+              "label": "captions"
+            }
+          ],
+          "acceptance": [
+            "Show compact summaries by default, preserve every path on continuation, and accept a deliberate 50-file read."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
         }
       ],
       "state_line": {
-        "outcome": "Focus ranks catalogue or grep paths, preserves unannotated hits and shows how to continue. Use source search directly for an exact declaration.",
+        "outcome": "Make the first reading pass fit the amount of available text. Verify shared work and PR merge guidance before promotion.",
         "health": "on_track",
-        "updated_at": "2026-12-14T02:46:05.042Z",
+        "updated_at": "2026-12-14T03:05:53.471Z",
         "updated_by": {
           "role": "agent",
           "name": "GPT-6"
         }
-      },
-      "completed_at": "2026-12-14T02:46:05.042Z"
+      }
     }
   },
   "comment_id_high_water": 15,

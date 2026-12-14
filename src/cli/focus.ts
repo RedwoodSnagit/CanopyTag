@@ -10,7 +10,8 @@ import {
 } from './shared.js';
 
 export const MAX_FOCUS_PATHS = 10_000;
-export const MAX_FOCUS_LIMIT = 20;
+export const MAX_FOCUS_LIMIT = 100;
+export const FOCUS_PAGE_CHARS = 2400;
 const MAX_BYTES = 2 * 1024 * 1024;
 
 interface FocusOptions {
@@ -47,9 +48,36 @@ function warnings(card: FileCanopy, day: string): string[] {
   return lines;
 }
 
+interface FocusRow {
+  path: string;
+  annotated: boolean;
+  fields: string[];
+  terms: string[];
+  summary: string;
+  status?: FileCanopy['status'];
+  authority?: FileCanopy['authorityLevel'];
+  review?: string;
+  warnings: string[];
+}
+
+function caption(row: FocusRow, rank: number, matched: number): string {
+  const labels = [
+    !row.annotated && 'no card',
+    row.status && row.status !== 'active' && row.status,
+    row.authority,
+    row.review === 'Review Drift' && 'review drift',
+    row.review === 'Unknown' && 'review unknown',
+    matched > 0 && !row.fields.length && 'source hit only',
+  ].filter(Boolean);
+  const label = labels.length ? ' [' + labels.join(', ') + ']' : '';
+  const summary = row.summary ? ' — ' + row.summary : '';
+  const alerts = row.warnings.map(text => '\n   ! ' + text).join('');
+  return rank + '. ' + row.path + label + summary + alerts;
+}
+
 export function buildFocus(canopy: Canopy, question: string, options: FocusOptions = {}) {
   if (!question.trim()) throw new Error('Supply a question or search term.');
-  const { offset = 0, limit = 3 } = options;
+  const { offset = 0, limit = MAX_FOCUS_LIMIT } = options;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > MAX_FOCUS_LIMIT) {
     throw new Error('Limit must be an integer from 1 to ' + MAX_FOCUS_LIMIT + '.');
   }
@@ -69,26 +97,35 @@ export function buildFocus(canopy: Canopy, question: string, options: FocusOptio
   // Keep even a completely unlabelled source match reachable. Never expand
   // to a neighbour outside the supplied set or use quality as relevance.
   const ordered = [...byPath.keys(), ...(supplied ?? []).filter(file => !byPath.has(file))];
-  const page = ordered.slice(offset, offset + limit);
-  const annotated = page.filter(file => cards.has(file));
-  const dates = options.repoRoot ? fetchGitDates(options.repoRoot, collectFreshnessPaths(
-    annotated.map(file => [file, cards.get(file)!]),
-  )) : undefined;
-  const results = page.map(file => {
+  const results: FocusRow[] = [];
+  const dates = new Map<string, string>();
+  const checked = new Set<string>();
+  let chars = 0;
+  for (const file of ordered.slice(offset, offset + limit)) {
     const hit = byPath.get(file);
     const card = cards.get(file);
-    return {
+    if (options.repoRoot && card?.lastReviewed) {
+      const missing = collectFreshnessPaths([[file, card]]).filter(p => !checked.has(p));
+      for (const p of missing) checked.add(p);
+      for (const [p, date] of fetchGitDates(options.repoRoot, missing)) dates.set(p, date);
+    }
+    const row: FocusRow = {
       path: file,
       annotated: !!card,
       fields: hit?.matchedFields ?? [],
       terms: hit?.matchedTerms.slice(0, 4).map(term => oneLine(term, 36)) ?? [],
-      summary: oneLine(card?.summary || card?.title || '', 110),
+      summary: oneLine(card?.summary || card?.title || '', 160),
       status: card?.status,
       authority: card?.authorityLevel,
       review: card ? freshnessLabel(getFreshnessStatus(file, card, dates)) : undefined,
       warnings: card ? warnings(card, day) : [],
     };
-  });
+    // Explicit file counts override the automatic text budget. Keep the
+    // same boundaries in JSON and MCP, and never split a warning from its row.
+    chars += caption(row, offset + results.length + 1, hits.length).length + 1;
+    if (options.limit === undefined && results.length && chars > FOCUS_PAGE_CHARS) break;
+    results.push(row);
+  }
   const end = offset + results.length;
   return {
     scope: supplied === undefined ? 'catalogue' : 'supplied',
@@ -112,20 +149,7 @@ export function formatFocus(report: ReturnType<typeof buildFocus>): string {
   const lines = [header];
   if (!matched) lines.push('No path or card matches the question. Showing source hits in path order.');
   if (!results.length) lines.push('No paths at this offset.');
-  results.forEach((row, i) => {
-    const labels = [
-      !row.annotated && 'no card',
-      row.status && row.status !== 'active' && row.status,
-      row.authority,
-      row.review === 'Review Drift' && 'review drift',
-      row.review === 'Unknown' && 'review unknown',
-      matched > 0 && !row.fields.length && 'source hit only',
-    ].filter(Boolean);
-    lines.push((offset + i + 1) + '. ' + row.path + (labels.length ? ' [' + labels.join(', ') + ']' : ''));
-    const evidence = row.terms.length ? row.terms.join(', ') + ' · ' + row.fields.slice(0, 2).join(', ') : '';
-    if (row.summary || evidence) lines.push('   ' + [row.summary, evidence].filter(Boolean).join(' · '));
-    for (const warning of row.warnings) lines.push('   ! ' + warning);
-  });
+  results.forEach((row, i) => lines.push(caption(row, offset + i + 1, matched)));
   if (nextOffset !== null) lines.push((total - nextOffset) + ' more · repeat with --offset ' + nextOffset);
   return lines.join('\n');
 }
@@ -153,9 +177,9 @@ async function run() {
     },
   });
   if (values.help) {
-    console.log('canopytag focus "question" [--stdin [--null]] [--limit 3] [--offset 0] [--json] [--repo path]\n' +
+    console.log('canopytag focus "question" [--stdin [--null]] [--limit N] [--offset 0] [--json] [--repo path]\n' +
       'Rank catalogue matches or only the filenames supplied on stdin (rg -l or git grep -l).\n' +
-      'Run from the repository root. Use --null with rg -l -0. Limit 1–20. Inputs up to 10,000 paths and 2 MiB.');
+      'Run from the repository root. Use --null with rg -l -0. Default 2,400 caption characters. --limit 1–100 overrides it. Inputs up to 10,000 paths and 2 MiB.');
     return;
   }
   if (values.null && !values.stdin) throw new Error('--null requires --stdin.');

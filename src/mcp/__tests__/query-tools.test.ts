@@ -24,6 +24,11 @@ describe('MCP query lifecycle disclosure', () => {
     expect(hits.content[0].text).toContain('watershed.ts [no card]');
     expect(hits.content[0].text).not.toContain('external.md');
     expect(hits.content[0].text).toContain('--offset 1');
+    const paths = Array.from({ length: 51 }, (_, n) => 'watershed_' + n + '.ts');
+    const scan = await focus({ question: 'watershed', paths });
+    expect(scan.content[0].text).toContain('4. watershed_');
+    const fifty = await focus({ question: 'watershed', paths, limit: 50 });
+    expect(fifty.content[0].text).toContain('--offset 50');
     const error = await focus({ question: 'watershed', paths: ['../outside'] });
     expect(error.isError).toBe(true);
   });

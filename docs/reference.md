@@ -56,7 +56,7 @@ canopytag ls --sort attention            # files needing attention
 
 canopytag query --feature core           # progressive feature exploration
 canopytag query --feature core --detail 4
-canopytag focus "Where is the cache cleared?"  # up to three leads
+canopytag focus "Where is the cache cleared?"  # scan short captions
 rg -l -F cache src | canopytag focus "Where is the cache cleared?" --stdin
 canopytag query --browse --search "cache" # full summaries grouped by feature
 canopytag query --search "cache invalidation"  # authored catalogue discovery
@@ -219,7 +219,7 @@ or to a client settings file that supports `mcpServers`:
 |------|---------|
 | `canopytag_stats` | Repo counts, authority distribution, open TODOs |
 | `canopytag_ls` | List annotated files by score, authority, or attention |
-| `canopytag_focus` | Rank a question against the catalogue or a supplied array of repo-relative paths. Use `question`, optional `paths`, `offset` and `limit` (1–20, default 3). An empty array stays empty. [Search semantics](canopytag-vs-ripgrep.md) |
+| `canopytag_focus` | Rank a question against the catalogue or a supplied array of repo-relative paths. Use `question`, optional `paths`, `offset` and `limit` (1–100, overrides the default 2,400-character caption budget). An empty array stays empty. [Search semantics](canopytag-vs-ripgrep.md) |
 | `canopytag_query` | Search authored cards, group full summaries by feature with `browse: true`, and follow links |
 | `canopytag_comments` | Read recent comments with author, type, text, file, and feature filters |
 | `canopytag_submit_live_comment` | Stage an attributed, source-anchored comment in the shared inbox |

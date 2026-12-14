@@ -6353,6 +6353,200 @@
           "completed_at": "2026-12-14T02:46:05.042Z"
         }
       }
+    },
+    {
+      "id": "AM-X8302E2E5EC",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T03:05:53.478Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XA4C465C0CB: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XA4C465C0CB",
+        "before": {
+          "state_line": {
+            "outcome": "Focus ranks catalogue or grep paths, preserves unannotated hits and shows how to continue. Use source search directly for an exact declaration.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T02:46:05.042Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-14T02:46:05.042Z"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Make the first reading pass fit the amount of available text. Verify shared work and PR merge guidance before promotion.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T03:05:53.471Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        }
+      }
+    },
+    {
+      "id": "AM-XBF4FA0311B",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T03:05:54.171Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-X0A94537AF4",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Use short captions and a text budget for focus. Support explicit larger pages and clarify where merge drivers apply.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-X0A94537AF4",
+        "todo": {
+          "id": "RT-X0A94537AF4",
+          "text": "Use short captions and a text budget for focus. Support explicit larger pages and clarify where merge drivers apply.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-14T03:05:54.171Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-X9A162EA4EE",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T03:06:02.228Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X0A94537AF4 (open → in_progress)",
+      "fields": [
+        "todos.checks",
+        "todos.status",
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Use short captions and a text budget for focus. Support explicit larger pages and clarify where merge drivers apply.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X0A94537AF4",
+        "todo_created_at": "2026-12-14T03:05:54.171Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm run check:release",
+              "pass": "All tests pass with automatic pages, explicit limits and CLI and MCP checks.",
+              "label": "captions"
+            }
+          ],
+          "status": "in_progress",
+          "acceptance": [
+            "Show compact summaries by default, preserve every path on continuation, and accept a deliberate 50-file read."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X45BEAE2E17",
+      "file": "src/cli/focus.ts",
+      "created_at": "2026-12-14T03:15:10.642Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Ranks catalogue or grep paths for CLI and MCP. Fits captions and lifecycle warnings to a text budget or explicit file count. Keeps unannotated hits and stable offsets."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Ranks a small reading list from a question and either catalogue entries or piped grep filenames. Preserves unannotated paths, explicit empty sets, review cues and stable offsets. The MCP tool uses the same builder."
+        },
+        "after": {
+          "summary": "Ranks catalogue or grep paths for CLI and MCP. Fits captions and lifecycle warnings to a text budget or explicit file count. Keeps unannotated hits and stable offsets."
+        }
+      }
+    },
+    {
+      "id": "AM-X723C0971C3",
+      "file": "src/cli/__tests__/focus.test.ts",
+      "created_at": "2026-12-14T03:15:10.670Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Tests focus with grep filenames, empty lists and unknown paths. Checks caption budgets, explicit counts, complete paging, lifecycle warnings, analytics and errors."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Exercises focus with filename pipes, empty lists, unknown paths and pages beyond the regular catalogue cap. Checks visible lifecycle warnings, analytics scope and input errors."
+        },
+        "after": {
+          "summary": "Tests focus with grep filenames, empty lists and unknown paths. Checks caption budgets, explicit counts, complete paging, lifecycle warnings, analytics and errors."
+        }
+      }
     }
   ]
 }

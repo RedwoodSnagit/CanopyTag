@@ -34,7 +34,7 @@ npm ci
 
 ## Find a starting point
 
-Have a question but no symbol? Start with three matches from the shared map.
+Have a question but no symbol? Scan short captions from the shared map.
 Already have a long file list? Ask the same question within those paths.
 Try both from this checkout.
 
@@ -45,7 +45,8 @@ rg -l -F buildQuery src | node bin/canopytag.mjs focus "Which test checks the qu
 
 Look for [the query tests](src/cli/__tests__/query.test.ts). The second
 command ranks only the filenames from ripgrep. Files without cards remain
-eligible. To see the next page, repeat the pipeline with `--offset 3`.
+eligible. The page fits roughly 2,400 characters of captions. Use `--limit 50`
+for a wider scan or repeat the pipeline with the suggested `--offset`.
 If you already know the declaration, go straight to
 `rg -n 'function buildQuery' src`.
 

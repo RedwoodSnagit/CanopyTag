@@ -51,7 +51,7 @@ describe('focus', () => {
 
   it('shows the scope, separates path evidence from unmatched hits and retains warnings', () => {
     const paths = ['.\\src\\store.ts', 'src/store.ts', 'src/waterTank.ts', 'archive.md', 'other.txt'];
-    const first = buildFocus(canopy, 'water', { paths });
+    const first = buildFocus(canopy, 'water', { paths, limit: 3 });
     expect(first).toMatchObject({ total: 4, matched: 2, unannotated: 2, nextOffset: 3 });
     expect(first.results.find(r => r.path === 'src/waterTank.ts')).toMatchObject({
       annotated: false, fields: ['path'], terms: expect.arrayContaining(['water']),
@@ -77,6 +77,27 @@ describe('focus', () => {
     expect(first.results[0].annotated).toBe(true);
   });
 
+  it('fits the page to the captions and keeps explicit 50-file reads stable', () => {
+    const paths = Array.from({ length: 60 }, (_, i) => 'samples/river_' + i + '.ts');
+    const files = Object.fromEntries(paths.map(p => [p, { summary: 'A measurement. '.repeat(11) }]));
+    const data = { ...canopy, files };
+    const short = buildFocus(canopy, 'river', { paths });
+    const first = buildFocus(data, 'river', { paths });
+    expect(short.results.length).toBeGreaterThan(first.results.length);
+    expect(first.results.length).toBeGreaterThan(3);
+    expect(first.nextOffset).toBe(first.results.length);
+    const rows = formatFocus(first).split('\n').slice(1, -1);
+    expect(rows.length).toBe(first.results.length);
+    expect(rows.join('\n').length).toBeLessThanOrEqual(2400);
+    expect(rows[0]).toContain('A measurement.');
+    const many = buildFocus(data, 'river', { paths, limit: 50 });
+    const second = buildFocus(data, 'river', { paths, offset: first.nextOffset! });
+    expect(many.nextOffset).toBe(50);
+    expect(many.results[first.results.length]).toEqual(second.results[0]);
+    const long = buildFocus(canopy, 'river', { paths: ['river'.repeat(600), 'z.ts'] });
+    expect(long.nextOffset).toBe(1);
+  });
+
   it('can page through more than the normal query cap without dropping or duplicating hits', () => {
     const paths = Array.from({ length: 117 }, (_, i) => 'creek_' + i + '.ts');
     const files = Object.fromEntries(paths.map(p => [p, {}]));
@@ -99,7 +120,7 @@ describe('focus', () => {
     for (const p of ['../a', 'src/../b', 'C:\\temp\\a', '/tmp/a', 'src/a:1:code', 'src/a\nb', '\0']) {
       expect(() => buildFocus(canopy, 'x', { paths: [p] })).toThrow('filenames');
     }
-    for (const limit of [0, -1, 1.5, 21, NaN]) expect(() => buildFocus(canopy, 'x', { limit })).toThrow();
+    for (const limit of [0, -1, 1.5, 101, NaN]) expect(() => buildFocus(canopy, 'x', { limit })).toThrow();
     expect(() => buildFocus(canopy, ' ')).toThrow();
     expect(() => buildFocus(canopy, 'x', { offset: -1 })).toThrow();
     expect(() => buildFocus(canopy, 'x', { paths: Array(MAX_FOCUS_PATHS + 1).fill('a') })).toThrow();
