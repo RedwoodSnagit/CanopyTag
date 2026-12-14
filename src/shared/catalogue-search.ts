@@ -144,6 +144,12 @@ export function searchCatalogue(
   return rankDocuments(canopy, query, { asOfDate: options.asOfDate, limit: boundedLimit(options.limit) });
 }
 
+/** Keep the filename audit and focus index on the same path representation. */
+export function focusPathText(filePath: string): string {
+  const words = filePath.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+  return words === filePath ? filePath : filePath + ' ' + words;
+}
+
 /** Rank the whole supplied set before paging. A filename can be the only
  * available evidence, so also index its individual identifier words. */
 export function rankFocusMatches(
@@ -159,10 +165,7 @@ function rankDocuments(
   if (!query.trim()) return [];
   const documents = Object.entries(canopy.files).map(([filePath, fc]) => {
     const doc = buildSearchDocument(canopy, filePath, fc, asOfDate);
-    if (focus) {
-      const words = filePath.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
-      if (words !== filePath) doc.path += ' ' + words;
-    }
+    if (focus) doc.path = focusPathText(filePath);
     return doc;
   });
 

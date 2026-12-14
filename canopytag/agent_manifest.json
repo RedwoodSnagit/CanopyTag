@@ -6904,6 +6904,196 @@
           "completed_at": "2026-12-14T03:48:26.374Z"
         }
       }
+    },
+    {
+      "id": "AM-X7B339ACF72",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T04:16:54.521Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XC47E941AE3: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XC47E941AE3",
+        "before": {
+          "state_line": {
+            "outcome": "Health and query show partial ratings. Compare requires reviewed, complete peer groups for score ordering. Project lists can load without Activity history.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T03:48:26.374Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-14T03:48:26.374Z"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Check where tracked names are hard to disambiguate before opening files.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T04:16:54.502Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        }
+      }
+    },
+    {
+      "id": "AM-XF835A3CE9F",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T04:16:56.287Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-X66C2B9B04C",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Audit tracked file and folder names, display parsed words and the shortest distinguishing path, without renaming or indexing source text.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-X66C2B9B04C",
+        "todo": {
+          "id": "RT-X66C2B9B04C",
+          "text": "Audit tracked file and folder names, display parsed words and the shortest distinguishing path, without renaming or indexing source text.",
+          "priority": 3,
+          "status": "open",
+          "created_at": "2026-12-14T04:16:56.287Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-XEA63913383",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T04:17:04.548Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X66C2B9B04C (open → in_progress)",
+      "fields": [
+        "todos.checks",
+        "todos.status",
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Audit tracked file and folder names, display parsed words and the shortest distinguishing path, without renaming or indexing source text.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X66C2B9B04C",
+        "todo_created_at": "2026-12-14T04:16:56.287Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm test -- --run src/cli/__tests__/names.test.ts",
+              "pass": "Collisions, scope, parsing and non-mutating behavior are exercised.",
+              "label": "names"
+            }
+          ],
+          "status": "in_progress",
+          "acceptance": [
+            "Audit files and directory names, explain one path, preserve names and return bounded text or JSON."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X0BCDE7E25D",
+      "file": "src/cli/names.ts",
+      "created_at": "2026-12-14T04:27:46.133Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Find ambiguous tracked file and directory names before opening source. The names command compares parsed words with focus path tokens and gives the shortest literal suffix that distinguishes a peer. It needs only the Git index."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Find ambiguous tracked file and directory names before opening source. The names command compares parsed words with focus path tokens and gives the shortest literal suffix that distinguishes a peer. It needs only the Git index."
+        }
+      }
+    },
+    {
+      "id": "AM-XD3F3751FAE",
+      "file": "src/cli/__tests__/names.test.ts",
+      "created_at": "2026-12-14T04:27:46.192Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Covers names parsing, Unicode and case collisions, suffix hints, scoped results and paging. A disposable Git checkout verifies that the CLI skips untracked files and creates no catalogue."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Covers names parsing, Unicode and case collisions, suffix hints, scoped results and paging. A disposable Git checkout verifies that the CLI skips untracked files and creates no catalogue."
+        }
+      }
     }
   ]
 }

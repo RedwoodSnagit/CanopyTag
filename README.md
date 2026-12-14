@@ -50,6 +50,11 @@ for a wider scan or repeat the pipeline with the suggested `--offset`.
 If you already know the declaration, go straight to
 `rg -n 'function buildQuery' src`.
 
+If the filename itself is ambiguous, try
+`node bin/canopytag.mjs names --explain src/backend/lib/agent-manifest.ts`.
+It shows which path components distinguish matching names and how the name
+splits into search terms. [Audit tracked names](docs/cli-cheatsheet.md#audit-tracked-names).
+
 [Choosing between grep, focus and context](docs/canopytag-vs-ripgrep.md)
 
 ## Try the demo

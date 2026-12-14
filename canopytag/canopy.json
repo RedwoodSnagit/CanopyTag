@@ -3842,6 +3842,12 @@
     "src/cli/__tests__/focus.test.ts": {
       "summary": "Tests focus with grep filenames, empty lists and unknown paths. Checks caption budgets, explicit counts, complete paging, lifecycle warnings, analytics and errors.",
       "feature_id": "cli-tools"
+    },
+    "src/cli/names.ts": {
+      "summary": "Find ambiguous tracked file and directory names before opening source. The names command compares parsed words with focus path tokens and gives the shortest literal suffix that distinguishes a peer. It needs only the Git index."
+    },
+    "src/cli/__tests__/names.test.ts": {
+      "summary": "Covers names parsing, Unicode and case collisions, suffix hints, scoped results and paging. A disposable Git checkout verifies that the CLI skips untracked files and creates no catalogue."
     }
   },
   "directories": {
@@ -5541,7 +5547,7 @@
       "id": "PRJ-XC47E941AE3",
       "name": "Finding the right evidence",
       "description": "Test how a short question leads to the current implementation. Use the forest demo and this repository to show when a rating can help decide between files.",
-      "status": "done",
+      "status": "active",
       "owners": [
         {
           "role": "agent",
@@ -5646,18 +5652,45 @@
               "recorded_at": "2026-12-14T03:48:24.885Z"
             }
           ]
+        },
+        {
+          "id": "RT-X66C2B9B04C",
+          "text": "Audit tracked file and folder names, display parsed words and the shortest distinguishing path, without renaming or indexing source text.",
+          "priority": 3,
+          "status": "in_progress",
+          "created_at": "2026-12-14T04:16:56.287Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm test -- --run src/cli/__tests__/names.test.ts",
+              "pass": "Collisions, scope, parsing and non-mutating behavior are exercised.",
+              "label": "names"
+            }
+          ],
+          "acceptance": [
+            "Audit files and directory names, explain one path, preserve names and return bounded text or JSON."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
         }
       ],
       "state_line": {
-        "outcome": "Health and query show partial ratings. Compare requires reviewed, complete peer groups for score ordering. Project lists can load without Activity history.",
+        "outcome": "Check where tracked names are hard to disambiguate before opening files.",
         "health": "on_track",
-        "updated_at": "2026-12-14T03:48:26.374Z",
+        "updated_at": "2026-12-14T04:16:54.502Z",
         "updated_by": {
           "role": "agent",
           "name": "GPT-6"
         }
-      },
-      "completed_at": "2026-12-14T03:48:26.374Z"
+      }
     },
     "PRJ-XA4C465C0CB": {
       "id": "PRJ-XA4C465C0CB",

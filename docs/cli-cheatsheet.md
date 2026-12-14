@@ -41,6 +41,38 @@ matches are eligible. [Full example and limits](canopytag-vs-ripgrep.md).
 canopytag_focus({ question: "Which test checks calibration?", paths: ["src/sensor.ts", "tests/sensor.test.ts"] })
 ```
 
+## Audit tracked names
+
+```bash
+canopytag names --scope src
+canopytag names --kind directory --limit 20 --json
+canopytag names --explain src/backend/lib/agent-manifest.ts
+```
+
+Use a repository-relative path. This read-only CLI command lists names in
+the Git index and infers their parent directories. It works without a
+catalogue, reads no source text and never renames anything. Untracked files
+and the contents of submodules are outside its scope.
+
+- **Path collision** flags distinct paths that match after Unicode NFC
+  normalization and lowercasing. Confirm on the target filesystem.
+- **Spelling variants** and **same name** group names by parsed words,
+  separately for directories and for each final file extension. A repeated
+  name can be intentional. The shortest distinguishing literal suffix
+  within the group helps you select the right path. A leading `./` anchors
+  a path to the root.
+- **Joined words** highlights words such as `server` in `HTTPServer.ts`
+  that lack an exact token in the path indexed by focus. A caption or
+  another search strategy can still find the file.
+
+Use `--scope` to compare within one subtree, `--kind file` or
+`--kind directory` to filter, and `--explain` for one path and its peers.
+The default page has ten groups. Use `--limit 1` through `--limit 100`
+and the suggested `--offset` for more. Groups show up to four examples.
+JSON includes counts, group totals, examples and `nextOffset`. Paths can
+appear under multiple findings. Check the actual files before deciding
+whether to add a caption, improve a name or leave it alone.
+
 ## Search Then Enrich
 
 Start with `canopytag query --search "How are search candidates ranked?" --limit 3`.

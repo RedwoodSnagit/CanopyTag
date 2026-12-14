@@ -46,6 +46,7 @@ const COMMANDS = {
   ls:        join(cliDir, 'ls.ts'),
   query:     join(cliDir, 'query.ts'),
   focus:     join(cliDir, 'focus.ts'),
+  names:     join(cliDir, 'names.ts'),
   context:   join(cliDir, 'context.ts'),
   compare:   join(cliDir, 'compare.ts'),
   tags:      join(cliDir, 'tags.ts'),
@@ -76,6 +77,7 @@ Commands:
   ls          List annotated files sorted by authority/scores/attention
   query       Authored catalogue search and relationship exploration
   focus       Rank a short page from the catalogue or piped grep paths
+  names       Audit tracked file and directory names for ambiguity and search gaps
   context     Compact context block for files or features
   compare     Compare authority, quality, review status, and trust order
   tags        Browse tags and report tag hygiene

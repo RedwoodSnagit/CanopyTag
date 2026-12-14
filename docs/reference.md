@@ -57,6 +57,8 @@ canopytag ls --sort attention            # files needing attention
 canopytag query --feature core           # progressive feature exploration
 canopytag query --feature core --detail 4
 canopytag focus "Where is the cache cleared?"  # scan short captions
+canopytag names --scope src --kind directory   # compare tracked names
+canopytag names --explain src/config.ts        # inspect words and peers
 rg -l -F cache src | canopytag focus "Where is the cache cleared?" --stdin
 canopytag query --browse --search "cache" # full summaries grouped by feature
 canopytag query --search "cache invalidation"  # authored catalogue discovery
