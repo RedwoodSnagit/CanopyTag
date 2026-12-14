@@ -6257,6 +6257,102 @@
           "summary": "Registers MCP reads using the CLI builders for focus over supplied paths, ranked catalogue discovery, full-summary browse, context, trust, comments, projects, status, coverage, maintenance and relationships."
         }
       }
+    },
+    {
+      "id": "AM-X5EF3817CB3",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T02:46:04.413Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X565C1F8985 (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Focus a question on paths returned by grep, with CLI and MCP support, review cues and complete paging.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X565C1F8985",
+        "todo_created_at": "2026-12-14T02:36:49.657Z",
+        "before": {
+          "status": "in_progress"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-14T02:46:04.413Z",
+          "receipts": [
+            {
+              "id": "AR-X268716BFA4",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "6c55789 implements CLI and MCP focus. 56 focused tests passed, including real filename pipes, path preservation beyond 100 results and a check against the documented example.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-14T02:46:04.413Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-XD1BDD7DFA7",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T02:46:05.050Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XA4C465C0CB: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XA4C465C0CB",
+        "before": {
+          "state_line": {
+            "outcome": "Focus ranks supplied paths and retains files without cards. Verify the published examples and full release checks.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T02:44:55.709Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Focus ranks catalogue or grep paths, preserves unannotated hits and shows how to continue. Use source search directly for an exact declaration.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T02:46:05.042Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-14T02:46:05.042Z"
+        }
+      }
     }
   ]
 }

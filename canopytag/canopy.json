@@ -5621,7 +5621,7 @@
       "id": "PRJ-XA4C465C0CB",
       "name": "Focus after source search",
       "description": "Rank a bounded page of search matches with path and catalogue evidence while retaining unknown files.",
-      "status": "active",
+      "status": "done",
       "owners": [
         {
           "role": "agent",
@@ -5649,7 +5649,7 @@
           "id": "RT-X565C1F8985",
           "text": "Focus a question on paths returned by grep, with CLI and MCP support, review cues and complete paging.",
           "priority": 2,
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-12-14T02:36:49.657Z",
           "created_by": {
             "role": "agent",
@@ -5671,18 +5671,33 @@
               "role": "agent",
               "name": "codex"
             }
+          ],
+          "completed_at": "2026-12-14T02:46:04.413Z",
+          "receipts": [
+            {
+              "id": "AR-X268716BFA4",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "6c55789 implements CLI and MCP focus. 56 focused tests passed, including real filename pipes, path preservation beyond 100 results and a check against the documented example.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-14T02:46:04.413Z"
+            }
           ]
         }
       ],
       "state_line": {
-        "outcome": "Focus ranks supplied paths and retains files without cards. Verify the published examples and full release checks.",
+        "outcome": "Focus ranks catalogue or grep paths, preserves unannotated hits and shows how to continue. Use source search directly for an exact declaration.",
         "health": "on_track",
-        "updated_at": "2026-12-14T02:44:55.709Z",
+        "updated_at": "2026-12-14T02:46:05.042Z",
         "updated_by": {
           "role": "agent",
           "name": "GPT-6"
         }
-      }
+      },
+      "completed_at": "2026-12-14T02:46:05.042Z"
     }
   },
   "comment_id_high_water": 15,
