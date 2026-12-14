@@ -1,7 +1,8 @@
 # forest_repo_demo
 
 Why does this forest report show **30/25**? Follow one question from a
-search result to a test. Run these commands from the CanopyTag checkout.
+search result to a test. Run these commands from the CanopyTag source checkout.
+The test files are included in Git and omitted from the npm package.
 
 ```sh
 python -m demo.src.main demo/sample-observations.json

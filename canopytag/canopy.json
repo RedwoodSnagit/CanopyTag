@@ -5499,7 +5499,7 @@
       "id": "PRJ-XC47E941AE3",
       "name": "Finding the right evidence",
       "description": "Test how a short question leads to the current implementation. Use the forest demo and this repository to show when a rating can help decide between files.",
-      "status": "active",
+      "status": "done",
       "owners": [
         {
           "role": "agent",
@@ -5525,7 +5525,7 @@
           "id": "RT-X75D48F0D47",
           "text": "Reduce noise in question searches, show gaps in score coverage and trace a forest report to code and tests.",
           "priority": 2,
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-12-14T00:32:47.568Z",
           "created_by": {
             "role": "agent",
@@ -5547,18 +5547,33 @@
               "role": "agent",
               "name": "codex"
             }
+          ],
+          "completed_at": "2026-12-14T00:40:33.467Z",
+          "receipts": [
+            {
+              "id": "AR-XBE48E516A0",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "01cd2cd passed the release checks and all six forest tests. Both documented questions surface an implementation and its test in three results.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-14T00:40:33.467Z"
+            }
           ]
         }
       ],
       "state_line": {
-        "outcome": "The forest walkthrough and search and comparison changes have focused test coverage. Verify the full release candidate before promotion.",
+        "outcome": "The checkout and forest demo now test question-to-code navigation. Compare shows partial coverage and uses only complete, reviewed ratings to break ties.",
         "health": "on_track",
-        "updated_at": "2026-12-14T00:37:13.962Z",
+        "updated_at": "2026-12-14T00:40:34.402Z",
         "updated_by": {
           "role": "agent",
           "name": "GPT-6"
         }
-      }
+      },
+      "completed_at": "2026-12-14T00:40:34.402Z"
     }
   },
   "comment_id_high_water": 15,

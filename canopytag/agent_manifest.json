@@ -5834,6 +5834,102 @@
           }
         }
       }
+    },
+    {
+      "id": "AM-XDB65AAFEF2",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T00:40:33.467Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X75D48F0D47 (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Reduce noise in question searches, show gaps in score coverage and trace a forest report to code and tests.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X75D48F0D47",
+        "todo_created_at": "2026-12-14T00:32:47.568Z",
+        "before": {
+          "status": "in_progress"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-14T00:40:33.467Z",
+          "receipts": [
+            {
+              "id": "AR-XBE48E516A0",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "01cd2cd passed the release checks and all six forest tests. Both documented questions surface an implementation and its test in three results.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-14T00:40:33.467Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X8ABD1751CD",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T00:40:34.414Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XC47E941AE3: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XC47E941AE3",
+        "before": {
+          "state_line": {
+            "outcome": "The forest walkthrough and search and comparison changes have focused test coverage. Verify the full release candidate before promotion.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T00:37:13.962Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "The checkout and forest demo now test question-to-code navigation. Compare shows partial coverage and uses only complete, reviewed ratings to break ties.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T00:40:34.402Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-14T00:40:34.402Z"
+        }
+      }
     }
   ]
 }
