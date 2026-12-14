@@ -33,6 +33,7 @@ function statusIcon(status: AuthorityHealth['status']): string {
     case 'healthy': return '  ';
     case 'underscored': return '!!';
     case 'promotion-candidate': return '^^';
+    case 'partial': return '..';
     case 'unscored': return '??';
   }
 }
@@ -72,32 +73,36 @@ export function buildHealth(
     return 'All annotated files with authority levels are healthy.';
   }
 
-  // Sort: problems first (underscored, then promotion candidates, then unscored, then healthy)
-  const statusOrder: Record<string, number> = { underscored: 0, 'promotion-candidate': 1, unscored: 2, healthy: 3 };
+  // Show complete mismatches before gaps in rating coverage.
+  const statusOrder: Record<string, number> = { underscored: 0, 'promotion-candidate': 1, partial: 2, unscored: 3, healthy: 4 };
   results.sort((a, b) => (statusOrder[a.health.status] ?? 9) - (statusOrder[b.health.status] ?? 9));
 
   if (results.length > 0) {
     const fileCol = Math.max(4, ...results.map(r => r.file.length));
 
-    lines.push(`${''.padEnd(2)}  ${'FILE'.padEnd(fileCol)}  AUTH           SCORE  EXPECTED`);
-    lines.push('-'.repeat(2 + 2 + fileCol + 2 + 13 + 2 + 5 + 2 + 8));
+    lines.push(`${''.padEnd(2)}  ${'FILE'.padEnd(fileCol)}  AUTH           SCORE  EXPECTED  RATING COVERAGE`);
+    lines.push('-'.repeat(lines[lines.length - 1].length));
 
     for (const { file, health } of results) {
       const icon = statusIcon(health.status);
-      const scoreStr = health.status === 'unscored' ? '  -' : String(health.aggregate).padStart(3);
-      const rangeStr = `${health.expectedRange[0]}-${health.expectedRange[1]}`;
+      const complete = health.scoredCount === 4;
+      const scoreStr = complete ? String(health.aggregate).padStart(5) : '    -';
+      const rangeStr = complete ? health.expectedRange.join('-') : '-';
+      const review = canopy.files[file].scoresReviewed === true ? 'reviewed' : 'unreviewed';
+      const coverage = health.scoredCount ? `${health.scoredCount}/4 ${review}` : '0/4';
       lines.push(
-        `${icon}  ${file.padEnd(fileCol)}  ${health.authorityLevel.padEnd(13)}  ${scoreStr}  ${rangeStr}`
+        `${icon}  ${file.padEnd(fileCol)}  ${health.authorityLevel.padEnd(13)}  ${scoreStr}  ${rangeStr.padEnd(8)}  ${coverage}`
       );
     }
   }
 
   // Summary
-  const counts = { underscored: 0, 'promotion-candidate': 0, unscored: 0, healthy: 0 };
+  const counts = { underscored: 0, 'promotion-candidate': 0, partial: 0, unscored: 0, healthy: 0 };
   for (const { health } of results) counts[health.status]++;
   const parts: string[] = [];
   if (counts.underscored > 0) parts.push(`${counts.underscored} underscored`);
   if (counts['promotion-candidate'] > 0) parts.push(`${counts['promotion-candidate']} promotion candidates`);
+  if (counts.partial > 0) parts.push(`${counts.partial} partial`);
   if (counts.unscored > 0) parts.push(`${counts.unscored} unscored`);
   if (parts.length > 0) lines.push(`\n${parts.join(', ')}`);
 

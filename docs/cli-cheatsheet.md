@@ -118,6 +118,11 @@ Among files with the same authority, score warnings and totals break ties
 only if every peer has four reviewed ratings. Otherwise those values remain
 visible for inspection. Ties then use fewer open TODOs and alphabetical path.
 
+Use `health` to inspect rating coverage. A partial row like `1/4` has one
+recorded dimension and no comparable total. An absent score review flag
+means unreviewed. Feature context lists the sample size for each average
+and identifies a weakest dimension only with full coverage.
+
 Check scope and lifecycle before following the displayed trust order.
 `compare` sorts by authored authority first, so a superseded entry can still
 appear above an active source.

@@ -19,6 +19,19 @@ describe('checkAuthorityHealth', () => {
     });
   });
 
+  it('reserves authority bands for complete ratings regardless of subtotal', () => {
+    const card = { authorityLevel: 'idea' as const };
+    expect(checkAuthorityHealth(card)?.status).toBe('unscored');
+    expect(checkAuthorityHealth({ authorityLevel: 'standard', stability: 5 }))
+      .toMatchObject({ status: 'partial', scoredCount: 1 });
+    const partial = { ...card, completeness: 5, clarity: 5, validity: 5, scoresReviewed: true };
+    expect(checkAuthorityHealth(partial)).toMatchObject({ status: 'partial', scoredCount: 3 });
+    expect(checkAuthorityHealth({ ...partial, stability: 4 })?.status).toBe('promotion-candidate');
+    expect(checkAuthorityHealth({
+      authorityLevel: 'standard', validity: 1, clarity: 1, completeness: 1, stability: 1,
+    })?.status).toBe('underscored');
+  });
+
   it('rejects non-canonical authority values', () => {
     const health = checkAuthorityHealth({
       authorityLevel: 'exploration',

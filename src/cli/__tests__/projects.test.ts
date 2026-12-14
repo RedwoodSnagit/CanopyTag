@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import type { Canopy } from '../../shared/types.js';
 import { buildContext } from '../context.js';
 import { buildProjectDetail, buildProjects, findProject } from '../projects.js';
@@ -106,6 +110,27 @@ describe('project reads', () => {
     expect(projectTodo).toMatchObject({ scope: 'PRJ-001', scopeKind: 'project' });
     expect(canopy.files['src/a.ts'].todos).toBeUndefined();
     expect(buildTodos(canopy, {}, { project: 'PRJ-001' })).toContain('project');
+  });
+
+  it('reads Activity only for project detail', { timeout: 30_000 }, () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'canopy-projects-'));
+    try {
+      const dir = path.join(root, 'canopytag');
+      fs.mkdirSync(dir);
+      fs.writeFileSync(path.join(dir, 'canopy.json'), JSON.stringify(canopy));
+      fs.writeFileSync(path.join(dir, 'agent_manifest.json'), '{"entries":false}');
+      const run = (...args: string[]) => spawnSync(process.execPath, [
+        path.resolve('bin/canopytag.mjs'), 'projects', ...args,
+      ], { cwd: root, env: { ...process.env, REPO_ROOT: root }, encoding: 'utf8' });
+      const list = run();
+      expect(list.status, list.stderr).toBe(0);
+      expect(list.stdout).toContain('PRJ-001');
+      const detail = run('PRJ-001');
+      expect(detail.status).not.toBe(0);
+      expect(detail.stderr).toContain('Invalid agent_manifest.json');
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it('keeps project-only repositories visible in orientation stats', () => {

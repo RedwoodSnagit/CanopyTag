@@ -259,11 +259,10 @@ function run(): void {
   const repoOption = values.repo as string | undefined;
   const repoRoot = resolveRepoRoot(repoOption);
   const canopy = readCanopy(resolveCanopyPath(repoOption));
-  const manifest = readAgentManifest(resolveAgentManifestPath(repoRoot));
   const claims = readActiveWork(resolveActiveWorkPath(repoRoot)).claims;
   try {
     console.log(positionals[0]
-      ? buildProjectDetail(canopy, positionals[0], manifest, claims)
+      ? buildProjectDetail(canopy, positionals[0], readAgentManifest(resolveAgentManifestPath(repoRoot)), claims)
       : buildProjects(canopy, {
           status,
           all: values.all as boolean | undefined,

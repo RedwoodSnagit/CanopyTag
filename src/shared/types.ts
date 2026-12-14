@@ -369,7 +369,8 @@ export interface AuthorityHealth {
   authorityLevel: AuthorityLevel;
   expectedRange: [number, number];  // min/max aggregate for this authority
   aggregate: number;                // sum of validity + clarity + completeness + stability (0-20)
-  status: 'healthy' | 'underscored' | 'promotion-candidate' | 'unscored';
+  scoredCount: number;               // compare against expectedRange only at 4/4
+  status: 'healthy' | 'underscored' | 'promotion-candidate' | 'partial' | 'unscored';
 }
 
 const AUTHORITY_EXPECTED: Record<AuthorityLevel, [number, number]> = {
@@ -391,25 +392,21 @@ export function checkAuthorityHealth(fc: FileCanopy): AuthorityHealth | null {
   const range = AUTHORITY_EXPECTED[level];
   const scores = [fc.validity, fc.clarity, fc.completeness, fc.stability];
   const defined = scores.filter((s): s is number => s != null);
-  if (defined.length === 0) {
-    return {
-      authorityLevel: fc.authorityLevel,
-      expectedRange: range,
-      aggregate: 0,
-      status: 'unscored',
-    };
-  }
   const aggregate = defined.reduce((a, b) => a + b, 0);
   const [min, max] = range;
   let status: AuthorityHealth['status'];
-  if (aggregate < min) {
+  if (!defined.length) {
+    status = 'unscored';
+  } else if (defined.length < scores.length) {
+    status = 'partial';
+  } else if (aggregate < min) {
     status = 'underscored';  // red flag: spec is unclear/unstable
   } else if (aggregate > max && fc.authorityLevel !== 'standard') {
     status = 'promotion-candidate';  // idea scoring like a guideline
   } else {
     status = 'healthy';
   }
-  return { authorityLevel: fc.authorityLevel, expectedRange: [min, max], aggregate, status };
+  return { authorityLevel: level, expectedRange: [min, max], aggregate, scoredCount: defined.length, status };
 }
 
 export type FeaturePromotionStatus = 'seed' | 'emerging' | 'endorsed' | 'retired';

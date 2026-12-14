@@ -440,6 +440,11 @@ Within each authority level it uses score warnings and totals to order files
 only when all four scores have been reviewed for every peer. Annotation
 review dates and score approval are independent.
 
+The health report compares only complete totals with the expected band for
+each authority. Partial rows show how many dimensions are present. Missing
+review flags mean the ratings are unconfirmed. A band mismatch asks for
+inspection. Changing a file's authority requires evidence of its role.
+
 Authority sets precedence within a scope.
 
 | Level | Meaning |

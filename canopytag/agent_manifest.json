@@ -6643,6 +6643,171 @@
           "completed_at": "2026-12-14T03:15:28.093Z"
         }
       }
+    },
+    {
+      "id": "AM-X7DF13B6597",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T03:46:16.225Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XC47E941AE3: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XC47E941AE3",
+        "before": {
+          "state_line": {
+            "outcome": "The checkout and forest demo now test question-to-code navigation. Compare shows partial coverage and uses only complete, reviewed ratings to break ties.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T00:40:34.402Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-14T00:40:34.402Z"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Check score coverage and load Activity only for project reads that use it.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T03:46:16.217Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        }
+      }
+    },
+    {
+      "id": "AM-X7E283F4D75",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T03:46:16.892Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-X3D92EAFB4B",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Separate incomplete ratings from authority mismatches, show score review scope and skip the unused Activity read on project lists.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-X3D92EAFB4B",
+        "todo": {
+          "id": "RT-X3D92EAFB4B",
+          "text": "Separate incomplete ratings from authority mismatches, show score review scope and skip the unused Activity read on project lists.",
+          "priority": 3,
+          "status": "open",
+          "created_at": "2026-12-14T03:46:16.892Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-XDC495875CF",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T03:46:28.552Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X3D92EAFB4B (open → in_progress)",
+      "fields": [
+        "todos.checks",
+        "todos.status",
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Separate incomplete ratings from authority mismatches, show score review scope and skip the unused Activity read on project lists.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X3D92EAFB4B",
+        "todo_created_at": "2026-12-14T03:46:16.892Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm run check:release",
+              "pass": "Health, context and project regression cases pass along with the public release checks.",
+              "label": "coverage"
+            }
+          ],
+          "status": "in_progress",
+          "acceptance": [
+            "Partial scores never trigger aggregate mismatch flags. Project lists tolerate missing or malformed Activity history while details still validate it."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X843A6C4D7D",
+      "file": "src/cli/health.ts",
+      "created_at": "2026-12-14T03:48:14.470Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Shows rating coverage, review status and lifecycle warnings. Only complete four-dimension totals are checked against the expected range for each authority."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Surfaces files where declared authority doesn't match quality scores. !! = underscored (spec with low quality — red flag). ^^ = promotion candidate (idea scoring like a guideline). ?? = unscored (has authority but no scores). Uses checkAuthorityHealth() from types.ts. Compact output sized for a prompt window."
+        },
+        "after": {
+          "summary": "Shows rating coverage, review status and lifecycle warnings. Only complete four-dimension totals are checked against the expected range for each authority."
+        }
+      }
     }
   ]
 }

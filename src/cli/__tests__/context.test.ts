@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { buildHealth } from '../health';
+import { buildQuery } from '../query';
 import { getDimensionWarnings, buildContext, parseContextArgs } from '../context';
 import type { Canopy, FileCanopy } from '../../shared/types';
 
@@ -193,6 +195,27 @@ describe('buildContext — file mode', () => {
     expect(out).toContain('⚠ completeness: 2/5 — below 3 expected for specification');
     expect(out).not.toContain('⚠ validity');  // 5 is above threshold
     expect(out).not.toContain('⚠ clarity');   // 4 is above threshold
+  });
+
+  it('distinguishes missing review flags from unrated files across reads', () => {
+    const data: Canopy = { ...TEST_CANOPY, files: {
+      'one.ts': { featureId: 'engine', authorityLevel: 'specification', validity: 5 },
+      'none.ts': { featureId: 'engine', authorityLevel: 'idea', scoresReviewed: false },
+      'other.ts': { featureId: 'engine', authorityLevel: 'idea', stability: 2, scoresReviewed: true },
+    } };
+    expect(buildContext(data, { file: 'one.ts' })).toContain('scores not human-reviewed');
+    expect(buildContext(data, { file: 'none.ts' })).not.toContain('scores not human-reviewed');
+    const group = buildContext(data, { feature: 'engine' });
+    expect(group).toContain('1/3 files have unreviewed scores');
+    expect(group).toContain('validity: 5.0 (1/3)');
+    expect(group).not.toContain('Weakest dimension');
+    const report = buildHealth(data, {}, false);
+    expect(report).toContain('1/4 unreviewed');
+    expect(report).toContain('2 partial, 1 unscored');
+    expect(report).not.toContain('12-20');
+    const query = buildQuery(data, { feature: 'engine' }, { detail: 2 }).text;
+    expect(query).toContain('partial ratings 1/4 (unreviewed)');
+    expect(query).not.toContain('underscored');
   });
 
   it('shows unreviewed scores warning', () => {

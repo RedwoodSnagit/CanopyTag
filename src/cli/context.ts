@@ -42,6 +42,10 @@ const DIMENSION_MINIMUMS: Record<AuthorityLevel, number> = {
 const DIMENSION_NAMES = ['validity', 'clarity', 'completeness', 'stability'] as const;
 type DimensionName = typeof DIMENSION_NAMES[number];
 
+function hasUnreviewedScores(fc: FileCanopy): boolean {
+  return fc.scoresReviewed !== true && DIMENSION_NAMES.some(dim => fc[dim] != null);
+}
+
 export interface DimensionWarning {
   dimension: DimensionName;
   score: number;
@@ -172,12 +176,8 @@ function renderFileContext(
   }
 
   // Unreviewed scores flag
-  if (fc.scoresReviewed === false && fc.authorityLevel) {
-    const scores = [fc.validity, fc.clarity, fc.completeness, fc.stability];
-    const hasScores = scores.some(s => s != null);
-    if (hasScores) {
-      lines.push(`  ⚠ scores not human-reviewed`);
-    }
+  if (hasUnreviewedScores(fc)) {
+    lines.push('  ⚠ scores not human-reviewed');
   }
 
   // Findings (finding-type comments — surfaces surprises prominently)
@@ -373,7 +373,7 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
           dimTotals[dim].count++;
         }
       }
-      if (fc.scoresReviewed === false) unreviewedCount++;
+      if (hasUnreviewedScores(fc)) unreviewedCount++;
       totalWarnings += getDimensionWarnings(fc).length;
     }
 
@@ -384,7 +384,7 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
       const { sum, count } = dimTotals[dim];
       if (count > 0) {
         const avg = sum / count;
-        dimSummaryParts.push(`${dim}: ${avg.toFixed(1)}`);
+        dimSummaryParts.push(`${dim}: ${avg.toFixed(1)} (${count}/${featureFiles.length})`);
         if (!weakest || avg < weakest.avg) {
           weakest = { dim, avg };
         }
@@ -393,7 +393,7 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
     if (dimSummaryParts.length > 0) {
       lines.push(`Avg scores: ${dimSummaryParts.join(', ')}`);
     }
-    if (weakest && dimSummaryParts.length > 1) {
+    if (weakest && DIMENSION_NAMES.every(dim => dimTotals[dim].count === featureFiles.length)) {
       lines.push(`Weakest dimension: ${weakest.dim} (${weakest.avg.toFixed(1)})`);
     }
     if (unreviewedCount > 0) {

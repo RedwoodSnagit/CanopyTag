@@ -729,7 +729,7 @@
     },
     "src/cli/health.ts": {
       "title": "canopytag health — Authority vs Quality Mismatch Detector",
-      "summary": "Surfaces files where declared authority doesn't match quality scores. !! = underscored (spec with low quality — red flag). ^^ = promotion candidate (idea scoring like a guideline). ?? = unscored (has authority but no scores). Uses checkAuthorityHealth() from types.ts. Compact output sized for a prompt window.",
+      "summary": "Shows rating coverage, review status and lifecycle warnings. Only complete four-dimension totals are checked against the expected range for each authority.",
       "validity": 5,
       "clarity": 5,
       "completeness": 5,
@@ -5541,7 +5541,7 @@
       "id": "PRJ-XC47E941AE3",
       "name": "Finding the right evidence",
       "description": "Test how a short question leads to the current implementation. Use the forest demo and this repository to show when a rating can help decide between files.",
-      "status": "done",
+      "status": "active",
       "owners": [
         {
           "role": "agent",
@@ -5604,18 +5604,45 @@
               "recorded_at": "2026-12-14T00:40:33.467Z"
             }
           ]
+        },
+        {
+          "id": "RT-X3D92EAFB4B",
+          "text": "Separate incomplete ratings from authority mismatches, show score review scope and skip the unused Activity read on project lists.",
+          "priority": 3,
+          "status": "in_progress",
+          "created_at": "2026-12-14T03:46:16.892Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm run check:release",
+              "pass": "Health, context and project regression cases pass along with the public release checks.",
+              "label": "coverage"
+            }
+          ],
+          "acceptance": [
+            "Partial scores never trigger aggregate mismatch flags. Project lists tolerate missing or malformed Activity history while details still validate it."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
         }
       ],
       "state_line": {
-        "outcome": "The checkout and forest demo now test question-to-code navigation. Compare shows partial coverage and uses only complete, reviewed ratings to break ties.",
+        "outcome": "Check score coverage and load Activity only for project reads that use it.",
         "health": "on_track",
-        "updated_at": "2026-12-14T00:40:34.402Z",
+        "updated_at": "2026-12-14T03:46:16.217Z",
         "updated_by": {
           "role": "agent",
           "name": "GPT-6"
         }
-      },
-      "completed_at": "2026-12-14T00:40:34.402Z"
+      }
     },
     "PRJ-XA4C465C0CB": {
       "id": "PRJ-XA4C465C0CB",

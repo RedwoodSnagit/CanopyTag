@@ -133,8 +133,10 @@ function lifecycleLines(fc: FileCanopy, detail: number, asOfDate: string): strin
 function healthFlag(fc: FileCanopy): string {
   const h = checkAuthorityHealth(fc);
   if (!h) return '';
-  if (h.status === 'underscored') return ' !! underscored';
-  if (h.status === 'promotion-candidate') return ' ^^ promotion candidate';
+  const note = fc.scoresReviewed === true ? '' : ' (unreviewed)';
+  if (h.status === 'partial') return ` partial ratings ${h.scoredCount}/4` + note;
+  if (h.status === 'underscored') return ' !! underscored' + note;
+  if (h.status === 'promotion-candidate') return ' ^^ promotion candidate' + note;
   return '';
 }
 
