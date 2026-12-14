@@ -10,6 +10,7 @@
  *   canopytag stats [options]
  *   canopytag ls [options]
  *   canopytag query [options]
+ *   canopytag focus <question> [--stdin]
  *   canopytag context <file> [options]
  *   canopytag compare <file...> [options]
  *   canopytag tags [options]
@@ -44,6 +45,7 @@ const COMMANDS = {
   stats:     join(cliDir, 'stats.ts'),
   ls:        join(cliDir, 'ls.ts'),
   query:     join(cliDir, 'query.ts'),
+  focus:     join(cliDir, 'focus.ts'),
   context:   join(cliDir, 'context.ts'),
   compare:   join(cliDir, 'compare.ts'),
   tags:      join(cliDir, 'tags.ts'),
@@ -73,6 +75,7 @@ Commands:
   stats       Overview: file counts, authority distribution, open TODOs
   ls          List annotated files sorted by authority/scores/attention
   query       Authored catalogue search and relationship exploration
+  focus       Rank a short page from the catalogue or piped grep paths
   context     Compact context block for files or features
   compare     Compare authority, quality, review status, and trust order
   tags        Browse tags and report tag hygiene

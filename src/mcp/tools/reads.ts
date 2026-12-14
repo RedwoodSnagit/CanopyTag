@@ -11,6 +11,7 @@ import {
 import { buildStats } from '../../cli/stats.js';
 import { buildLs } from '../../cli/ls.js';
 import { buildQuery } from '../../cli/query.js';
+import { buildFocus, formatFocus, MAX_FOCUS_LIMIT, MAX_FOCUS_PATHS } from '../../cli/focus.js';
 import { buildContext } from '../../cli/context.js';
 import { buildCompare } from '../../cli/compare.js';
 import { buildHealth } from '../../cli/health.js';
@@ -187,6 +188,29 @@ export function registerReadTools(server: McpServer): void {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }
     }
+  );
+
+  server.tool(
+    'canopytag_focus',
+    'Shortlist paths for a question. Omit paths for catalogue search or supply the complete list from grep. Returns three leads by default. Repeat with the same paths and offset for more. Reads no source text.',
+    {
+      question: z.string().min(1),
+      paths: z.array(z.string()).max(MAX_FOCUS_PATHS).optional().describe('Repo-relative filenames only. An empty list returns no hits.'),
+      limit: z.number().int().min(1).max(MAX_FOCUS_LIMIT).optional(),
+      offset: z.number().int().min(0).optional(),
+    },
+    async (params) => {
+      try {
+        const report = buildFocus(readCanopy(resolveCanopyPath()), params.question, {
+          paths: params.paths, offset: params.offset, limit: params.limit, repoRoot: resolveRepoRoot(),
+        });
+        const shown = report.results.filter(row => row.annotated).map(row => row.path);
+        if (shown.length) trackFiles(shown);
+        return { content: [{ type: 'text' as const, text: formatFocus(report) }] };
+      } catch (e: any) {
+        return { content: [{ type: 'text' as const, text: e.message }], isError: true };
+      }
+    },
   );
 
   // 4. canopytag_context

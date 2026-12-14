@@ -5930,6 +5930,333 @@
           "completed_at": "2026-12-14T00:40:34.402Z"
         }
       }
+    },
+    {
+      "id": "AM-XD22194679B",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T02:36:41.513Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-create",
+      "headline": "Created project PRJ-XA4C465C0CB: Focus after source search",
+      "fields": [
+        "projects"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-create",
+        "project_id": "PRJ-XA4C465C0CB",
+        "project": {
+          "id": "PRJ-XA4C465C0CB",
+          "name": "Focus after source search",
+          "description": "Rank a bounded page of search matches with path and catalogue evidence while retaining unknown files.",
+          "status": "active",
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ],
+          "feature_ids": [
+            "cli-tools",
+            "mcp-server"
+          ],
+          "files": [
+            "src/cli/focus.ts",
+            "docs/canopytag-vs-ripgrep.md"
+          ],
+          "created_at": "2026-12-14T02:36:41.513Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-XB5E9CDC9C8",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T02:36:49.657Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-X565C1F8985",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Focus a question on paths returned by grep, with CLI and MCP support, review cues and complete paging.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-X565C1F8985",
+        "todo": {
+          "id": "RT-X565C1F8985",
+          "text": "Focus a question on paths returned by grep, with CLI and MCP support, review cues and complete paging.",
+          "priority": 2,
+          "status": "open",
+          "created_at": "2026-12-14T02:36:49.657Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-X8510D65478",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T02:36:58.095Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X565C1F8985 (open → in_progress)",
+      "fields": [
+        "todos.checks",
+        "todos.status",
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Focus a question on paths returned by grep, with CLI and MCP support, review cues and complete paging.",
+        "priority": 2
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X565C1F8985",
+        "todo_created_at": "2026-12-14T02:36:49.657Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm run check:release",
+              "pass": "CLI and MCP preserve supplied paths and pass the full suite",
+              "label": "focus"
+            }
+          ],
+          "status": "in_progress",
+          "acceptance": [
+            "A question can narrow grep paths without losing unannotated results. Empty input stays empty. All pages are recoverable."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-XA22AD3AD52",
+      "project_id": "PRJ-XA4C465C0CB",
+      "created_at": "2026-12-14T02:44:55.717Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XA4C465C0CB: files, stateLine",
+      "fields": [
+        "files",
+        "stateLine"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XA4C465C0CB",
+        "before": {
+          "files": [
+            "src/cli/focus.ts",
+            "docs/canopytag-vs-ripgrep.md"
+          ]
+        },
+        "after": {
+          "files": [
+            "src/cli/focus.ts",
+            "src/cli/__tests__/focus.test.ts",
+            "docs/canopytag-vs-ripgrep.md",
+            "src/shared/catalogue-search.ts",
+            "src/mcp/tools/reads.ts"
+          ],
+          "state_line": {
+            "outcome": "Focus ranks supplied paths and retains files without cards. Verify the published examples and full release checks.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T02:44:55.709Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-X152F878909",
+      "file": "src/cli/focus.ts",
+      "created_at": "2026-12-14T02:44:56.720Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, featureId",
+      "fields": [
+        "summary",
+        "featureId"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Ranks a small reading list from a question and either catalogue entries or piped grep filenames. Preserves unannotated paths, explicit empty sets, review cues and stable offsets. The MCP tool uses the same builder.",
+        "feature_id": "cli-tools"
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Ranks a small reading list from a question and either catalogue entries or piped grep filenames. Preserves unannotated paths, explicit empty sets, review cues and stable offsets. The MCP tool uses the same builder.",
+          "feature_id": "cli-tools"
+        }
+      }
+    },
+    {
+      "id": "AM-X39EE16BE8D",
+      "file": "src/cli/__tests__/focus.test.ts",
+      "created_at": "2026-12-14T02:44:56.753Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary, featureId",
+      "fields": [
+        "summary",
+        "featureId"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Exercises focus with filename pipes, empty lists, unknown paths and pages beyond the regular catalogue cap. Checks visible lifecycle warnings, analytics scope and input errors.",
+        "feature_id": "cli-tools"
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Exercises focus with filename pipes, empty lists, unknown paths and pages beyond the regular catalogue cap. Checks visible lifecycle warnings, analytics scope and input errors.",
+          "feature_id": "cli-tools"
+        }
+      }
+    },
+    {
+      "id": "AM-XC00F906E55",
+      "file": "docs/canopytag-vs-ripgrep.md",
+      "created_at": "2026-12-14T02:44:56.783Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Choose grep for precise declarations, focus for a question about a list of paths, and context for one file. Includes working ripgrep and git grep examples, interpretation and limits."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Explains complementary retrieval: bounded authored catalogue discovery helps when names are uncertain, while rg confirms symbols, text, and source truth. CanopyTag adds trust, TODO, and semantic context only where maintained annotations repay their cost."
+        },
+        "after": {
+          "summary": "Choose grep for precise declarations, focus for a question about a list of paths, and context for one file. Includes working ripgrep and git grep examples, interpretation and limits."
+        }
+      }
+    },
+    {
+      "id": "AM-X6929100B73",
+      "file": "README.md",
+      "created_at": "2026-12-14T02:44:56.805Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Source install and first visit. Try focus on grep filenames or explore the forest demo, compare a draft with a standard, and annotate a first file."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "First visit, source install and a runnable forest demo. Compare a draft with a standard, open Explorer, annotate a first file and check the public sharing boundary."
+        },
+        "after": {
+          "summary": "Source install and first visit. Try focus on grep filenames or explore the forest demo, compare a draft with a standard, and annotate a first file."
+        }
+      }
+    },
+    {
+      "id": "AM-X5E2A7C9A60",
+      "file": "src/mcp/tools/reads.ts",
+      "created_at": "2026-12-14T02:44:56.829Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Registers MCP reads using the CLI builders for focus over supplied paths, ranked catalogue discovery, full-summary browse, context, trust, comments, projects, status, coverage, maintenance and relationships."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {
+          "summary": "Registers MCP reads using the CLI builders for ranked search, full-summary browse, context, trust, recent comments, projects, status and glance, coverage, maintenance and relationships."
+        },
+        "after": {
+          "summary": "Registers MCP reads using the CLI builders for focus over supplied paths, ranked catalogue discovery, full-summary browse, context, trust, comments, projects, status, coverage, maintenance and relationships."
+        }
+      }
     }
   ]
 }

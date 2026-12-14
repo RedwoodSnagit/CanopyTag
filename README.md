@@ -4,7 +4,7 @@
   <img src="./src/frontend/assets/logo.png" alt="CanopyTag logo" width="80" />
 </p>
 
-**A shared map of your repository for people and coding agents.**
+**A local search and focus tool for people and coding agents.**
 
 Which document sets the rules? Which file implements them? What did the last
 person to work here discover? CanopyTag keeps those answers alongside your
@@ -31,6 +31,25 @@ git clone https://github.com/RedwoodSnagit/CanopyTag.git
 cd CanopyTag
 npm ci
 ```
+
+## Find a starting point
+
+Have a question but no symbol? Start with three matches from the shared map.
+Already have a long file list? Ask the same question within those paths.
+Try both from this checkout.
+
+```sh
+node bin/canopytag.mjs focus "Which test checks the query command?"
+rg -l -F buildQuery src | node bin/canopytag.mjs focus "Which test checks the query command?" --stdin
+```
+
+Look for [the query tests](src/cli/__tests__/query.test.ts). The second
+command ranks only the filenames from ripgrep. Files without cards remain
+eligible. To see the next page, repeat the pipeline with `--offset 3`.
+If you already know the declaration, go straight to
+`rg -n 'function buildQuery' src`.
+
+[Choosing between grep, focus and context](docs/canopytag-vs-ripgrep.md)
 
 ## Try the demo
 

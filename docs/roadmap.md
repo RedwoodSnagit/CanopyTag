@@ -12,6 +12,7 @@ Run `canopytag status --glance` in this checkout for current project work.
 
 | Available now | What it helps you do |
 | --- | --- |
+| [Focus](canopytag-vs-ripgrep.md) | Ask a question about the catalogue or a list from grep. Page through every supplied path, including files without cards. |
 | [Catalogue search and browse](cli-cheatsheet.md#search-then-enrich), Explorer and Graph | Find annotated files, read full summaries grouped by feature and follow authored links across folders through Responsibilities |
 | [Compare and context](cli-cheatsheet.md#compare-trust-between-files) | See authority, score coverage, annotation drift and lifecycle warnings. Only complete, reviewed peer groups use ratings to break ties |
 | [Projects and TODOs](cli-cheatsheet.md#follow-multi-file-work) | Hand off intent, dependencies, resources, briefs and checks. Record evidence and link PRs through `Tracks:` and `Closes:` |

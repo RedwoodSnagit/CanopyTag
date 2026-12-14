@@ -9,6 +9,25 @@ vi.mock('../../backend/lib/canopy.js', async importOriginal => ({
 }));
 
 describe('MCP query lifecycle disclosure', () => {
+  it('keeps focus within supplied paths, including an explicitly empty set', async () => {
+    vi.mocked(readCanopy).mockReturnValue({
+      version: 1, repoRoot: '', features: {}, files: { 'external.md': { title: 'Watershed' } },
+    });
+    const handlers = new Map<string, (params: any) => Promise<any>>();
+    registerReadTools({
+      tool: (name: string, _description: string, _schema: unknown, handler: any) => handlers.set(name, handler),
+    } as any);
+    const focus = handlers.get('canopytag_focus')!;
+    const empty = await focus({ question: 'watershed', paths: [] });
+    expect(empty.content[0].text).toContain('No paths supplied');
+    const hits = await focus({ question: 'watershed', paths: ['watershed.ts', 'z.ts'], limit: 1 });
+    expect(hits.content[0].text).toContain('watershed.ts [no card]');
+    expect(hits.content[0].text).not.toContain('external.md');
+    expect(hits.content[0].text).toContain('--offset 1');
+    const error = await focus({ question: 'watershed', paths: ['../outside'] });
+    expect(error.isError).toBe(true);
+  });
+
   afterEach(() => {
     vi.useRealTimers();
     vi.clearAllMocks();

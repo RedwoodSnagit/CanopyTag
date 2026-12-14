@@ -1,175 +1,79 @@
 ---
-title: "How Agents Navigate Repos — and Where CanopyTag Fits"
-summary: How agents actually explore codebases today (grep, glob, read), where that breaks down, and how CanopyTag supplements the workflow without replacing it.
+title: "Finding the right file with CanopyTag and grep"
+summary: How to choose a search, narrow filename matches and recognize when to go back to source.
 authority_level: guideline
 status: active
 ---
 
-# How Agents Navigate Repos
+# Finding the right file with CanopyTag and grep
 
-## What Agents Already Do
+| What do you already know? | Start here | When to widen |
+| --- | --- | --- |
+| A distinctive declaration or literal | `rg -n -F 'function buildQuery' src` | If the name moved, try a concept or a shorter term. |
+| A question with no reliable keyword | `canopytag focus "Which test checks the query command?"` | If the matches are weak, look in source. The catalogue can have gaps. |
+| A term that appears in many files | Pipe filenames into `focus --stdin` | Page forward if the first few hits lack evidence. |
+| A specific file | `canopytag context src/cli/query.ts` | Check the caller or test that would change your conclusion. |
+| Every consumer of a change | Keep the complete search results | Look for indirect use and aliases. A short reading list cannot certify coverage. |
 
-Every coding agent — Claude Code, Cursor, Aider, Copilot — navigates repos the same way:
+## Try it on CanopyTag
 
-1. **Glob** for file patterns (`src/**/*.ts`, `**/auth*`)
-2. **Grep** for keywords (`rg "handleAuth"`, `rg "TODO"`)
-3. **Read** files that look relevant
-4. **Build a mental model** from what they've read
-5. **Repeat** until they have enough context to act
+From the checkout root, ask which test verifies the query command.
 
-This works. It's how developers work too. The tools are fast, universal, and require zero setup.
-
-## Where It Breaks Down
-
-The first breakdown is vocabulary: the agent may understand the concept but not
-know the repository's exact filename, symbol, tag, or historical term. The
-second is **interpreting what it found**.
-
-An agent greps for `auth middleware` and gets 15 hits. Now what?
-
-- Which hit is the canonical implementation vs. a deprecated experiment?
-- Which is a test that's currently broken?
-- Which is a doc that explains the design intent?
-- Are any of these files related to each other?
-- What order should I read them in?
-
-The agent doesn't know. So it reads all 15, or guesses based on file path conventions, or picks the first match and hopes. In a 50-file repo this is fine. In a 500-file repo with years of history, it's expensive and error-prone.
-
-**The problem is not a lack of search tools. It is routing from ordinary intent
-to plausible candidates, then judging those candidates correctly.**
-
-## What CanopyTag Adds
-
-CanopyTag doesn't replace grep or glob. It adds bounded search over authored
-catalogue metadata and pre-annotated judgment around source search. An agent can
-use it before `rg` when terminology is uncertain or after `rg` to enrich known
-paths.
-
-The workflow becomes:
-
-1. Agent searches the catalogue for `token validation` to get a small set of
-   annotated candidates, or starts with `rg` when it already knows the source
-   term.
-2. Agent confirms the candidates in source and asks CanopyTag: **"what do you
-   know about these files?"**
-3. CanopyTag returns, for each annotated file:
-   - **Authority**: this is a specification (read first) vs. an idea (read if curious)
-   - **Status**: active, deprecated, experimental, draft
-   - **Summary**: one line explaining what the file does and why it exists
-   - **Warnings**: "completeness 2/5 — this spec is incomplete, don't trust it fully"
-   - **Relations**: "this file implements that spec, this test validates it"
-   - **TODOs**: open work items with priority
-4. Agent reads **3 files instead of 15**, in the right order, with calibrated trust
-5. If two files conflict, agent runs `canopytag compare <file...>` to get an explicit trust order
-
-The annotations are written once (by humans or agents) and queried many times. The cost is amortized across every future session.
-
-## What CanopyTag Does NOT Do
-
-- **Replace source or symbol search.** `rg "handleAuth"` is still the right way
-  to find a function. `query --search` searches authored metadata, not source
-  contents, ASTs, or language-server symbols.
-- **Auto-index the repo.** CanopyTag requires explicit annotation. It knows about files you've told it about. Unannotated files are invisible to it.
-- **Parse code.** It doesn't understand ASTs, imports, or call graphs. Tools like tree-sitter, LSP servers, and Aider's repo map do that. CanopyTag captures *meaning*, not *structure*.
-- **Scale without effort.** Annotation takes time. The bet is that the time saved navigating outweighs the time spent annotating — but that's only true for repos that get revisited often.
-
-## The Questions Each Tool Answers
-
-| Question | grep/glob | CanopyTag |
-|---|---|---|
-| Where does this symbol appear? | Yes | No |
-| What files match this pattern? | Yes | No |
-| Which annotated files discuss this concept? | Lexical occurrences only | Yes (`query --search`) |
-| What does this file do? | No (read it) | Yes (summary) |
-| Is this file current or deprecated? | No (guess) | Yes (status) |
-| Can I trust this file? | No (read + judge) | Partially (authority + scores + warnings) |
-| Which of these files should win a conflict? | No | Yes (`compare` trust order) |
-| What should I read first? | No | Yes (authority + relations) |
-| What needs work? | No | Yes (TODOs + attention sort) |
-| What's related to this file? | Grep imports (partial) | Explicit relations with types |
-
-## How Agents Would Use It
-
-### Orientation (start of session)
-```
-canopytag stats                    → what exists in this repo?
-canopytag query --search "token validation" → which annotated cards discuss it?
-canopytag ls --sort attention      → what needs work?
-canopytag context --feature auth   → give me the full picture of auth
+```sh
+rg -l -F buildQuery src | node bin/canopytag.mjs focus "Which test checks the query command?" --stdin
 ```
 
-### Discovery (before source search)
-```
-canopytag query --search "human approval and rollback for agent changes"
-→ candidate catalogue cards with matched fields and terms
-rg -l "agent_manifest|review|rollback" src tests
-→ confirm implementation and tests in source
-```
+The implementation, query tests and MCP integration all refer to `buildQuery`.
+Check [the CLI tests](../src/cli/__tests__/query.test.ts) for filtering and
+traversal. For a question about how the MCP tool exposes those options,
+start with [the tool registration](../src/mcp/tools/reads.ts). The same
+set of matches can support different decisions.
 
-### Mid-task lookup (after grepping)
-```
-rg "validateToken" → 8 hits
-canopytag context src/auth/middleware.ts src/auth/tokens.ts
-→ middleware.ts is spec/active, tokens.ts is guideline/experimental
-→ read middleware.ts first, tokens.ts is unstable
-```
+When working from another repository, use the linked `canopytag` command or
+an absolute path to this checkout's `bin/canopytag.mjs`. Run grep from the
+target root. Both of these commands send **names only**.
 
-In practice, use `rg -l` or copy only the file paths from search results. The
-context command wants paths, not matched source lines:
-
-```
-rg -l "validateToken" src tests
-canopytag context src/auth/middleware.ts src/auth/tokens.ts
-canopytag compare src/auth/middleware.ts src/auth/tokens.ts docs/auth-spec.md
-canopytag query --feature auth --detail 4
+```sh
+git grep -l -F buildQuery -- src | canopytag focus "Which test checks the query command?" --stdin
+rg -l -0 -F buildQuery src | canopytag focus "Which test checks the query command?" --stdin --null --json
 ```
 
-### Before committing
-```
-canopytag health --unreviewed      → any scores I should review?
-canopytag todos --priority 2       → any P1/P2 work I'm missing?
-```
+## How to read a page
 
-## The Compound Effect
+- **Scope.** With `--stdin`, the supplied files are the entire candidate set.
+  The count covers distinct normalized paths. An empty list cannot trigger a
+  broader search. Check the upstream command if it produced nothing.
+- **Evidence.** CanopyTag matches the question against path words, including
+  camel case and underscores, and available authored fields. It prints a
+  short summary and sample matching terms and fields. An unannotated
+  filename can be an excellent lead. The strongest independent path match
+  gets a place in the first three if richer cards would push it lower.
+- **Uncertainty.** `no card` means no exact file annotation. `source hit only`
+  means the filename came from the supplied list and the question found no
+  matching path or card terms. These files follow the ranked matches in path
+  order. If no terms match anywhere, the entire list stays in path order.
+- **Trust.** Status, review drift and lifecycle warnings help you check a
+  lead. They do not prove deployment or choose a winner. A successor in a
+  warning is a reference and does not extend the candidate list.
+- **Continuation.** Repeat the same input and question with the suggested
+  `--offset`. `--limit` controls the page size from 1 to 20. In JSON,
+  `nextOffset` is null at the end. The ordering is computed before paging.
+  Start over if the input or catalogue changes.
 
-Each annotation is written once and read many times. A repo with 100 annotated files provides:
+Without `--stdin`, focus searches the catalogue alone. Use
+`query --search` for structured filters and relationship traversal. Focus
+keeps historical matches visible with their status so you can inspect them.
 
-- 100 summaries (context without reading source)
-- Feature groupings (navigate by concept, not directory)
-- Authority levels (know what to trust)
-- Status markers (know what's active vs. legacy)
-- Priority-ranked TODOs (know what to work on)
-- Related file links (know what to read together)
-- Dimension warnings (know where quality is lacking)
+## Input and privacy
 
-This metadata compounds: each new annotation makes existing annotations more useful by strengthening the graph of relationships.
+Use UTF-8 filenames separated by newlines or `--null` for NUL separators.
+Paths are relative to the selected repository. Use forward slashes or Windows
+separators. Absolute paths, parent traversal, colons and control characters
+are rejected. Inputs above 10,000 paths or 2 MiB fail explicitly. Narrow the
+source search before retrying. Do not pipe matching lines or source excerpts.
 
-## When to Annotate
-
-Not every file needs a CanopyTag entry. The rule:
-
-**Would a concise synopsis help an agent discover this file or understand why
-it matters after finding it?**
-
-If the path tells you enough (`utils/unit_conversion.py`), skip it.
-If the path doesn't tell you enough (`tire_pressure_v3.py` — is this active? deprecated?), annotate it.
-
-Focus on:
-- Specs, blueprints, and design docs (CanopyTag's sweet spot)
-- Key domain files where status and authority matter
-- Files with active TODOs
-- Entrypoints that route to other files
-- Anything an agent would waste time re-discovering each session
-
-80 rich entries beat 300 thin ones.
-
-## The Landscape
-
-Other tools in this space take different approaches:
-
-- **Aider's repo map**: tree-sitter AST + PageRank. Automated symbol-level indexing. Good at "what references what." No semantic understanding.
-- **Cursor's indexing**: embeddings + vector DB. Automated similarity search. Good at "find similar code." Black box.
-- **AGENTS.md / CLAUDE.md**: convention files with build steps and project rules. Good at "how to work in this repo." Single-file, doesn't scale to per-file metadata.
-- **Serena (LSP via MCP)**: IDE-style symbol navigation for agents. Good at "find definition, find references." Structural, not semantic.
-
-CanopyTag's niche is **curated semantic context** — authority, status, purpose, relationships, quality signals — that automated tools can't derive from code alone. The tradeoff is annotation effort vs. navigation efficiency.
+The command reads catalogue metadata and can check Git review dates. It
+does not launch grep, open the supplied files or infer whether they exist.
+Local query analytics count only displayed cards. They omit the question,
+unannotated paths and unseen candidates. MCP's `canopytag_focus` uses the
+same ordering and accepts a `paths` array in place of stdin.

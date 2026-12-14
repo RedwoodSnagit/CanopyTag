@@ -198,6 +198,23 @@
         "retrieval",
         "local-first",
         "trust"
+      ],
+      "comments": [
+        {
+          "id": "RC-88879d3a-a6ac-4973-abc6-470e10c349bd",
+          "live_event_id": "88879d3a-a6ac-4973-abc6-470e10c349bd",
+          "live_source": {
+            "commit": "8cc902a57652aa22745a141ed67e57c74426a816",
+            "content_sha256": "98129760624c3fc8603b145ebcdbf70c1abaefe33db51cefae59d2fa6320c685"
+          },
+          "text": "The catalogue hard cap belongs to the search response. Applying it before ranking a supplied file list would make later candidates unreachable. Keep the full order until a focus page is selected.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "created_at": "2026-12-14T02:36:58.837Z",
+          "type": "improvement"
+        }
       ]
     },
     "src/shared/catalogue-search.test.ts": {
@@ -1985,7 +2002,7 @@
     },
     "README.md": {
       "title": "Public-Facing Project Overview",
-      "summary": "First visit, source install and a runnable forest demo. Compare a draft with a standard, open Explorer, annotate a first file and check the public sharing boundary.",
+      "summary": "Source install and first visit. Try focus on grep filenames or explore the forest demo, compare a draft with a standard, and annotate a first file.",
       "validity": 4,
       "clarity": 5,
       "completeness": 3,
@@ -2374,7 +2391,7 @@
     },
     "docs/canopytag-vs-ripgrep.md": {
       "title": "Positioning: When Metadata Beats Text Search",
-      "summary": "Explains complementary retrieval: bounded authored catalogue discovery helps when names are uncertain, while rg confirms symbols, text, and source truth. CanopyTag adds trust, TODO, and semantic context only where maintained annotations repay their cost.",
+      "summary": "Choose grep for precise declarations, focus for a question about a list of paths, and context for one file. Includes working ripgrep and git grep examples, interpretation and limits.",
       "validity": 4,
       "clarity": 4,
       "completeness": 4,
@@ -2959,7 +2976,7 @@
     },
     "src/mcp/tools/reads.ts": {
       "title": "MCP Read Tools — Agent Query Interface",
-      "summary": "Registers MCP reads using the CLI builders for ranked search, full-summary browse, context, trust, recent comments, projects, status and glance, coverage, maintenance and relationships.",
+      "summary": "Registers MCP reads using the CLI builders for focus over supplied paths, ranked catalogue discovery, full-summary browse, context, trust, comments, projects, status, coverage, maintenance and relationships.",
       "validity": 5,
       "clarity": 4,
       "completeness": 5,
@@ -3390,7 +3407,24 @@
       "last_reviewed_by": {
         "role": "agent",
         "name": "claude-opus-5"
-      }
+      },
+      "comments": [
+        {
+          "id": "RC-7d1198e7-2afb-4e92-a100-e840d518f94b",
+          "live_event_id": "7d1198e7-2afb-4e92-a100-e840d518f94b",
+          "live_source": {
+            "commit": "8cc902a57652aa22745a141ed67e57c74426a816",
+            "content_sha256": "309aa3451202594a384ab469d72035f2b88ef939409f4640623f35153b3ae54a"
+          },
+          "text": "A copied catalogue can lack Git history. The optional date lookup suppresses Git diagnostics and returns unknown. The focus pipe test covers this case.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "created_at": "2026-12-14T02:44:39.118Z",
+          "type": "note"
+        }
+      ]
     },
     "src/backend/lib/tree-walker.ts": {
       "title": "File System Tree Walker",
@@ -3800,6 +3834,14 @@
     },
     "demo/README.md": {
       "summary": "Walkthrough for the forest demo. Trace why the sample reports 30/25 from the scoring loop to its regression test. Compare current CLI behavior with a draft import proposal."
+    },
+    "src/cli/focus.ts": {
+      "summary": "Ranks a small reading list from a question and either catalogue entries or piped grep filenames. Preserves unannotated paths, explicit empty sets, review cues and stable offsets. The MCP tool uses the same builder.",
+      "feature_id": "cli-tools"
+    },
+    "src/cli/__tests__/focus.test.ts": {
+      "summary": "Exercises focus with filename pipes, empty lists, unknown paths and pages beyond the regular catalogue cap. Checks visible lifecycle warnings, analytics scope and input errors.",
+      "feature_id": "cli-tools"
     }
   },
   "directories": {
@@ -5574,6 +5616,73 @@
         }
       },
       "completed_at": "2026-12-14T00:40:34.402Z"
+    },
+    "PRJ-XA4C465C0CB": {
+      "id": "PRJ-XA4C465C0CB",
+      "name": "Focus after source search",
+      "description": "Rank a bounded page of search matches with path and catalogue evidence while retaining unknown files.",
+      "status": "active",
+      "owners": [
+        {
+          "role": "agent",
+          "name": "codex"
+        }
+      ],
+      "feature_ids": [
+        "cli-tools",
+        "mcp-server"
+      ],
+      "files": [
+        "src/cli/focus.ts",
+        "src/cli/__tests__/focus.test.ts",
+        "docs/canopytag-vs-ripgrep.md",
+        "src/shared/catalogue-search.ts",
+        "src/mcp/tools/reads.ts"
+      ],
+      "created_at": "2026-12-14T02:36:41.513Z",
+      "created_by": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "todos": [
+        {
+          "id": "RT-X565C1F8985",
+          "text": "Focus a question on paths returned by grep, with CLI and MCP support, review cues and complete paging.",
+          "priority": 2,
+          "status": "in_progress",
+          "created_at": "2026-12-14T02:36:49.657Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm run check:release",
+              "pass": "CLI and MCP preserve supplied paths and pass the full suite",
+              "label": "focus"
+            }
+          ],
+          "acceptance": [
+            "A question can narrow grep paths without losing unannotated results. Empty input stays empty. All pages are recoverable."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      ],
+      "state_line": {
+        "outcome": "Focus ranks supplied paths and retains files without cards. Verify the published examples and full release checks.",
+        "health": "on_track",
+        "updated_at": "2026-12-14T02:44:55.709Z",
+        "updated_by": {
+          "role": "agent",
+          "name": "GPT-6"
+        }
+      }
     }
   },
   "comment_id_high_water": 15,

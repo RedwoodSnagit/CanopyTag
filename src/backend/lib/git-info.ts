@@ -9,7 +9,9 @@ export function getLastModified(repoRoot: string, relativePath: string): string 
     const result = execFileSync(
       'git',
       ['log', '-1', '--format=%aI', '--', relativePath],
-      { cwd: repoRoot, encoding: 'utf-8', timeout: 5000 }
+      // A copied catalogue may have no Git history. Keep the optional
+      // probe's diagnostics out of the caller's CLI or MCP output.
+      { cwd: repoRoot, encoding: 'utf-8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }
     ).trim();
     return result || undefined;
   } catch {

@@ -141,10 +141,30 @@ export function searchCatalogue(
   query: string,
   options: CatalogueSearchOptions,
 ): CatalogueSearchHit[] {
-  if (!query.trim()) return [];
+  return rankDocuments(canopy, query, { asOfDate: options.asOfDate, limit: boundedLimit(options.limit) });
+}
 
-  const documents = Object.entries(canopy.files)
-    .map(([filePath, fc]) => buildSearchDocument(canopy, filePath, fc, options.asOfDate));
+/** Rank the whole supplied set before paging. A filename can be the only
+ * available evidence, so also index its individual identifier words. */
+export function rankFocusMatches(
+  canopy: Canopy, query: string, asOfDate: string, supplied: boolean,
+): CatalogueSearchHit[] {
+  return rankDocuments(canopy, query, { asOfDate, focus: true, protectPath: supplied });
+}
+
+function rankDocuments(
+  canopy: Canopy, query: string,
+  { asOfDate, limit, focus, protectPath }: CatalogueSearchOptions & { focus?: boolean; protectPath?: boolean },
+): CatalogueSearchHit[] {
+  if (!query.trim()) return [];
+  const documents = Object.entries(canopy.files).map(([filePath, fc]) => {
+    const doc = buildSearchDocument(canopy, filePath, fc, asOfDate);
+    if (focus) {
+      const words = filePath.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/_/g, ' ');
+      if (words !== filePath) doc.path += ' ' + words;
+    }
+    return doc;
+  });
 
   const index = new MiniSearch<CatalogueSearchDocument>({
     fields: [...CATALOGUE_SEARCH_FIELDS],
@@ -152,14 +172,25 @@ export function searchCatalogue(
   });
   index.addAll(documents);
 
-  return index.search(searchTerms(query), {
+  const terms = searchTerms(query);
+  const settings = {
     boost: FIELD_BOOSTS,
-    prefix: term => term.length >= 3,
-    fuzzy: term => term.length >= 6 ? 0.2 : false,
+    prefix: (term: string) => term.length >= 3,
+    fuzzy: (term: string) => term.length >= 6 ? 0.2 : false,
     maxFuzzy: 2,
     weights: { prefix: 0.8, fuzzy: 0.55 },
-  })
-    .slice(0, boundedLimit(options.limit))
+  };
+  const results = index.search(terms, settings);
+  // A rich card can swamp a better filename. Keep one independent path
+  // lead in the first three. Apply before paging so page size cannot reorder.
+  if (protectPath && results.length > 3) {
+    const lead = index.search(terms, { ...settings, fields: ['path'] })[0];
+    if (lead) {
+      const position = results.findIndex(result => result.id === lead.id);
+      if (position >= 3) results.splice(2, 0, ...results.splice(position, 1));
+    }
+  }
+  return results.slice(0, limit)
     .map(result => {
       const fields = new Set<CatalogueSearchField>();
       for (const matchedFields of Object.values(result.match)) {

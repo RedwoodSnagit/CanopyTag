@@ -20,6 +20,25 @@ canopytag coverage --scope production_candidate --repo /path/to/repo
 canopytag doctor --repo /path/to/repo
 ```
 
+## Focus a search
+
+```sh
+canopytag focus "Where is water quality measured?"
+rg -l -F water src tests | canopytag focus "Which test checks sensor calibration?" --stdin
+rg -l -F water src tests | canopytag focus "Which test checks sensor calibration?" --stdin --offset 3
+```
+
+Choose one producer and repeat it unchanged for subsequent pages. Use
+`--stdin --null` with `rg -l -0` for NUL separators. Use filenames only,
+relative to the target root. `--limit` defaults to 3 and accepts 1–20.
+`--json` includes `total`, `matched`, `unannotated`, `results` and
+`nextOffset`. An empty pipe stays empty. Without `--stdin`, only catalogue
+matches are eligible. [Full example and limits](canopytag-vs-ripgrep.md).
+
+```ts
+canopytag_focus({ question: "Which test checks calibration?", paths: ["src/sensor.ts", "tests/sensor.test.ts"] })
+```
+
 ## Search Then Enrich
 
 Start with `canopytag query --search "How are search candidates ranked?" --limit 3`.
