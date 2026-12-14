@@ -6808,6 +6808,102 @@
           "summary": "Shows rating coverage, review status and lifecycle warnings. Only complete four-dimension totals are checked against the expected range for each authority."
         }
       }
+    },
+    {
+      "id": "AM-X5AA666CA6B",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T03:48:24.885Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-X3D92EAFB4B (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Separate incomplete ratings from authority mismatches, show score review scope and skip the unused Activity read on project lists.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-X3D92EAFB4B",
+        "todo_created_at": "2026-12-14T03:46:16.892Z",
+        "before": {
+          "status": "in_progress"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-14T03:48:24.885Z",
+          "receipts": [
+            {
+              "id": "AR-XBAAB01D24F",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "25fc130 coverage and project reads verified with 69 focused tests and an isolated metadata trace.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-14T03:48:24.885Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X8F5F2456B5",
+      "project_id": "PRJ-XC47E941AE3",
+      "created_at": "2026-12-14T03:48:26.386Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-XC47E941AE3: stateLine, status, completedAt",
+      "fields": [
+        "stateLine",
+        "status",
+        "completedAt"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-XC47E941AE3",
+        "before": {
+          "state_line": {
+            "outcome": "Check score coverage and load Activity only for project reads that use it.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T03:46:16.217Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "active"
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Health and query show partial ratings. Compare requires reviewed, complete peer groups for score ordering. Project lists can load without Activity history.",
+            "health": "on_track",
+            "updated_at": "2026-12-14T03:48:26.374Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          },
+          "status": "done",
+          "completed_at": "2026-12-14T03:48:26.374Z"
+        }
+      }
     }
   ]
 }
