@@ -4,6 +4,7 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { snakeToCamel, camelToSnake } from '../../shared/case-transform';
 import type { Canopy, CanopySettings, CanopyArchive, ArchiveRetention } from '../../shared/types';
+import { parseMetadataJson, readMetadataFile } from './metadata-json.js';
 import { withFileLock } from './file-lock.js';
 
 export function atomicWrite(filePath: string, content: string): void {
@@ -73,14 +74,14 @@ function validateCanopyShape(obj: unknown): Canopy {
 
 /** A canopy from JSON text, such as `git show <ref>:canopytag/canopy.json` prints it. */
 export function parseCanopyText(text: string): Canopy {
-  return validateCanopyShape(snakeToCamel(JSON.parse(text.replace(/^﻿/, ''))));
+  return validateCanopyShape(snakeToCamel(parseMetadataJson(text, 'canopy.json')));
 }
 
 export function readCanopy(filePath: string): Canopy {
   if (!fs.existsSync(filePath)) {
     return structuredClone(EMPTY_CANOPY);
   }
-  const raw = parseJsonFile(filePath);
+  const raw = readMetadataFile(filePath);
   return validateCanopyShape(snakeToCamel(raw));
 }
 
@@ -206,7 +207,7 @@ export function writeSettings(settingsPath: string, settings: CanopySettings): v
 
 export function readArchive(archivePath: string): CanopyArchive {
   if (!fs.existsSync(archivePath)) return { version: 1, items: [] };
-  const archive = snakeToCamel(parseJsonFile(archivePath));
+  const archive = snakeToCamel(readMetadataFile(archivePath));
   if (!isPlainObject(archive) || !Array.isArray(archive.items)) {
     throw new Error('Invalid canopy_archive.json: expected an items array.');
   }

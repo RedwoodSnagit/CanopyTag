@@ -3707,7 +3707,25 @@
         "cli",
         "maintenance"
       ],
-      "feature_id": "cli-tools"
+      "feature_id": "cli-tools",
+      "comments": [
+        {
+          "id": "RC-d8338b76-1ab8-4c5d-89d6-f9abf04c2881",
+          "live_event_id": "d8338b76-1ab8-4c5d-89d6-f9abf04c2881",
+          "live_source": {
+            "commit": "970b4a3f62489a2578e5f7aa6ff6a097981ec6c1",
+            "content_sha256": "ee6706d00575b09bef64853cb8a0bcea6433883d68615c1fc8155df589c8961a"
+          },
+          "text": "A text merge can put two independently added cards under the same key at different lines. Keep duplicate-key inputs in conflict even when Git returns success without markers.",
+          "author": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "duplicate-1214"
+          },
+          "created_at": "2026-12-15T06:51:34.408Z",
+          "type": "finding"
+        }
+      ]
     },
     "src/cli/setup.ts": {
       "summary": "Opt-in repo setup. setup merge-driver writes merge.canopytag to local Git config and merge=canopytag attributes (.git/info/attributes, or .gitattributes with --shared); --dry-run previews, --remove undoes. The only command that writes Git config.",
@@ -3848,6 +3866,12 @@
     },
     "src/cli/__tests__/names.test.ts": {
       "summary": "Covers names parsing, Unicode and case collisions, suffix hints, scoped results and paging. A disposable Git checkout verifies that the CLI skips untracked files and creates no catalogue."
+    },
+    "src/backend/lib/metadata-json.ts": {
+      "summary": "Parse shared JSON before trusting a file card, archive item or Activity entry. Detects duplicate keys within each object, including equivalent escaped names, and identifies both lines for repair."
+    },
+    "src/backend/__tests__/metadata-json.test.ts": {
+      "summary": "Exercises duplicate paths, escaped names and nested JSON. Verifies that an ambiguous catalogue cannot be rewritten and that Activity and archive readers reject duplicate keys."
     }
   },
   "directories": {
@@ -5344,6 +5368,26 @@
             }
           ],
           "completed_at": "2026-12-11T08:32:31.511Z"
+        },
+        {
+          "id": "RT-XF7CAA680DD",
+          "text": "Detect duplicate JSON keys in shared metadata, including paths added independently. Refuse silent replacement on read, Git preview and driver fallback.",
+          "priority": 3,
+          "status": "in_progress",
+          "created_at": "2026-12-15T06:48:03.328Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          },
+          "acceptance": [
+            "Reject duplicate object keys, including escaped names, before returning shared metadata. Preserve separate objects and exact path case. Duplicate sides must stop merges even if Git reports a clean line merge."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
         }
       ],
       "state_line": {

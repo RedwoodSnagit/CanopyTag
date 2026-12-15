@@ -26,6 +26,7 @@
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { DuplicateMetadataKeyError, parseMetadataJson } from '../backend/lib/metadata-json.js';
 import { countChangedRecords, mergeMetadataDocument, metadataDocumentFor } from '../backend/lib/metadata-merge.js';
 
 type JsonObject = Parameters<typeof mergeMetadataDocument>[1];
@@ -39,9 +40,9 @@ export interface MergeDriverResult {
 }
 
 function readSide(file: string): JsonObject | undefined {
-  const text = fs.readFileSync(file, 'utf-8').replace(/^﻿/, '');
+  const text = fs.readFileSync(file, 'utf-8');
   if (!text.trim()) return undefined;
-  const parsed: unknown = JSON.parse(text);
+  const parsed = parseMetadataJson(text, 'merge input');
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('expected a JSON object');
   return parsed as JsonObject;
 }
@@ -73,12 +74,23 @@ export function runMergeDriver(
     : { status: CONFLICT_EXIT, message: `${label}: ${reason}; left Git's conflict markers.` };
   if (!document) return fallback('not a CanopyTag metadata file');
 
-  let sides: Array<JsonObject | undefined>;
-  try {
-    sides = [base, ours, theirs].map(readSide);
-  } catch (error) {
-    return fallback(`could not read a side as JSON (${(error as Error).message})`);
+  // Check every input before falling back. A malformed ancestor must not mask
+  // a duplicate key on another side, even if Git could merge the lines.
+  const sides: Array<JsonObject | undefined> = [];
+  let failure: Error | undefined;
+  for (const file of [base, ours, theirs]) {
+    try {
+      sides.push(readSide(file));
+    } catch (error) {
+      if (error instanceof DuplicateMetadataKeyError) {
+        const markers = lineMerge(base, ours, theirs, markerSize) > 0;
+        const hint = markers ? "Git's conflict markers remain." : 'No conflict markers. Check both versions before git add.';
+        return { status: CONFLICT_EXIT, message: `${label}: ${error.message} ${hint}` };
+      }
+      failure ??= error as Error;
+    }
   }
+  if (failure) return fallback(`could not read a side as JSON (${failure.message})`);
   const { content, preview } = mergeMetadataDocument(document, sides[0], sides[1], sides[2]);
   if (preview.conflicts.length) {
     const lines = preview.conflicts.slice(0, 10).map(conflict =>

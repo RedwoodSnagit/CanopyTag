@@ -3,7 +3,8 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { snakeToCamel, camelToSnake } from '../../shared/case-transform';
-import { parseJsonFile, readCanopy, readRepoArchive, reserveCommentId, reserveTodoId, withCanopyMetadataLock, writeCanopyAndSidecar } from './canopy.js';
+import { readMetadataFile } from './metadata-json.js';
+import { readCanopy, readRepoArchive, reserveCommentId, reserveTodoId, withCanopyMetadataLock, writeCanopyAndSidecar } from './canopy.js';
 import { createRecordId } from './record-id.js';
 import type {
   ActivityEntry,
@@ -75,7 +76,7 @@ export function readAgentManifest(filePath: string): AgentManifest {
   if (!fs.existsSync(filePath)) {
     return emptyAgentManifest();
   }
-  const raw = parseJsonFile(filePath);
+  const raw = readMetadataFile(filePath);
   const manifest = validateManifestShape(snakeToCamel(raw));
   manifest.entries = manifest.entries.map(normalizeManifestEntry);
   return manifest;

@@ -134,6 +134,7 @@ with `canopytag mcp --repo /path/to/your/repo --print`.
 | Find files across folders | [Search and browse](docs/cli-cheatsheet.md#search-then-enrich) or open **Responsibilities** in Explorer to follow tags and links |
 | Decide which annotations to trust | [Authority, quality and review drift](docs/reference.md#scoring-conventions) |
 | Hand off work | [Projects and TODOs](docs/cli-cheatsheet.md#follow-multi-file-work) connect intent, files, checks and receipts. Use `canopytag status --glance` for a summary |
+| Check a merge | [Verify shared metadata](docs/cli-cheatsheet.md#when-a-pull-request-reports-metadata-conflicts) before landing. A text merge can repeat a file path and hide one contributor's work. |
 | Avoid overlapping edits | [Work claims](docs/cli-cheatsheet.md#coordinate-concurrent-edits) show temporary editing intent. Linked worktrees can share claims by opting in |
 | Review before publishing | [Sharing rules](docs/repo-local-data.md) and [private-term checks](docs/cli-cheatsheet.md#check-before-publishing) |
 

@@ -26,6 +26,22 @@ function sides(name: string, base: object, ours: object, theirs: object) {
 }
 
 describe('runMergeDriver', () => {
+  it('stops on a duplicated key even if a line merge would succeed without markers', () => {
+    const f = sides('canopy.json', canopy([]), canopy([]), canopy([]));
+    const duplicate = '{"version":1,"files":{"a.ts":{"todos":[]},"a.ts":{"summary":"from another edit"}}}\n';
+    fs.writeFileSync(f.theirs, duplicate);
+    const result = runMergeDriver(f.base, f.ours, f.theirs, f.display);
+    expect(result.status).toBe(CONFLICT_EXIT);
+    expect(result.message).toContain('Duplicate JSON key "a.ts"');
+    expect(fs.readFileSync(f.ours, 'utf8')).toBe(duplicate);
+
+    fs.writeFileSync(f.base, 'malformed');
+    fs.writeFileSync(f.ours, 'malformed');
+    const fallback = runMergeDriver(f.base, f.ours, f.theirs, f.display);
+    expect(fallback.status).toBe(CONFLICT_EXIT);
+    expect(fallback.message).toContain('Duplicate JSON key "a.ts"');
+  });
+
   it('merges Activity appended on both sides, in both orders kept', () => {
     const f = sides('agent_manifest.json', { entries: [entry('AM-1')] }, { entries: [entry('AM-1'), entry('AM-2')] },
       { entries: [entry('AM-1'), entry('AM-3')] });

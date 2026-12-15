@@ -7190,6 +7190,139 @@
           "completed_at": "2026-12-14T04:28:11.292Z"
         }
       }
+    },
+    {
+      "id": "AM-X3E527E760F",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-15T06:48:03.328Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Added TODO RT-XF7CAA680DD",
+      "fields": [
+        "todos"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Detect duplicate JSON keys in shared metadata, including paths added independently. Refuse silent replacement on read, Git preview and driver fallback.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo",
+        "todo_id": "RT-XF7CAA680DD",
+        "todo": {
+          "id": "RT-XF7CAA680DD",
+          "text": "Detect duplicate JSON keys in shared metadata, including paths added independently. Refuse silent replacement on read, Git preview and driver fallback.",
+          "priority": 3,
+          "status": "open",
+          "created_at": "2026-12-15T06:48:03.328Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6"
+          }
+        }
+      }
+    },
+    {
+      "id": "AM-X88619BDCA9",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-15T06:48:22.354Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XF7CAA680DD (open → in_progress)",
+      "fields": [
+        "todos.status",
+        "todos.acceptance",
+        "todos.owners"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Detect duplicate JSON keys in shared metadata, including paths added independently. Refuse silent replacement on read, Git preview and driver fallback.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XF7CAA680DD",
+        "todo_created_at": "2026-12-15T06:48:03.328Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "status": "in_progress",
+          "acceptance": [
+            "Reject duplicate object keys, including escaped names, before returning shared metadata. Preserve separate objects and exact path case. Duplicate sides must stop merges even if Git reports a clean line merge."
+          ],
+          "owners": [
+            {
+              "role": "agent",
+              "name": "codex"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X54F5C6BD70",
+      "file": "src/backend/lib/metadata-json.ts",
+      "created_at": "2026-12-15T06:51:15.999Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Parse shared JSON before trusting a file card, archive item or Activity entry. Detects duplicate keys within each object, including equivalent escaped names, and identifies both lines for repair."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Parse shared JSON before trusting a file card, archive item or Activity entry. Detects duplicate keys within each object, including equivalent escaped names, and identifies both lines for repair."
+        }
+      }
+    },
+    {
+      "id": "AM-XD0DC5ABFFC",
+      "file": "src/backend/__tests__/metadata-json.test.ts",
+      "created_at": "2026-12-15T06:51:16.033Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "annotate",
+      "headline": "Updated metadata: summary",
+      "fields": [
+        "summary"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "proposal": {
+        "summary": "Exercises duplicate paths, escaped names and nested JSON. Verifies that an ambiguous catalogue cannot be rewritten and that Activity and archive readers reject duplicate keys."
+      },
+      "undo": {
+        "type": "annotate",
+        "before": {},
+        "after": {
+          "summary": "Exercises duplicate paths, escaped names and nested JSON. Verifies that an ambiguous catalogue cannot be rewritten and that Activity and archive readers reject duplicate keys."
+        }
+      }
     }
   ]
 }

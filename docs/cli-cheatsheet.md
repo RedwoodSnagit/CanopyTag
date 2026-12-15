@@ -716,6 +716,16 @@ worktrees and still see a hosted conflict. Checkout locks serialize writes
 to the same metadata file. Shared claims advertise intent. Neither changes
 the commit graph.
 
+A clean text merge can still contain the same file path twice in one JSON
+object. A typical reader keeps only the last value. CanopyTag stops when a
+shared metadata document contains a repeated key and reports both line
+numbers. Identical keys in separate objects are fine. Check the actual merged
+candidate with `canopytag doctor`, even if the hosting service shows no
+conflict. Use `canopytag merge --preview` on the original parents to compare
+their records. Keep both contributions in a single file card and verify the
+result again before committing. A missing conflict marker does not establish
+that both contributions survived.
+
 On the PR's own branch, start with a clean checkout and fetch the destination.
 Replace `origin/develop` with the actual destination if different.
 

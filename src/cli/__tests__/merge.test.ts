@@ -180,6 +180,20 @@ function cli(repo: string, ...args: string[]) {
 }
 
 describe('merge preview through the CLI', { timeout: 45_000 }, () => {
+  it('refuses to export a candidate from a commit containing a duplicate file path', () => {
+    withRepo((repo, scratch) => {
+      put(repo, 'canopy.json', { version: 1, files: {} });
+      const base = commit(repo, 'base');
+      fs.writeFileSync(path.join(repo, 'canopytag', 'canopy.json'), '{"version":1,"files":{"a":{},"a":{}}}');
+      const incoming = commit(repo, 'duplicate path');
+      const target = path.join(scratch, 'candidate');
+      const result = cli(repo, '--ours', base, '--theirs', incoming, '--write', target);
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain('Duplicate JSON key "a"');
+      expect(fs.existsSync(target)).toBe(false);
+    });
+  });
+
   it('exports a complete clean candidate while leaving metadata, source conflicts, and the Git index alone', () => {
     withRepo((repo, scratch) => {
       const putCanopy = (ids: string[], timestamp: string, highWater: number) => put(repo, 'canopy.json', {

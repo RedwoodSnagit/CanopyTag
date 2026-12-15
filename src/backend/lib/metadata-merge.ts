@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
+import { parseMetadataJson } from './metadata-json.js';
 import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
 import { TASK_DEPENDENCY_TYPES, type Task, type TaskDependency, type TaskDependencyType } from '../../shared/types.js';
 
@@ -563,7 +564,7 @@ function readGitSnapshot(repoRoot: string, commit: string): Snapshot {
     if (type !== 'blob') throw new Error(`${file} at ${commit} must be a JSON file.`);
     const raw = git(repoRoot, ['cat-file', 'blob', blob]);
     try {
-      const parsed = JSON.parse(raw.replace(/^\uFEFF/, '')) as Value;
+      const parsed = parseMetadataJson(raw, document) as Value;
       if (!isObject(parsed)) throw new Error('Expected a JSON object.');
       if (document === 'canopy.json' && (typeof parsed.version !== 'number' || !isObject(parsed.files))) {
         throw new Error('Expected a numeric version and a files object.');
