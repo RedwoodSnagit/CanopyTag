@@ -5373,7 +5373,7 @@
           "id": "RT-XF7CAA680DD",
           "text": "Detect duplicate JSON keys in shared metadata, including paths added independently. Refuse silent replacement on read, Git preview and driver fallback.",
           "priority": 3,
-          "status": "in_progress",
+          "status": "done",
           "created_at": "2026-12-15T06:48:03.328Z",
           "created_by": {
             "role": "agent",
@@ -5387,13 +5387,27 @@
               "role": "agent",
               "name": "codex"
             }
+          ],
+          "completed_at": "2026-12-15T06:51:49.031Z",
+          "receipts": [
+            {
+              "id": "AR-X977F3BDCCD",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "6613731 added the duplicate-key guard. Focused merge and reader tests passed, and a simulated clean text merge with duplicate file cards was rejected without writing.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-15T06:51:49.031Z"
+            }
           ]
         }
       ],
       "state_line": {
-        "outcome": "Shared claims, merge support, briefs, TODO receipts and status --glance have landed. The next open task is recording human decisions.",
+        "outcome": "Shared claims, merge support, duplicate-key detection, receipts and the status glance have landed. Recording human decisions remains open.",
         "health": "on_track",
-        "updated_at": "2026-12-13T18:14:40.330Z",
+        "updated_at": "2026-12-15T06:51:49.617Z",
         "updated_by": {
           "role": "agent",
           "name": "GPT-6"

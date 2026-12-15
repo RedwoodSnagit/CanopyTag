@@ -7323,6 +7323,97 @@
           "summary": "Exercises duplicate paths, escaped names and nested JSON. Verifies that an ambiguous catalogue cannot be rewritten and that Activity and archive readers reject duplicate keys."
         }
       }
+    },
+    {
+      "id": "AM-XA927E676A3",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-15T06:51:49.031Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO RT-XF7CAA680DD (in_progress → done)",
+      "fields": [
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Detect duplicate JSON keys in shared metadata, including paths added independently. Refuse silent replacement on read, Git preview and driver fallback.",
+        "priority": 3
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "RT-XF7CAA680DD",
+        "todo_created_at": "2026-12-15T06:48:03.328Z",
+        "before": {
+          "status": "in_progress"
+        },
+        "after": {
+          "status": "done",
+          "completed_at": "2026-12-15T06:51:49.031Z",
+          "receipts": [
+            {
+              "id": "AR-X977F3BDCCD",
+              "kind": "change",
+              "outcome": "recorded",
+              "summary": "6613731 added the duplicate-key guard. Focused merge and reader tests passed, and a simulated clean text merge with duplicate file cards was rejected without writing.",
+              "actor": {
+                "role": "agent",
+                "name": "GPT-6"
+              },
+              "recorded_at": "2026-12-15T06:51:49.031Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "AM-X62B7DC0A4F",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-15T06:51:49.626Z",
+      "author": {
+        "role": "agent",
+        "name": "GPT-6"
+      },
+      "status": "pending",
+      "kind": "project-update",
+      "headline": "Updated project PRJ-002: stateLine",
+      "fields": [
+        "stateLine"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "undo": {
+        "type": "project-update",
+        "project_id": "PRJ-002",
+        "before": {
+          "state_line": {
+            "outcome": "Shared claims, merge support, briefs, TODO receipts and status --glance have landed. The next open task is recording human decisions.",
+            "health": "on_track",
+            "updated_at": "2026-12-13T18:14:40.330Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          }
+        },
+        "after": {
+          "state_line": {
+            "outcome": "Shared claims, merge support, duplicate-key detection, receipts and the status glance have landed. Recording human decisions remains open.",
+            "health": "on_track",
+            "updated_at": "2026-12-15T06:51:49.617Z",
+            "updated_by": {
+              "role": "agent",
+              "name": "GPT-6"
+            }
+          }
+        }
+      }
     }
   ]
 }
