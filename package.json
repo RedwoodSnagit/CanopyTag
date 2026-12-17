@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.0",
     "@tanstack/react-table": "^8.20.0",
     "fastify": "^5.0.0",
     "ignore": "^6.0.0",
