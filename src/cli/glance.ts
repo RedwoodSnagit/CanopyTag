@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { todoNames, todoResolver } from '../shared/todo-ids.js';
 import { mergedBeforeDone, parsePullRequestLinks, worksOnDoneNote, wrongProjectFor } from '../backend/lib/pr-links.js';
 import { LEGACY_LONG_X_ID, RECORD_ID_BODY } from '../backend/lib/record-id.js';
 import type { Canopy, Task, WorkClaim } from '../shared/types.js';
@@ -207,14 +208,16 @@ export function buildGlance(input: GlanceInput): Glance {
   const todos = allTodos(canopy);
   const projects = Object.entries(canopy.projects ?? {});
   const projectIds = new Set(projects.flatMap(([key, project]) => [key, project.id]));
-  const claims = input.claims ?? [];
+  const identities = [...todos.values()].map(home => home.todo);
+  const canonical = todoResolver(identities);
+  const claims = (input.claims ?? []).map(claim => claim.todoId ? { ...claim, todoId: canonical(claim.todoId) } : claim);
 
   // IDs in free text count only with a prefix this canopy already uses, so
   // "UTF-8" in a claim is not a missing TODO.
-  const prefixes = new Set([...todos.keys(), ...projectIds].map(id => id.split('-')[0]));
+  const prefixes = new Set([...identities.flatMap(todoNames), ...projectIds].map(id => id.split('-')[0]));
   prefixes.add('PRJ');
   const idPattern = new RegExp(`\\b(?:${[...prefixes].map(escape).join('|')})-${RECORD_ID_BODY}\\b`, 'g');
-  const idsIn = (text: string) => [...new Set(text.match(idPattern) ?? [])];
+  const idsIn = (text: string) => [...new Set((text.match(idPattern) ?? []).map(canonical))];
   const legacyPattern = new RegExp(`\\b(?:${[...prefixes].map(escape).join('|')})-X[0-9A-F]{20}\\b`, 'g');
 
   // One gap line per ID, naming everything that cites it, so the counts are
@@ -233,12 +236,12 @@ export function buildGlance(input: GlanceInput): Glance {
 
   const prs = (input.pullRequests ?? []).map(record => {
     const links = parsePullRequestLinks(record.body ?? '');
-    const ids = [...links.closes, ...links.tracks];
+    const ids = [...new Set([...links.closes, ...links.tracks].map(canonical))];
     const state = (record.state ?? '').toUpperCase();
     return {
       record,
       ref: `#${record.number}`,
-      closes: links.closes.filter(id => !projectIds.has(id) && !/^PRJ-/.test(id)),
+      closes: links.closes.map(canonical).filter(id => !projectIds.has(id) && !/^PRJ-/.test(id)),
       todoIds: ids.filter(id => !projectIds.has(id) && !/^PRJ-/.test(id)),
       projectRefs: ids.filter(id => projectIds.has(id) || /^PRJ-/.test(id)),
       notFull: links.notFull,
@@ -335,7 +338,7 @@ export function buildGlance(input: GlanceInput): Glance {
   // Human decisions come first: they block agents. Then repairs: a merged
   // Closes: whose TODO is still open, with the command that closes it.
   const claimsFor = (todoId: string) => claims.filter(claim => claim.todoId === todoId
-    || new RegExp(`\\b${escape(todoId)}\\b`).test(claim.summary));
+    || idsIn(claim.summary).includes(todoId) || new RegExp(`\\b${escape(todoId)}\\b`).test(claim.summary));
   const reports = projects
     .filter(([, project]) => input.all || project.status === 'active')
     .map(([key, project]) => buildProjectStatus(key, project, {
@@ -491,6 +494,12 @@ export function buildGlance(input: GlanceInput): Glance {
   if (quiet) projectSection.push(`  ${quiet} quiet project${quiet === 1 ? '' : 's'} (${quietOpen} open; --all shows them)`);
   const fileOpen = [...todos.values()].filter(home => home.file !== undefined && isOpen(home.todo));
   projectSection.push(`  ${fileOpen.length} file TODO${fileOpen.length === 1 ? '' : 's'} (${fileOpen.filter(home => home.todo.priority === 1).length} P1)`);
+
+  // File questions are recorded context, not necessarily a request for a person.
+  const fileQuestions = fileOpen.filter(({ todo }) => todo.openQuestions?.length || todo.tags?.includes('decision'));
+  if (fileQuestions.length) {
+    projectSection.push(`  File questions or decision tags outside NEEDS YOU: ${fileQuestions.length} · canopytag context --trace ${clip(fileQuestions[0].todo.id, 50)}`);
+  }
 
   // ---- Render ----
   const openCount = [...todos.values()].filter(home => isOpen(home.todo)).length;

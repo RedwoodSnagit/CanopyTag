@@ -365,6 +365,35 @@ describe('inspectCanopyDoctor', () => {
 });
 
 describe('inspectCanopyDoctor — agent attribution', () => {
+  it('distinguishes assignment lanes from the agents who actually wrote a record', () => {
+    const createdAt = '2026-08-01T00:00:00Z';
+    const canopy = makeCanopy({ projects: {
+      'PRJ-001': {
+        id: 'PRJ-001', name: 'Checks', status: 'active', createdAt, createdBy: 'human',
+        owners: ['agent'],
+        todos: [{
+          id: 'T-1', text: 'Review the change', priority: 2, status: 'open', createdAt,
+          createdBy: { role: 'agent', name: 'Codex' }, owners: [{ role: 'agent' }], reviewers: ['agent'],
+          receipts: [{ id: 'AR-001', kind: 'change', outcome: 'recorded', summary: 'Checked',
+            actor: { role: 'agent', name: 'Codex' }, recordedAt: createdAt }],
+        }],
+      },
+    } });
+    const gaps = () => inspectCanopyDoctor(canopy, { repoFiles: new Set() })
+      .issues.filter(i => i.code === 'unattributed-agent');
+    expect(gaps()).toEqual([]);
+    const project = canopy.projects!['PRJ-001'];
+    project.createdBy = 'agent';
+    project.todos![0].createdBy = 'agent';
+    project.todos![0].receipts![0].actor = 'agent';
+    expect(gaps()[0].message).toContain('3 agent-authored record(s)');
+    canopy.files['example.md'] = { todos: [{
+      id: 'T-2', text: 'Check the guide', priority: 2, status: 'open', createdAt, createdBy: 'human',
+      receipts: [{ id: 'AR-002', kind: 'change', outcome: 'recorded', summary: 'Done', actor: 'agent', recordedAt: createdAt }],
+    }] };
+    expect(gaps()[0].message).toContain('4 agent-authored record(s)');
+  });
+
   it('flags agent records that carry no model identity', () => {
     const canopy = makeCanopy({
       files: {

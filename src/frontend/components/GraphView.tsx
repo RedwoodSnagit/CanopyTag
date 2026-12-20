@@ -8,7 +8,7 @@ import type {
   TaskReadiness,
   TaskReadinessState,
 } from '../../shared/types';
-import { checkAuthorityHealth } from '../../shared/types';
+import { checkFreshness } from '../../shared/types';
 import { api } from '../lib/api';
 import { heatColor, PRIORITY_COLORS } from '../lib/tokens';
 import { useWorkspace } from '../stores/workspace';
@@ -183,20 +183,9 @@ function engagementScore(analytics: ReturnType<typeof useWorkspace.getState>['an
   return reads + (edits * 2) + (writes * 2) + queries;
 }
 
-function fileAttention(file: MergedFileRecord): number {
-  let score = 0;
-  const health = file.authorityHealth ?? checkAuthorityHealth(file);
-  if (file.scoresReviewed !== true && (
-    file.validity != null ||
-    file.clarity != null ||
-    file.completeness != null ||
-    file.stability != null
-  )) score += 1;
-  if (health?.status === 'underscored') score += 2;
-  if (health?.status === 'promotion-candidate') score += 1;
-  if ((file.stability ?? 5) <= 2) score += 1;
-  if (file.openTodoCount > 0) score += 1;
-  return score;
+export function fileAttention(file: MergedFileRecord): number {
+  // Keep navigation independent of personal ratings and display preferences.
+  return Number(file.openTodoCount > 0) + Number(checkFreshness(file) === 'review-drift');
 }
 
 function pickAnchor(files: MergedFileRecord[]): MergedFileRecord {
@@ -1725,7 +1714,7 @@ export function GraphView() {
   const currentFocusFile = focusGraph.centerFile;
   const topPriority = currentFocusFile?.highestPriority;
   const currentSummary = currentFocusFile?.summary;
-  const currentHealth = currentFocusFile ? (currentFocusFile.authorityHealth ?? checkAuthorityHealth(currentFocusFile)) : null;
+  const reviewDrift = currentFocusFile && checkFreshness(currentFocusFile) === 'review-drift';
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden md:flex-row">
       <aside className="max-h-[32dvh] shrink-0 overflow-y-auto border-b border-border bg-surface p-3 md:max-h-none md:w-72 md:border-b-0 md:border-r md:p-4 xl:w-80">
@@ -1889,8 +1878,8 @@ export function GraphView() {
               {focusGraph.centerFile.status && (
                 <p className="text-xs text-text-muted">Status: {focusGraph.centerFile.status}</p>
               )}
-              {currentHealth && (
-                <p className="text-xs text-text-muted">Health: {currentHealth.status}</p>
+              {reviewDrift && (
+                <p className="text-xs text-text-muted">Review drift · Check the annotation against recent changes.</p>
               )}
               {topPriority && (
                 <p className="mt-1 text-xs" style={{ color: PRIORITY_COLORS[topPriority] }}>

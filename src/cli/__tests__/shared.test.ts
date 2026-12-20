@@ -4,7 +4,26 @@ import path from 'path';
 import os from 'os';
 import {
   resolveCanopyPath, parseBaseFilters, collectFreshnessPaths, getFreshnessStatus, freshnessLabel,
+  filterFiles, sortFiles,
 } from '../shared.js';
+import type { FileCanopy } from '../../shared/types.js';
+
+it('only queues existing ratings for review, including partial ones', () => {
+  const entries: [string, FileCanopy][] = [
+    ['a.md', { scoresReviewed: false }],
+    ['b.md', { clarity: 5, scoresReviewed: true }],
+    ['c.md', { stability: 4 }],
+    ['d.md', {}],
+  ];
+  expect(filterFiles(entries, { unreviewed: true }).map(([p]) => p)).toEqual(['c.md']);
+  expect(sortFiles(entries, 'attention').map(([p]) => p)).toEqual(['a.md', 'b.md', 'c.md', 'd.md']);
+  const origin = { createdAt: '2026-12-01T00:00:00Z', createdBy: 'human' as const };
+  entries.push(['work.md', { todos: [{ ...origin, id: 'T-1', text: 'Verify', priority: 1, status: 'open' }] }]);
+  entries.push(['check.md', { lifecycleMarks: [
+    { ...origin, id: 'LM-1', type: 'review_needed', reason: 'Check the new format.' },
+  ] }]);
+  expect(sortFiles(entries, 'attention').slice(0, 2).map(([p]) => p)).toEqual(['check.md', 'work.md']);
+});
 
 describe('resolveCanopyPath', () => {
   afterEach(() => {

@@ -85,7 +85,7 @@ export function buildStats(canopy: Canopy, filters: FileFilters, repoRoot?: stri
     const bucket = kindCounts.get(kind)!;
     bucket.total++;
 
-    const auth = fc.authorityLevel ?? 'unscored';
+    const auth = fc.authorityLevel ?? 'authority unset';
     bucket.byAuth.set(auth, (bucket.byAuth.get(auth) ?? 0) + 1);
 
     if (fc.authorityLevel && AUTHORITY_RANK[fc.authorityLevel] >= 4) {

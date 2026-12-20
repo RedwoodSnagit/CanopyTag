@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * canopytag compare - compare authority, quality, and review signals for files
+ * canopytag compare - compare authority, lifecycle and review signals for files
  *
  * Usage:
  *   canopytag compare docs/spec.md src/main.ts
@@ -9,6 +9,7 @@
 import { parseArgs } from 'node:util';
 import path from 'node:path';
 import { readCanopy } from '../backend/lib/canopy.js';
+import { compareAssessments, repoPath } from './assess.js';
 import { trackCanopyQueries } from '../backend/lib/analytics.js';
 import type { Canopy, FileCanopy } from '../shared/types.js';
 import type { LifecycleAssessment } from '../shared/lifecycle.js';
@@ -167,6 +168,7 @@ export function buildCompare(
   filePaths: string[],
   repoRoot?: string,
   asOfDate: string = currentLocalIsoDay(),
+  ratings = false,
 ): CompareResult {
   const requested = [...new Set(filePaths.map(filePath => normalizeRequestedPath(filePath, repoRoot)))];
   if (requested.length === 0) {
@@ -219,19 +221,21 @@ export function buildCompare(
 
   const lines: string[] = [];
   lines.push(`Compared ${rows.length}/${requested.length} annotated file${requested.length !== 1 ? 's' : ''}.`);
-  lines.push('Authority is conflict precedence. Scores and warnings break ties only when all peers have four reviewed ratings.');
+  lines.push(ratings
+    ? 'Authority is conflict precedence. Scores and warnings break ties only when all peers have four reviewed ratings.'
+    : 'Authority is conflict precedence among applicable sources. Check scope and lifecycle first.');
   lines.push('');
 
   const header = [
     pad('FILE', widths.file),
     pad('AUTHORITY', widths.authority),
-    pad('QUALITY', widths.quality),
+    ...(ratings ? [pad('QUALITY', widths.quality)] : []),
     pad('REVIEW', widths.review),
     pad('LIFECYCLE', widths.lifecycle),
     pad('STATUS', widths.status),
-    pad('WARN', widths.warnings),
+    ...(ratings ? [pad('WARN', widths.warnings)] : []),
     pad('TODOS', widths.todos),
-    'DIMENSIONS',
+    ...(ratings ? ['DIMENSIONS'] : []),
   ].join('  ');
   lines.push(header);
   lines.push('-'.repeat(header.length));
@@ -240,31 +244,32 @@ export function buildCompare(
     lines.push([
       pad(row.file, widths.file),
       pad(row.authority, widths.authority),
-      pad(row.quality, widths.quality),
+      ...(ratings ? [pad(row.quality, widths.quality)] : []),
       pad(row.review, widths.review),
       pad(row.lifecycle, widths.lifecycle),
       pad(row.status, widths.status),
-      pad(row.warnings, widths.warnings),
+      ...(ratings ? [pad(row.warnings, widths.warnings)] : []),
       pad(row.todos, widths.todos),
-      row.dimensions,
+      ...(ratings ? [row.dimensions] : []),
     ].join('  '));
   }
 
   const skipScores = new Set(rows
-    .filter(row => row.fc.scoresReviewed !== true || row.scoredCount !== DIMENSIONS.length)
+    .filter(row => !ratings || row.fc.scoresReviewed !== true || row.scoredCount !== DIMENSIONS.length)
     .map(row => row.authority));
   const trustOrder = [...rows].sort((a, b) => compareTrust(a, b, skipScores));
   lines.push('');
   lines.push('Trust order:');
   trustOrder.forEach((row, index) => {
     const flags = [
-      row.warnings > 0 ? `${row.warnings} warning${row.warnings !== 1 ? 's' : ''}` : undefined,
-      row.fc.scoresReviewed !== true && row.scoredCount > 0 ? 'unreviewed scores' : undefined,
+      ratings && row.warnings > 0 ? `${row.warnings} warning${row.warnings !== 1 ? 's' : ''}` : undefined,
+      ratings && row.fc.scoresReviewed !== true && row.scoredCount > 0 ? 'unreviewed scores' : undefined,
       row.review === 'Review Drift' ? 'review drift' : undefined,
       row.lifecycle.length > 0 ? `lifecycle ${lifecycleLabel(row)}` : undefined,
     ].filter((value): value is string => Boolean(value));
     const suffix = flags.length > 0 ? ` (${flags.join(', ')})` : '';
-    lines.push(`${index + 1}. ${row.filePath} - ${authorityLabel(row.fc)}, quality ${qualityLabel(row)}${suffix}`);
+    const quality = ratings ? `, quality ${qualityLabel(row)}` : '';
+    lines.push(`${index + 1}. ${row.filePath} - ${authorityLabel(row.fc)}${quality}${suffix}`);
   });
 
   const lifecycleWarnings = rows.flatMap(row =>
@@ -298,26 +303,29 @@ export function buildCompare(
 
 function run() {
   const { values, positionals } = parseArgs({
-    options: { ...CORE_OPTIONS },
+    options: { ...CORE_OPTIONS, ratings: { type: 'boolean' }, assessment: { type: 'boolean' }, full: { type: 'boolean' } },
     allowPositionals: true,
     strict: false,
   });
 
   if (values.help) {
-    console.log(`canopytag compare - compare authority, quality, and review signals
+    console.log(`canopytag compare - compare authority, lifecycle and review signals
 
 Usage:
   canopytag compare <file> [<file2> ...]
+  canopytag compare --assessment docs/spec.md src/main.ts [--full]
 
 Shows:
   - authority rank used for conflict precedence
-  - quality out of 20 for complete ratings, otherwise dimension coverage
   - freshness/review status
   - active or invalid lifecycle warnings (resolved marks stay hidden)
-  - warning and TODO pressure
+  - open TODOs and priority
   - trust order across the requested files
 
 Options:
+  --ratings              Include legacy ratings and reviewed tie-breaks
+  --assessment           Compare decisions, limits and evidence in input order
+  --full                 Show every assessment record and original wording
   -r, --repo <path>  Repo root (default: cwd)
   -h, --help         Show this help`);
     return;
@@ -331,7 +339,15 @@ Options:
   const repoRoot = resolveRepoRoot(values.repo as string | undefined);
   const canopyPath = resolveCanopyPath(values.repo as string | undefined);
   const canopy = readCanopy(canopyPath);
-  const result = buildCompare(canopy, positionals, repoRoot);
+  if (values.assessment && values.ratings) {
+    console.error('Choose either --ratings or --assessment.');
+    process.exit(1);
+  }
+  if (values.assessment) {
+    console.log(compareAssessments(canopy, positionals.map(file => repoPath(file, repoRoot)), repoRoot, !!values.full));
+    return;
+  }
+  const result = buildCompare(canopy, positionals, repoRoot, undefined, values.ratings === true);
   if (result.matchedPaths.length > 0) {
     trackCanopyQueries(repoRoot, result.matchedPaths);
   }

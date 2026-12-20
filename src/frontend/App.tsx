@@ -1,8 +1,8 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { FileTree } from './components/FileTree';
 import { FileDetail } from './components/FileDetail';
 import { DirectoryDetail } from './components/DirectoryDetail';
-import { ViewToggle } from './components/ViewToggle';
+import { modes, ViewToggle } from './components/ViewToggle';
 import { AnalyticsView } from './components/AnalyticsView';
 import { CanopyLogo } from './components/CanopyLogo';
 import { DemoOrientation } from './components/DemoOrientation';
@@ -10,6 +10,9 @@ import { GraphView } from './components/GraphView';
 import { Settings } from './components/Settings';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { useWorkspace } from './stores/workspace';
+import './styles/dashboard.css';
+const RepositoryDashboard = lazy(() => import('./components/RepositoryDashboard'));
+const Workspace = lazy(() => import('./components/Workspace').then(m => ({ default: m.Workspace })));
 
 const TableView = lazy(async () => {
   const { TableView } = await import('./components/TableView');
@@ -50,17 +53,41 @@ function ExplorerNavigation({ showingDetails }: { showingDetails: boolean }) {
 }
 
 export function App() {
+  if (window.location.hash.split('?')[0] === '#workspace') {
+    return <main className="h-dvh bg-canvas text-text-primary">
+      <Suspense fallback="Opening workspace…"><Workspace standalone /></Suspense>
+    </main>;
+  }
+  return <RepositoryApp />;
+}
+
+function RepositoryApp() {
+  const [dashboard, setDashboard] = useState(() => new URLSearchParams(window.location.search).get('dashboard') === '1');
+  const requested = modes.find(m => m.value === new URLSearchParams(window.location.search).get('repository'));
+  useEffect(() => {
+    if (requested) useWorkspace.getState().setViewMode(requested.value);
+  }, [requested]);
   const { connected, repoConfig, loading, error, selectedFile, selectedDirectory, viewMode, saveNotice, disconnect, clearSelection } = useWorkspace();
   const showingDetails = Boolean(selectedFile || selectedDirectory);
 
+  function toggleLayout() {
+    const url = new URL(window.location.href);
+    if (dashboard) url.searchParams.delete('dashboard');
+    else url.searchParams.set('dashboard', '1');
+    window.history.replaceState(window.history.state, '', url);
+    setDashboard(!dashboard);
+    // Keep an open editor mounted, including its unsaved fields.
+    if (viewMode === 'overview') useWorkspace.getState().setViewMode('explorer');
+  }
+
   // Show welcome screen when not connected to a repo
   if (!connected) {
-    return <WelcomeScreen />;
+    return <>{requested && <p className="bg-surface px-4 py-2 text-center text-sm text-text-secondary">Choose a repository to open {requested.label}.</p>}<WelcomeScreen /></>;
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-canvas text-text-primary">
-      <header className="flex shrink-0 flex-col gap-2 border-b border-border px-3 py-2 sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:py-3">
+    <div className={`flex h-dvh flex-col bg-canvas text-text-primary${dashboard ? ' ct-workbench' : ''}`}>
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-2 sm:px-4 lg:py-3">
         <div className="flex min-w-0 items-center gap-3">
           <h1 className="flex shrink-0 items-center gap-2 text-text-primary">
             <CanopyLogo size={22} />
@@ -94,22 +121,29 @@ export function App() {
             </div>
           )}
         </div>
-        <div className="flex min-w-0 items-center gap-2 lg:gap-3">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-2 sm:w-auto lg:gap-3">
           {saveNotice && (
             <span role="status" className="sr-only xl:not-sr-only xl:max-w-48 xl:truncate xl:text-xs xl:text-text-secondary">
               {saveNotice}
             </span>
           )}
           <DemoOrientation isDemo={repoConfig?.isDemo === true} />
-          <ViewToggle />
-          <Settings />
+          <ViewToggle dashboard={dashboard} />
+          {dashboard && <button type="button" className="ct-classic" onClick={toggleLayout}
+            title="Return to the original layout">Classic</button>}
+          <Settings dashboard={dashboard} onLayoutChange={toggleLayout} />
         </div>
       </header>
 
       {loading && <p className="text-text-muted text-sm p-3">Loading...</p>}
       {error && <p className="text-error text-sm p-3">Error: {error}</p>}
 
-      {viewMode === 'table' || viewMode === 'projects' ? (
+      {dashboard && <div hidden={viewMode !== 'overview'} className="min-h-0 flex-1">
+        <Suspense fallback={<p role="status" className="p-4">Opening overview…</p>}>
+          <RepositoryDashboard key={repoConfig?.repoRoot} visible={viewMode === 'overview'} />
+        </Suspense>
+      </div>}
+      {viewMode === 'overview' ? null : viewMode === 'table' || viewMode === 'projects' ? (
         <main className="flex-1 p-3 overflow-hidden">
           <Suspense fallback={
             <p role="status" className="text-sm text-text-muted">
@@ -123,10 +157,11 @@ export function App() {
         <GraphView />
       ) : viewMode === 'analytics' ? (
         <AnalyticsView />
-      ) : (
-        <div className="flex min-h-0 flex-1 overflow-hidden">
+      ) : null}
+      {(dashboard || viewMode === 'explorer') && (
+        <div className={`${viewMode === 'explorer' ? 'flex' : 'hidden'} min-h-0 flex-1 overflow-hidden`}>
           <ExplorerNavigation key={repoConfig?.repoRoot} showingDetails={showingDetails} />
-          <main className={`${showingDetails ? 'block' : 'hidden md:block'} min-w-0 flex-1 overflow-y-auto p-3 sm:p-4`}>
+          {viewMode === 'explorer' && <main className={`${showingDetails ? 'block' : 'hidden md:block'} min-w-0 flex-1 overflow-y-auto p-3 sm:p-4`}>
             {showingDetails && <button type="button" onClick={clearSelection}
               className="mb-3 rounded border border-border px-3 py-1.5 text-sm text-text-secondary md:hidden">← Explorer</button>}
             {!loading && !selectedFile && !selectedDirectory && (
@@ -138,7 +173,7 @@ export function App() {
             {selectedDirectory && !selectedFile && (
               <DirectoryDetail key={selectedDirectory.path} directory={selectedDirectory} />
             )}
-          </main>
+          </main>}
         </div>
       )}
     </div>

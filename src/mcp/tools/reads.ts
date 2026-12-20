@@ -14,7 +14,9 @@ import { buildQuery } from '../../cli/query.js';
 import { buildFocus, formatFocus, MAX_FOCUS_LIMIT, MAX_FOCUS_PATHS } from '../../cli/focus.js';
 import { buildContext } from '../../cli/context.js';
 import { buildCompare } from '../../cli/compare.js';
-import { buildHealth } from '../../cli/health.js';
+import { buildAssessment, compareAssessments, repoPath } from '../../cli/assess.js';
+import { reviewKinds } from '../../shared/assessment.js';
+import { healthReport } from '../../cli/health.js';
 import { buildTodoHistory, buildTodos } from '../../cli/todos.js';
 import { buildComments, renderComments, COMMENT_TYPES } from '../../cli/comments.js';
 import { buildProjectDetail, buildProjects } from '../../cli/projects.js';
@@ -155,6 +157,7 @@ export function registerReadTools(server: McpServer): void {
       browse: z.boolean().optional().describe('Group full authored summaries by primary feature and show original search ranks. Defaults to detail 1 and 40 direct files, capped at 100.'),
       detail: z.union([z.number().min(1).max(5), z.enum(['low', 'medium', 'medium-high', 'high', 'full'])]).optional()
         .describe('Detail level 1-5 or low/medium/medium-high/high/full (default medium, or low in browse)'),
+      ratings: z.boolean().optional().describe('Include legacy rating flags'),
       relation: z.string().optional().describe('Filter connections by relation type'),
       sort: z.enum(['authority', 'scores', 'stability', 'attention', 'modified', 'recent', 'name', 'todos', 'priority']).optional(),
       limit: z.number().optional().describe('Maximum direct results (default 10, or 40 in browse)'),
@@ -169,7 +172,7 @@ export function registerReadTools(server: McpServer): void {
         const rawDetail = params.detail;
         const detail = typeof rawDetail === 'string' ? (DETAIL_ALIASES[rawDetail] ?? 2) : (rawDetail ?? (params.browse ? 1 : 2));
         const { text, matchedPaths } = buildQuery(canopy, filters, {
-          detail,
+          detail, ratings: params.ratings,
           relation: params.relation as any,
           search: params.search,
           sortKey: (params.sort ?? 'authority') as SortKey,
@@ -222,6 +225,7 @@ export function registerReadTools(server: McpServer): void {
       files: z.array(z.string()).optional().describe('Multiple file paths'),
       feature: z.string().optional().describe('Feature ID'),
       project: z.string().optional().describe('Project ID or name'),
+      ratings: z.boolean().optional().describe('Include legacy rating warnings and feature averages'),
       surprising: z.boolean().optional().describe('Only surprising files'),
       depth: z.number().min(1).max(5).optional().describe('Detail depth (default: 4)'),
     },
@@ -236,6 +240,7 @@ export function registerReadTools(server: McpServer): void {
           feature: params.feature,
           project: params.project,
           surprising: params.surprising,
+          ratings: params.ratings,
           depth: params.depth,
           repoRoot,
         });
@@ -252,19 +257,49 @@ export function registerReadTools(server: McpServer): void {
     }
   );
 
+  server.tool(
+    'canopytag_assess',
+    'Read decisions, holds, evidence and next checks for one file or exact live TODO. Supply file, file + todo, or project ID + todo.',
+    {
+      file: z.string().trim().min(1).optional(),
+      project: z.string().trim().min(1).optional(),
+      todo: z.string().trim().min(1).optional(),
+      review: z.enum(reviewKinds).optional().describe('One short guided check. Omit full.'),
+      full: z.boolean().optional().describe('Show all records and original wording'),
+    },
+    async ({ file, project, todo, full, review }) => {
+      try {
+        const root = resolveRepoRoot();
+        const target = { file: file && repoPath(file, root), project, todo };
+        const text = buildAssessment(readCanopy(resolveCanopyPath()), target, root, full, review);
+        return { content: [{ type: 'text' as const, text }] };
+      } catch (error) {
+        return { content: [{ type: 'text' as const, text: (error as Error).message }], isError: true };
+      }
+    }
+  );
+
   // 5. canopytag_compare
   server.tool(
     'canopytag_compare',
-    'Compare exact files by authority, quality composite, freshness, active or invalid lifecycle warnings, TODO pressure, and trust order. Use when deciding which source to trust between documents.',
+    'Compare exact files by authority, freshness, active or invalid lifecycle warnings, TODO pressure, and trust order. Use when deciding which source to trust between documents.',
     {
       files: z.array(z.string()).min(1).describe('File paths to compare'),
+      ratings: z.boolean().optional().describe('Include legacy ratings and reviewed tie-breaks'),
+      assessment: z.boolean().optional().describe('Compare scope and evidence in input order without scoring'),
+      full: z.boolean().optional().describe('Show all assessment records'),
     },
     async (params) => {
       try {
         const repoRoot = resolveRepoRoot();
         const canopyPath = resolveCanopyPath();
         const canopy = readCanopy(canopyPath);
-        const { text, matchedPaths } = buildCompare(canopy, params.files, repoRoot);
+        if (params.assessment && params.ratings) throw new Error('Choose either ratings or assessment.');
+        if (params.assessment) {
+          const text = compareAssessments(canopy, params.files.map(file => repoPath(file, repoRoot)), repoRoot, params.full);
+          return { content: [{ type: 'text' as const, text }] };
+        }
+        const { text, matchedPaths } = buildCompare(canopy, params.files, repoRoot, undefined, params.ratings);
         if (matchedPaths.length > 0) trackFiles(matchedPaths);
         return { content: [{ type: 'text' as const, text }] };
       } catch (e: any) {
@@ -276,7 +311,7 @@ export function registerReadTools(server: McpServer): void {
   // 6. canopytag_todos
   server.tool(
     'canopytag_todos',
-    'List file and project TODOs. Use id for exact lookup across live and archived work, or archive to browse history.',
+    'List file and project TODOs. Use a ticket number or previous ID for exact lookup across live and archived work, or archive to browse history.',
     {
       ...filterParams,
       project: z.string().optional().describe('Only TODOs owned by this project ID'),
@@ -321,18 +356,20 @@ export function registerReadTools(server: McpServer): void {
   // 7. canopytag_health
   server.tool(
     'canopytag_health',
-    'Find authority/quality mismatches plus due, expired, review-needed, or invalid lifecycle metadata.',
+    'Find recorded holds, lifecycle warnings, risks and evidence gaps.',
     {
       ...filterParams,
-      all: z.boolean().optional().describe('Show all files including healthy ones'),
+      all: z.boolean().optional().describe('Include healthy files or show full assessment text'),
+      assessment: z.boolean().optional().describe('Explicitly select the default evidence review'),
+      ratings: z.boolean().optional().describe('Show legacy rating coverage and authority mismatches'),
     },
     async (params) => {
       try {
-        const repoRoot = resolveRepoRoot();
         const canopyPath = resolveCanopyPath();
         const canopy = readCanopy(canopyPath);
         const filters = buildFilters(params);
-        return { content: [{ type: 'text' as const, text: buildHealth(canopy, filters, !!params.all, repoRoot) }] };
+        const text = healthReport(canopy, filters, !!params.all, params);
+        return { content: [{ type: 'text' as const, text }] };
       } catch (e: any) {
         return { content: [{ type: 'text' as const, text: e.message }], isError: true };
       }

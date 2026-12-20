@@ -36,7 +36,7 @@ interface WorkspaceState {
   agentNotes: AgentNote[];
   analytics: CanopyAnalytics | null;
   profile: CanopyProfile | null;
-  viewMode: ViewMode;
+  viewMode: ViewMode | 'overview';
   searchQuery: string;
   loading: boolean;
   error: string | null;
@@ -53,7 +53,7 @@ interface WorkspaceState {
   selectFile: (path: string) => Promise<void>;
   selectDirectory: (path: string) => Promise<void>;
   clearSelection: () => void;
-  setViewMode: (mode: ViewMode) => void;
+  setViewMode: (mode: ViewMode | 'overview') => void;
   openProject: (projectId: string) => void;
   openProjectGraph: (projectId: string) => void;
   clearProjectGraphNavigation: () => void;
@@ -221,7 +221,11 @@ export const useWorkspace = create<WorkspaceState>((set, get) => ({
   clearSelection: () => set({ selectedPath: null, selectedFile: null, selectedDirectory: null, loading: false, error: null }),
 
   setViewMode: (mode) => set({ viewMode: mode }),
-  openProject: (projectId) => set({ activeProjectId: projectId, viewMode: 'table' }),
+  // Switching the top-level route to Table resets its initial tab to Files.
+  // Keep Table's existing Projects tab when navigating within that view.
+  openProject: (projectId) => set(state => ({
+    activeProjectId: projectId, viewMode: state.viewMode === 'table' ? 'table' : 'projects',
+  })),
   openProjectGraph: (projectId) => set({
     activeProjectId: projectId,
     projectGraphNavigationId: projectId,

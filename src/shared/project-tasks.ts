@@ -165,7 +165,7 @@ export function resolveProjectTaskReadiness(
   return tasks.map(task => {
     // A claim holds a task when it cites the task or edits one of its owned paths.
     const taskClaims = activeClaims.filter(claim => (
-      (claim.todo?.id === task.id && claim.todo.projectId === project.id)
+      (claim.todo?.projectId === project.id && (task.id === claim.todo.id || task.aliases?.includes(claim.todo.id)))
       || (task.ownedPaths ?? []).some(taskPath => claim.paths.some(claimPath => taskPathOverlapsClaim(taskPath, claimPath)))
     ));
     for (const claim of taskClaims) {

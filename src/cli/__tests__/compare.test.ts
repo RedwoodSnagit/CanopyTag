@@ -53,7 +53,7 @@ describe('buildCompare', () => {
       'docs/spec.md',
       'docs/standard.md',
       'docs/missing.md',
-    ]);
+    ], undefined, undefined, true);
 
     expect(matchedPaths).toEqual(['docs/spec.md', 'docs/standard.md']);
     expect(text).toContain('Compared 2/3 annotated files.');
@@ -73,7 +73,7 @@ describe('buildCompare', () => {
   });
 
   it('shows partial score coverage for incomplete quality dimensions', () => {
-    const { text } = buildCompare(TEST_CANOPY, ['docs/idea.md']);
+    const { text } = buildCompare(TEST_CANOPY, ['docs/idea.md'], undefined, undefined, true);
 
     expect(text).toContain('1-Idea');
     expect(text).toContain('partial 2/4');
@@ -87,7 +87,10 @@ describe('buildCompare', () => {
     const low = { ...high, validity: 1 };
     const files = { 'a.md': low, 'b.md': high };
     const order = (peers: Canopy['files']) =>
-      buildCompare({ ...TEST_CANOPY, files: peers }, Object.keys(peers)).text.split('Trust order:')[1];
+      buildCompare({ ...TEST_CANOPY, files: peers }, Object.keys(peers), undefined, undefined, true).text.split('Trust order:')[1];
+    const normal = buildCompare({ ...TEST_CANOPY, files }, Object.keys(files)).text;
+    expect(normal).toContain('1. a.md');
+    expect(normal).not.toMatch(/QUALITY|DIMENSIONS|WARN|ratings|scores|quality|valid:/);
     expect(order(files)).toContain('1. b.md');
     for (const extra of [
       { ...high, scoresReviewed: false },

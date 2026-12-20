@@ -287,12 +287,20 @@ interface OwnedId {
 
 function collectIds(snapshot: Snapshot): Map<string, OwnedId> {
   const ids = new Map<string, OwnedId>();
-  function add(kind: string, id: string | undefined, location: Location, value: Json, owner?: string) {
-    if (!id) return;
+  function index(kind: string, id: string, location: Location, value: Json, owner?: string) {
     const key = JSON.stringify([kind, id]);
     const existing = ids.get(key) ?? { id, kind, records: [] };
     existing.records.push({ location, value, owner });
     ids.set(key, existing);
+  }
+  function add(kind: string, id: string | undefined, location: Location, value: Json, owner?: string) {
+    if (!id) return;
+    index(kind, id, location, value, owner);
+    // Aliases occupy the TODO namespace but have no references of their own.
+    const aliases = kind === 'todo' ? get(value, 'aliases') : undefined;
+    if (Array.isArray(aliases)) for (const alias of aliases) {
+      if (typeof alias === 'string') index(kind, alias, location, null, owner);
+    }
   }
 
   const canopy = snapshot['canopy.json'];

@@ -12,6 +12,8 @@ import type {
 import { isInactiveTodoStatus, normalizeAuthor } from '../../shared/types';
 import { api } from '../lib/api';
 import { PRIORITY_COLORS } from '../lib/tokens';
+import { Answer, Workspace } from './Workspace';
+import { TaskAssessment } from './Assessment';
 
 type ProjectFocus = 'current' | ProjectStatus | 'all';
 
@@ -86,6 +88,7 @@ export function filterProjectSummaries(
       ...(project.milestones ?? []).flatMap(milestone => [milestone.id, milestone.name, milestone.description]),
       ...(project.todos ?? []).flatMap(task => [
         task.id,
+        ...(task.aliases ?? []),
         task.text,
         task.whyNow,
         ...(task.ownedPaths ?? []),
@@ -150,9 +153,11 @@ function hasExecutionPacket(task: Task): boolean {
 export function ProjectTaskList({
   tasks,
   readiness,
+  features,
   renderActions,
 }: {
   tasks: Task[];
+  features?: string[];
   readiness: TaskReadiness[];
   renderActions?: (task: Task) => React.ReactNode;
 }) {
@@ -161,7 +166,7 @@ export function ProjectTaskList({
   const readinessByTask = new Map(readiness.map(item => [item.taskId, item]));
   const sorted = tasks.filter(task => showDismissed || task.status !== 'dismissed').sort((a, b) => {
     if (isOpenTodo(a) !== isOpenTodo(b)) return isOpenTodo(a) ? -1 : 1;
-    return a.priority - b.priority || a.id.localeCompare(b.id);
+    return a.priority - b.priority || a.id.localeCompare(b.id, undefined, { numeric: true });
   });
 
   if (tasks.length === 0) {
@@ -181,7 +186,8 @@ export function ProjectTaskList({
               <span className="mt-0.5 shrink-0 text-xs font-bold" style={{ color: PRIORITY_COLORS[task.priority] }}>P{task.priority}</span>
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[10px] text-text-muted">{task.id}</span>
+                  <span className="select-all font-mono text-xs text-accent">{task.id}</span>
+                  {!!features?.length && <span className="text-xs text-text-muted">{features.join(', ')}</span>}
                   <ReadinessBadge state={state} />
                   {task.milestoneId && <span className="text-[10px] text-text-muted">{task.milestoneId}</span>}
                 </div>
@@ -221,7 +227,12 @@ export function ProjectTaskList({
                         {task.resources?.length ? <div><span className="text-text-muted">Resources</span><ul className="mt-1 space-y-1 text-text-primary">{task.resources.map((resource, index) => <li key={`${resource.kind}-${resource.ref}-${index}`}><span className="font-mono text-text-muted">{resource.role}/{resource.kind}</span> {resource.label ?? resource.ref}</li>)}</ul></div> : null}
                         {task.acceptance?.length ? <div><span className="text-text-muted">Acceptance</span><ul className="mt-1 list-disc space-y-1 pl-4 text-text-primary">{task.acceptance.map(item => <li key={item}>{item}</li>)}</ul></div> : null}
                         {task.openQuestions?.length ? <div><span className="text-text-muted">Required decisions</span><ul className="mt-1 list-disc space-y-1 pl-4 text-text-primary">{task.openQuestions.map(item => <li key={item}>{item}</li>)}</ul></div> : null}
-                        {task.receipts?.length ? <div><span className="text-text-muted">Completion receipts</span><ul className="mt-1 space-y-1 text-text-primary">{task.receipts.map(receipt => <li key={receipt.id}><span className="font-mono text-text-muted">{receipt.id}</span> {receipt.kind}/{receipt.outcome} — {receipt.summary}</li>)}</ul></div> : null}
+                        {task.receipts?.length ? <div><span className="text-text-muted">Receipts</span><ul className="mt-1 space-y-2 text-text-primary">
+                          {task.receipts.map(receipt => <li key={receipt.id}>
+                            <span className="font-mono text-text-muted">{receipt.id}</span> {receipt.kind}/{receipt.outcome}
+                            {receipt.decision ? <Answer answer={receipt.decision} /> : ' — ' + receipt.summary}
+                          </li>)}
+                        </ul></div> : null}
                         {task.residualRisks?.length ? <div><span className="text-text-muted">Residual risks</span><ul className="mt-1 list-disc space-y-1 pl-4 text-text-primary">{task.residualRisks.map(item => <li key={item}>{item}</li>)}</ul></div> : null}
                       </div>
                     </div>
@@ -547,8 +558,11 @@ function ProjectDetailPanel({
           <section>
             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-text-secondary">Project tasks</h3>
             <div className="mb-3"><ProjectTaskEditor key={project.id} project={project.id} onSaved={refreshTasks} /></div>
-            <ProjectTaskList tasks={project.todos ?? []} readiness={detail.taskReadiness}
-              renderActions={task => <ProjectTaskEditor project={project.id} task={task} onSaved={refreshTasks} />} />
+            <ProjectTaskList tasks={project.todos ?? []} readiness={detail.taskReadiness} features={project.featureIds}
+              renderActions={task => <>
+                <TaskAssessment project={project.id} task={task} />
+                <ProjectTaskEditor project={project.id} task={task} onSaved={refreshTasks} />
+              </>} />
           </section>
 
           {project.milestones?.length ? (
@@ -631,7 +645,27 @@ function ProjectDetailPanel({
   );
 }
 
-export function ProjectLane({
+export function ProjectLane(props: ProjectLaneProps) {
+  const [enabled, setEnabled] = useState(false);
+  const [workspace, setWorkspace] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch('/api/workspace/enabled', { signal: abort.signal }).then(r => r.json())
+      .then(data => setEnabled(data.enabled === true)).catch(() => {});
+    return () => abort.abort();
+  }, []);
+  return <div className="flex h-full min-h-0 flex-col">
+    {enabled && <div className="mb-2 flex gap-1" role="group" aria-label="Project scope">
+      {['Repository', 'Workspace'].map((name, i) => <button key={name}
+        className="rounded border border-border px-3 py-1 text-xs text-text-secondary aria-pressed:bg-accent aria-pressed:text-on-accent"
+        aria-pressed={Boolean(workspace) === !!i} onClick={() => setWorkspace(!!i)}>{name}</button>)}
+    </div>}
+    <div hidden={workspace} className="min-h-0 flex-1"><RepositoryLane {...props} /></div>
+    {workspace !== undefined && <div hidden={!workspace} className="min-h-0 flex-1"><Workspace /></div>}
+  </div>;
+}
+
+function RepositoryLane({
   projects,
   activeProjectId,
   onSelectProject,

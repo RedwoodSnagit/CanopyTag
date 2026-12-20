@@ -73,7 +73,7 @@ export function DirectoryDetail({ directory }: Props) {
       <div className="mt-6 p-3 rounded bg-surface/50 border border-border">
         <p className="text-forest-500 text-xs leading-relaxed">
           <span className="text-forest-400 font-semibold">Why summary only?</span>{' '}
-          Tags, TODOs, scores, and features belong on individual files where they are
+          Tags, TODOs and features belong on individual files where they are
           specific and actionable. Directory summaries provide orientation context without
           duplicating file-level metadata. This keeps the agent read path flat and efficient
           — agents only need to scan the <span className="font-mono text-forest-400">files</span> section

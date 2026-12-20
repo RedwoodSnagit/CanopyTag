@@ -203,6 +203,8 @@ export interface Briefed {
 
 export interface Todo extends Briefed {
   id: string;
+  /** Previous full IDs, kept on the task when it moves to the archive. */
+  aliases?: string[];
   text: string;
   priority: Priority;
   difficulty?: Difficulty;
@@ -264,6 +266,14 @@ export interface ActionReceipt {
   summary: string;
   actor: Author;
   recordedAt: string;
+  /** Original human answer. The receipt actor and recording time describe the import. */
+  decision?: {
+    question: string;
+    choice: string;
+    words: string;
+    answeredBy: string;
+    answeredAt: string;
+  };
   resources?: ResourceRef[];
   residualRisk?: string;
   /**
@@ -332,8 +342,8 @@ export interface Comment {
 }
 
 export interface IoMetadata {
-  inputs?: string[];       // What this script/module takes: [".fit file path", "rider config JSON"]
-  outputs?: string[];      // What it produces: ["simulation results JSON", "power curve plot"]
+  inputs?: string[];       // What this script/module takes: ["source directory", "export settings JSON"]
+  outputs?: string[];      // What it produces: ["archive file", "checksums"]
 }
 
 export interface FileCanopy {

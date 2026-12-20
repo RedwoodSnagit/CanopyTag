@@ -84,6 +84,7 @@ describe('MCP read tool integration', () => {
     const firstFiles = Object.keys(canopy.files).slice(0, 2);
     const result = buildCompare(canopy, firstFiles);
     expect(result.text).toContain('Authority is conflict precedence');
+    expect(result.text).not.toMatch(/QUALITY|DIMENSIONS|unreviewed scores/);
     expect(result.text).toContain('Trust order:');
     expect(result.matchedPaths.length).toBe(firstFiles.length);
   });

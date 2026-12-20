@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
+import { namesTodo } from '../../shared/todo-ids.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { camelToSnake, snakeToCamel } from '../../shared/case-transform.js';
@@ -257,14 +258,14 @@ export function resolveTodoLink(canopy: Canopy, id: string, file?: string, proje
   const fileMatches: WorkClaimTodoLink[] = project ? [] : Object.entries(canopy.files)
     .filter(([filePath]) => !requestedFile || comparablePath(filePath) === requestedFile)
     .flatMap(([filePath, card]) => (card.todos ?? [])
-      .filter(todo => todo.id === id)
-      .map(() => ({ file: filePath, id })));
+      .filter(todo => namesTodo(todo, id))
+      .map(todo => ({ file: filePath, id: todo.id })));
   const projectMatches: WorkClaimTodoLink[] = file ? [] : Object.entries(canopy.projects ?? {})
     .filter(([key, record]) => !project || key === project || record.id === project
       || record.name.toLowerCase() === project.toLowerCase())
     .flatMap(([key, record]) => (record.todos ?? [])
-      .filter(todo => todo.id === id)
-      .map(() => ({ projectId: key, id })));
+      .filter(todo => namesTodo(todo, id))
+      .map(todo => ({ projectId: key, id: todo.id })));
   const matches = [...fileMatches, ...projectMatches];
   const where = file ? ` in ${file}` : project ? ` in project ${project}` : '';
   if (matches.length === 0) throw new Error(`TODO ${id} was not found${where}.`);

@@ -18,6 +18,7 @@ import { unsafeRepoPathReason as unsafePathReason } from '../shared/repo-paths.j
 import type {
   ActionReceiptKind,
   ActionReceiptOutcome,
+  Author,
   Canopy,
   FileCanopy,
   FileRelation,
@@ -184,16 +185,22 @@ function collectDuplicateIds(
   projects: Record<string, Project> = {},
 ): Map<string, string[]> {
   const occurrences = new Map<string, string[]>();
+  function register(item: Record<string, unknown>, location: string) {
+    const aliases = kind === 'todo' && Array.isArray(item.aliases) ? item.aliases : [];
+    for (const id of [item.id, ...aliases]) {
+      if (typeof id !== 'string' || !id) continue;
+      const locations = occurrences.get(id) ?? [];
+      locations.push(location);
+      occurrences.set(id, locations);
+    }
+  }
   for (const [filePath, rawCard] of Object.entries(files)) {
     if (!isRecord(rawCard)) continue;
     const candidate = kind === 'todo' ? rawCard.todos : rawCard.comments;
     const items = Array.isArray(candidate) ? candidate : [];
     for (const item of items) {
       if (!isRecord(item) || typeof item.id !== 'string' || !item.id) continue;
-      const id = item.id;
-      const locations = occurrences.get(id) ?? [];
-      locations.push(filePath);
-      occurrences.set(id, locations);
+      register(item, filePath);
     }
   }
   if (kind === 'todo') {
@@ -202,9 +209,7 @@ function collectDuplicateIds(
       const items = Array.isArray(rawProject.todos) ? rawProject.todos : [];
       for (const item of items) {
         if (!isRecord(item) || typeof item.id !== 'string' || !item.id) continue;
-        const locations = occurrences.get(item.id) ?? [];
-        locations.push(`project:${projectId}`);
-        occurrences.set(item.id, locations);
+        register(item, `project:${projectId}`);
       }
     }
   }
@@ -1138,55 +1143,40 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
     });
   }
 
-  // Agent writes that recorded no model identity. Reported as one aggregate
-  // rather than per record: a repo that has been running a while accumulates
-  // these in bulk, and hundreds of identical findings would crowd out every
-  // other check without telling the reader anything more.
+  // Check actual authors and receipt actors. Owners and reviewers are routing
+  // lanes and may deliberately say only "agent" before anyone does the work.
   const unattributedPaths: string[] = [];
   let unattributedRecords = 0;
-  for (const [filePath, rawCard] of Object.entries(canopy.files)) {
-    if (!isRecord(rawCard)) continue;
-    const card = rawCard as FileCanopy;
-    let fileHasGap = false;
-    const noteGap = (author: unknown) => {
-      if (!isUnattributedAgent(author as FileCanopy['lastReviewedBy'])) return;
-      unattributedRecords += 1;
-      fileHasGap = true;
-    };
-
-    // Malformed cards reach doctor by design — it must report them, not crash.
-    noteGap(card.lastReviewedBy);
-    if (Array.isArray(card.todos)) {
-      for (const todo of card.todos) if (isRecord(todo)) noteGap(todo.createdBy);
+  function noteGap(author: unknown) {
+    if (author != null && isUnattributedAgent(author as Author)) unattributedRecords++;
+  }
+  function checkTaskAuthors(todos: unknown) {
+    if (!Array.isArray(todos)) return;
+    for (const todo of todos) {
+      if (!isRecord(todo)) continue;
+      noteGap(todo.createdBy);
+      if (Array.isArray(todo.receipts)) {
+        for (const receipt of todo.receipts) if (isRecord(receipt)) noteGap(receipt.actor);
+      }
     }
+  }
+  // Aggregate gaps so a long history cannot crowd out other findings.
+  for (const [filePath, card] of Object.entries(canopy.files)) {
+    if (!isRecord(card)) continue;
+    const before = unattributedRecords;
+    noteGap(card.lastReviewedBy);
+    checkTaskAuthors(card.todos);
     if (Array.isArray(card.comments)) {
       for (const comment of card.comments) if (isRecord(comment)) noteGap(comment.author);
     }
-
-    if (fileHasGap) unattributedPaths.push(filePath);
+    if (unattributedRecords > before) unattributedPaths.push(filePath);
   }
-  for (const [projectId, rawProject] of Object.entries(canopy.projects ?? {})) {
-    if (!isRecord(rawProject)) continue;
-    let projectHasGap = false;
-    const noteGap = (author: unknown) => {
-      if (!isUnattributedAgent(author as Project['createdBy'])) return;
-      unattributedRecords += 1;
-      projectHasGap = true;
-    };
-    noteGap(rawProject.createdBy);
-    if (Array.isArray(rawProject.owners)) for (const owner of rawProject.owners) noteGap(owner);
-    if (Array.isArray(rawProject.todos)) {
-      for (const todo of rawProject.todos) {
-        if (!isRecord(todo)) continue;
-        noteGap(todo.createdBy);
-        if (Array.isArray(todo.owners)) for (const owner of todo.owners) noteGap(owner);
-        if (Array.isArray(todo.reviewers)) for (const reviewer of todo.reviewers) noteGap(reviewer);
-        if (Array.isArray(todo.receipts)) {
-          for (const receipt of todo.receipts) if (isRecord(receipt)) noteGap(receipt.actor);
-        }
-      }
-    }
-    if (projectHasGap) unattributedPaths.push(`project:${projectId}`);
+  for (const [projectId, project] of Object.entries(canopy.projects ?? {})) {
+    if (!isRecord(project)) continue;
+    const before = unattributedRecords;
+    noteGap(project.createdBy);
+    checkTaskAuthors(project.todos);
+    if (unattributedRecords > before) unattributedPaths.push(`project:${projectId}`);
   }
 
   if (unattributedRecords > 0) {
@@ -1195,7 +1185,7 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
     add({
       severity: 'warning',
       code: 'unattributed-agent',
-      message: `${unattributedRecords} agent-authored record(s) across ${unattributedPaths.length} file(s) record no model identity (${sample}${more}).`,
+      message: `${unattributedRecords} agent-authored record(s) across ${unattributedPaths.length} file(s) or project(s) record no model identity (${sample}${more}).`,
       suggestion: 'Pass agent_name on canopytag writes (e.g. "Claude Opus 5"), or set CANOPYTAG_AGENT_NAME for the MCP server.',
     });
   }

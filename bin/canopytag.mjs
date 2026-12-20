@@ -12,6 +12,7 @@
  *   canopytag query [options]
  *   canopytag focus <question> [--stdin]
  *   canopytag context <file> [options]
+ *   canopytag assess <file> [--todo <id>]
  *   canopytag compare <file...> [options]
  *   canopytag tags [options]
  *   canopytag todos [options]
@@ -48,12 +49,14 @@ const COMMANDS = {
   focus:     join(cliDir, 'focus.ts'),
   names:     join(cliDir, 'names.ts'),
   context:   join(cliDir, 'context.ts'),
+  assess:    join(cliDir, 'assess.ts'),
   compare:   join(cliDir, 'compare.ts'),
   tags:      join(cliDir, 'tags.ts'),
   todos:     join(cliDir, 'todos.ts'),
   todo:      join(cliDir, 'todos.ts'),   // alias: canopytag todo done <id>
   comments:  join(cliDir, 'comments.ts'),
   merge:     join(cliDir, 'merge.ts'),
+  integration: join(cliDir, 'integration.ts'),
   'merge-driver': join(cliDir, 'merge-driver.ts'),
   setup:     join(cliDir, 'setup.ts'),
   projects:  join(cliDir, 'projects.ts'),
@@ -69,25 +72,27 @@ const COMMANDS = {
   serve:     join(__dirname, '..', 'src', 'backend', 'server.ts'),
 };
 
-const HELP = `canopytag — annotate, score, and navigate any codebase
+const HELP = `canopytag — annotate, review, and navigate any codebase
 
 Commands:
   init        Initialize a repo for annotation (canopytag/canopy.json)
   stats       Overview: file counts, authority distribution, open TODOs
-  ls          List annotated files sorted by authority/scores/attention
+  ls          List annotated files by authority, open work or review date
   query       Authored catalogue search and relationship exploration
   focus       Rank a short page from the catalogue or piped grep paths
   names       Audit tracked file and directory names for ambiguity and search gaps
   context     Compact context block for files or features
-  compare     Compare authority, quality, review status, and trust order
+  assess      Read decisions, evidence, scope and next checks for a file or task
+  compare     Compare authority, review status and lifecycle
   tags        Browse tags and report tag hygiene
   todos       List, create, update, or close file and project TODOs (alias: todo)
   comments    Review existing file comments newest-first with bounded filters
   merge       Preview a three-way merge of committed CanopyTag records
+  integration Inspect local branches, worktrees and possible merge conflicts
   setup       Opt-in repo setup: setup merge-driver registers the metadata merge driver
   projects    List, inspect, create, or update multi-file work contexts
   status      Per-project rollup: state line, landed, in flight, needs a human, next
-  health      Authority vs quality mismatch detection
+  health      Find recorded holds, risks and evidence gaps
   doctor      Deterministic metadata and maintenance checks
   work        Claim, query, renew, and release local active work
   coverage    Authored scope coverage, neutral repo inventory, and orphans

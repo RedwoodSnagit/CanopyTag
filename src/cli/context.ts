@@ -8,6 +8,7 @@
  *   canopytag context --feature cli-tools --depth 3  # include connections at depth
  */
 
+import { buildTrace, formatTrace, hasContextLead } from './context-trace.js';
 import { parseArgs } from 'node:util';
 import { readCanopy } from '../backend/lib/canopy.js';
 import { trackCanopyQueries } from '../backend/lib/analytics.js';
@@ -22,7 +23,7 @@ import {
   describeLifecycleAssessment,
 } from '../shared/lifecycle.js';
 import {
-  resolveCanopyPath, resolveRepoRoot, truncate, authorityScore,
+  resolveCanopyPath, resolveRepoRoot, truncate, authorityScore, hasUnreviewedScores,
   CORE_OPTIONS,
   filterFiles, isSurprising, fetchGitDates, collectFreshnessPaths, getFreshnessStatus, freshnessLabel,
 } from './shared.js';
@@ -41,10 +42,6 @@ const DIMENSION_MINIMUMS: Record<AuthorityLevel, number> = {
 
 const DIMENSION_NAMES = ['validity', 'clarity', 'completeness', 'stability'] as const;
 type DimensionName = typeof DIMENSION_NAMES[number];
-
-function hasUnreviewedScores(fc: FileCanopy): boolean {
-  return fc.scoresReviewed !== true && DIMENSION_NAMES.some(dim => fc[dim] != null);
-}
 
 export interface DimensionWarning {
   dimension: DimensionName;
@@ -137,6 +134,7 @@ function renderFileContext(
   depth: number,
   asOfDate: string,
   gitDates?: Map<string, string>,
+  ratings = false,
   shown = new Set<string>(),
 ): string[] {
   const lines: string[] = [];
@@ -167,17 +165,11 @@ function renderFileContext(
     lines.push(`  !! Lifecycle: ${describeLifecycleAssessment(assessment)}`);
   }
 
-  // Dimension warnings
-  const warnings = getDimensionWarnings(fc);
-  if (warnings.length > 0) {
-    for (const w of warnings) {
+  if (ratings) {
+    for (const w of getDimensionWarnings(fc)) {
       lines.push(`  ⚠ ${w.dimension}: ${w.score}/5 — below ${w.minimum} expected for ${fc.authorityLevel}`);
     }
-  }
-
-  // Unreviewed scores flag
-  if (hasUnreviewedScores(fc)) {
-    lines.push('  ⚠ scores not human-reviewed');
+    if (hasUnreviewedScores(fc)) lines.push('  Quality scores not human-reviewed');
   }
 
   // Findings (finding-type comments — surfaces surprises prominently)
@@ -251,7 +243,61 @@ function renderFileContext(
   return lines;
 }
 
+function featureRatings(featureFiles: [string, FileCanopy][]): string[] {
+  const lines: string[] = [];
+  // Aggregate dimension stats across the feature
+  const dimTotals: Record<DimensionName, { sum: number; count: number }> = {
+    validity:     { sum: 0, count: 0 },
+    clarity:      { sum: 0, count: 0 },
+    completeness: { sum: 0, count: 0 },
+    stability:    { sum: 0, count: 0 },
+  };
+  let unreviewedCount = 0;
+  let totalWarnings = 0;
+
+  for (const [, fc] of featureFiles) {
+    for (const dim of DIMENSION_NAMES) {
+      const score = fc[dim];
+      if (score != null) {
+        dimTotals[dim].sum += score;
+        dimTotals[dim].count++;
+      }
+    }
+    if (hasUnreviewedScores(fc)) unreviewedCount++;
+    totalWarnings += getDimensionWarnings(fc).length;
+  }
+
+  // Feature-level dimension summary
+  const dimSummaryParts: string[] = [];
+  let weakest: { dim: DimensionName; avg: number } | null = null;
+  for (const dim of DIMENSION_NAMES) {
+    const { sum, count } = dimTotals[dim];
+    if (count > 0) {
+      const avg = sum / count;
+      dimSummaryParts.push(`${dim}: ${avg.toFixed(1)} (${count}/${featureFiles.length})`);
+      if (!weakest || avg < weakest.avg) {
+        weakest = { dim, avg };
+      }
+    }
+  }
+  if (dimSummaryParts.length > 0) {
+    lines.push(`Avg scores: ${dimSummaryParts.join(', ')}`);
+  }
+  if (weakest && DIMENSION_NAMES.every(dim => dimTotals[dim].count === featureFiles.length)) {
+    lines.push(`Weakest dimension: ${weakest.dim} (${weakest.avg.toFixed(1)})`);
+  }
+  if (unreviewedCount > 0) {
+    lines.push(`Ratings: ${unreviewedCount}/${featureFiles.length} files have unreviewed scores`);
+  }
+  if (totalWarnings > 0) {
+    lines.push(`⚠ ${totalWarnings} dimension warning${totalWarnings !== 1 ? 's' : ''} across ${featureFiles.length} files`);
+  }
+  lines.push('');
+  return lines;
+}
+
 export interface ContextOptions {
+  ratings?: boolean;
   file?: string;
   files?: string[];   // multiple file lookup (e.g. after grep)
   feature?: string;
@@ -296,7 +342,7 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
     for (const filePath of opts.files) {
       const fc = canopy.files[filePath];
       if (fc) {
-        lines.push(...renderFileContext(filePath, fc, canopy, depth, asOfDate, gitDates, shown));
+        lines.push(...renderFileContext(filePath, fc, canopy, depth, asOfDate, gitDates, opts.ratings, shown));
         lines.push('');
         found++;
       } else {
@@ -319,7 +365,10 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
       return [`No annotation found for: ${opts.file}`, ...areaLines(canopy, opts.file, '  ')].join('\n');
     }
     const gitDates = resolveGitDates([[opts.file, fc]]);
-    lines.push(...renderFileContext(opts.file, fc, canopy, depth, asOfDate, gitDates));
+    lines.push(...renderFileContext(opts.file, fc, canopy, depth, asOfDate, gitDates, opts.ratings));
+    if (hasContextLead(canopy, opts.file)) {
+      lines.push('  Related note or decision · repeat with context --trace for sources');
+    }
     return lines.join('\n');
   }
 
@@ -355,59 +404,12 @@ export function buildContext(canopy: Canopy, opts: ContextOptions): string {
     // Sort by authority (highest first)
     featureFiles.sort((a, b) => authorityScore(b[1]) - authorityScore(a[1]));
 
-    // Aggregate dimension stats across the feature
-    const dimTotals: Record<DimensionName, { sum: number; count: number }> = {
-      validity:     { sum: 0, count: 0 },
-      clarity:      { sum: 0, count: 0 },
-      completeness: { sum: 0, count: 0 },
-      stability:    { sum: 0, count: 0 },
-    };
-    let unreviewedCount = 0;
-    let totalWarnings = 0;
-
-    for (const [, fc] of featureFiles) {
-      for (const dim of DIMENSION_NAMES) {
-        const score = fc[dim];
-        if (score != null) {
-          dimTotals[dim].sum += score;
-          dimTotals[dim].count++;
-        }
-      }
-      if (hasUnreviewedScores(fc)) unreviewedCount++;
-      totalWarnings += getDimensionWarnings(fc).length;
-    }
-
-    // Feature-level dimension summary
-    const dimSummaryParts: string[] = [];
-    let weakest: { dim: DimensionName; avg: number } | null = null;
-    for (const dim of DIMENSION_NAMES) {
-      const { sum, count } = dimTotals[dim];
-      if (count > 0) {
-        const avg = sum / count;
-        dimSummaryParts.push(`${dim}: ${avg.toFixed(1)} (${count}/${featureFiles.length})`);
-        if (!weakest || avg < weakest.avg) {
-          weakest = { dim, avg };
-        }
-      }
-    }
-    if (dimSummaryParts.length > 0) {
-      lines.push(`Avg scores: ${dimSummaryParts.join(', ')}`);
-    }
-    if (weakest && DIMENSION_NAMES.every(dim => dimTotals[dim].count === featureFiles.length)) {
-      lines.push(`Weakest dimension: ${weakest.dim} (${weakest.avg.toFixed(1)})`);
-    }
-    if (unreviewedCount > 0) {
-      lines.push(`⚠ ${unreviewedCount}/${featureFiles.length} files have unreviewed scores`);
-    }
-    if (totalWarnings > 0) {
-      lines.push(`⚠ ${totalWarnings} dimension warning${totalWarnings !== 1 ? 's' : ''} across ${featureFiles.length} files`);
-    }
-    lines.push('');
+    if (opts.ratings) lines.push(...featureRatings(featureFiles));
 
     // Render each file
     const shown = new Set<string>(feature ? [`feature:${featId}`, `feature:${opts.feature}`] : []);
     for (const [filePath, fc] of featureFiles) {
-      lines.push(...renderFileContext(filePath, fc, canopy, depth, asOfDate, gitDates, shown));
+      lines.push(...renderFileContext(filePath, fc, canopy, depth, asOfDate, gitDates, opts.ratings, shown));
       lines.push('');
     }
 
@@ -439,10 +441,15 @@ export function parseContextArgs(args: string[]) {
     args,
     options: {
       ...CORE_OPTIONS,
+      trace:      { type: 'string' },
+      offset:     { type: 'string' },
+      chars:      { type: 'string' },
+      json:       { type: 'boolean' },
       feature:    { type: 'string', short: 'f' },
       project:    { type: 'string', short: 'p' },
       depth:      { type: 'string', short: 'd' },
       surprising: { type: 'boolean' },
+      ratings:    { type: 'boolean' },
     },
     allowPositionals: true,
     strict: true,
@@ -465,15 +472,16 @@ function run() {
 
 Usage:
   canopytag context <file>                    # single file context
+  canopytag context --trace <file|id|#PR>      # local reasons, risks and leads
+      [--offset <n>] [--json]                  # continue or return structured leads
+      [--chars <n>]                            # lead characters, 500–12000 (default 1200)
   canopytag context <file1> <file2> ...       # multi-file lookup (after grep)
   canopytag context --feature <name>          # feature context (all files)
   canopytag context --project <id>            # multi-file project context
   canopytag context <file> --depth 3          # include wider relations
 
-Surfaces: summary, active or invalid lifecycle warnings, dimension warnings,
+Surfaces: summary, active or invalid lifecycle warnings,
 open TODOs, relations, and tags. Resolved lifecycle marks stay hidden.
-Dimension warnings flag scores below expected minimums for the file's
-authority level (e.g. completeness=2 on a specification).
 Unannotated files are reported as "not annotated" rather than silently skipped.
 
 Options:
@@ -481,6 +489,7 @@ Options:
   -f, --feature <name>     Feature ID to summarize
   -p, --project <id>       Project ID or name to summarize
   -d, --depth <1-5>        Relation closeness threshold (default: 4)
+      --ratings            Include legacy file rating warnings and feature averages
       --surprising         Only files tagged 'surprising' or with finding comments
   -h, --help               Show this help`);
     return;
@@ -495,6 +504,28 @@ Options:
   const depth = parseInt(values.depth as string, 10) || undefined;
   const surprising = (values.surprising as boolean | undefined) ?? false;
 
+  if (values.trace !== undefined) {
+    try {
+      if (positionals.length || feature !== undefined || project !== undefined || values.depth !== undefined || surprising || values.ratings) {
+        throw new Error('Use --trace on its own with a single file, full task ID or #PR.');
+      }
+      if (values.offset !== undefined && !/^\d+$/.test(values.offset)) throw new Error('Expected a non-negative offset.');
+      if (values.chars !== undefined && !/^\d+$/.test(values.chars)) throw new Error('Expected a character count.');
+      const budget = values.chars === undefined ? undefined : Number(values.chars);
+      const report = buildTrace(canopy, values.trace, Number(values.offset ?? 0), budget);
+      console.log(values.json ? JSON.stringify(report) : formatTrace(report));
+      return;
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
+      process.exitCode = 1;
+      return;
+    }
+  }
+  if (values.offset !== undefined || values.json || values.chars !== undefined) {
+    console.error('--offset, --chars and --json require --trace.');
+    process.exitCode = 1;
+    return;
+  }
   if (positionals.length === 0 && !feature && !project) {
     console.error('Usage: canopytag context <file> [<file2> ...], --feature <name>, or --project <id>');
     process.exit(1);
@@ -503,11 +534,11 @@ Options:
   let output: string;
   try {
     if (positionals.length > 1) {
-      output = buildContext(canopy, { files: positionals, depth, surprising, repoRoot });
+      output = buildContext(canopy, { files: positionals, depth, surprising, ratings: values.ratings, repoRoot });
     } else if (positionals.length === 1) {
-      output = buildContext(canopy, { file: positionals[0], feature, depth, surprising, repoRoot });
+      output = buildContext(canopy, { file: positionals[0], feature, depth, surprising, ratings: values.ratings, repoRoot });
     } else {
-      output = buildContext(canopy, { feature, project, depth, surprising, repoRoot });
+      output = buildContext(canopy, { feature, project, depth, surprising, ratings: values.ratings, repoRoot });
     }
   } catch (error: any) {
     console.error(error.message);

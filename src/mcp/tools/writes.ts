@@ -394,7 +394,7 @@ export function handleAddTodo(canopyPath: string, input: z.input<typeof todoCrea
   const manifestPath = resolveAgentManifestPathFromCanopyPath(canopyPath);
   const canopy = readCanopy(canopyPath);
   const warning = params.tags ? warnNewTagsWithVocab(collectTags(canopy), params.tags) : '';
-  const { owner, todo } = createTodo(canopy, readRepoArchive(canopyPath), params, author);
+  const { owner, todo } = createTodo(canopy, readRepoArchive(canopyPath), params, author, canopyPath);
   const manifest = readAgentManifest(manifestPath);
   manifest.entries.push({
     id: createRecordId('AM'),

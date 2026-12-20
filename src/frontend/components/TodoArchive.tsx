@@ -44,7 +44,7 @@ export function TodoArchive({ onRestored }: { onRestored: () => Promise<unknown>
     <section className="space-y-3 overflow-y-auto" aria-label="Archived TODOs">
       <label className="flex items-center gap-2 text-xs text-text-secondary">
         TODO ID
-        <input className={control} value={id} placeholder="RT-001" onChange={event => {
+        <input className={control} value={id} placeholder="T-1" onChange={event => {
           setId(event.target.value); setPage(0); setError(undefined); setNotice(undefined);
         }} />
       </label>

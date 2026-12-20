@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { ProjectDetail } from '../../src/shared/types';
 
 test('welcome screen loads core entry points', async ({ page }) => {
   await page.goto('/');
@@ -6,6 +7,59 @@ test('welcome screen loads core entry points', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'CanopyTag' })).toBeVisible();
   await expect(page.getByRole('button', { name: /connect to repo/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /try the demo/i })).toBeVisible();
+});
+
+test('guided review works by default and legacy ratings stay local and reversible', async ({ page }) => {
+  // An authority-only card belongs in the table but has no ratings to approve.
+  await page.route('**/api/index', async route => {
+    const response = await route.fetch();
+    const index = await response.json();
+    for (const file of index) {
+      if (file.path !== 'docs/api-guide.md') continue;
+      for (const key of ['validity', 'clarity', 'completeness', 'stability', 'authorityHealth']) delete file[key];
+      file.scoresReviewed = false;
+    }
+    await route.fulfill({ response, json: index });
+  });
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  const toggle = page.getByRole('checkbox', { name: /Show legacy ratings/ });
+  const scores = page.getByRole('button', { name: /^Scores/ });
+  const ratings = page.getByRole('heading', { name: 'Quality ratings' });
+  const table = page.getByRole('button', { name: 'Table', exact: true });
+  await page.goto('/');
+  await page.getByRole('button', { name: /try the demo/i }).click();
+  await page.getByRole('button', { name: 'Explore the demo' }).click();
+  await page.getByText('▸docs', { exact: true }).click();
+  await page.getByText('api-guide.md', { exact: true }).first().click();
+  await expect(page.getByRole('combobox', { name: 'Source authority' })).toBeVisible();
+  await expect(ratings).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Guided review' }).selectOption('completeness');
+  await expect(page.getByText('No linked validation', { exact: true })).toBeVisible();
+  await table.click();
+  await expect(page.getByRole('button', { name: 'Files', exact: true })).toBeVisible();
+  await expect(scores).toHaveCount(0);
+  await settings.click();
+  await toggle.check();
+  await page.keyboard.press('Escape');
+  await expect(scores).toBeVisible();
+  await page.getByRole('button', { name: 'Explorer', exact: true }).click();
+  await expect(ratings).toBeVisible();
+  await table.click();
+  await scores.click();
+  await expect(page.getByPlaceholder(/Filter scores/)).toBeVisible();
+  const guide = page.getByRole('row').filter({ hasText: 'docs/api-guide.md' });
+  await expect(guide).toBeVisible();
+  await expect(guide).not.toContainText('unreviewed');
+  await page.getByRole('button', { name: /^Unreviewed/ }).click();
+  await expect(guide).toHaveCount(0);
+  await expect(page.getByRole('row').filter({ hasText: 'src/main.py' })).toBeVisible();
+  await settings.click();
+  await toggle.uncheck();
+  await page.keyboard.press('Escape');
+  await expect(scores).toHaveCount(0);
+  await expect(page.getByPlaceholder(/Filter scores/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Files', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('canopytag-settings')!).showRatings)).toBe(false);
 });
 
 test('frontend dev server proxies the backend config API', async ({ request }) => {
@@ -39,9 +93,19 @@ test('Projects is a first-level route with a direct execution-graph handoff', as
   const projects = page.getByRole('button', { name: 'Projects', exact: true });
   await expect(projects).toBeVisible();
   expect(tableRequests).toBe(0);
+  // This checkout may have active work while the browser suite runs.
+  const packet = page.waitForResponse('**/api/project?project=PRJ-001');
   await projects.click();
   await expect(page.getByRole('heading', { name: 'Project context and accountability control plane' })).toBeVisible();
-  await expect(page.getByText('All recorded tasks complete · awaiting next decision.')).toBeVisible();
+  const { project, openTodoCount }: ProjectDetail = await (await packet).json();
+  const count = page.getByText('Open tasks', { exact: true }).locator('..');
+  await expect(count.getByText(String(openTodoCount), { exact: true })).toBeVisible();
+  const complete = page.getByText('All recorded tasks complete · awaiting next decision.');
+  if (project.status === 'active' && project.todos?.length && project.todos.every(task => task.status === 'done')) {
+    await expect(complete).toBeVisible();
+  } else {
+    await expect(complete).toHaveCount(0);
+  }
 
   await page.getByRole('button', { name: 'View execution graph' }).click();
   await expect(page.getByLabel('Project packet')).toHaveValue(/PRJ-001/);

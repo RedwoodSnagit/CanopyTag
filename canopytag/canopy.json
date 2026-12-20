@@ -102,7 +102,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "standard",
       "status": "active",
       "tags": [
@@ -152,7 +152,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/shared/project-tasks.ts": {
@@ -307,7 +307,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -317,7 +317,7 @@
       "feature_id": "annotation-engine",
       "todos": [
         {
-          "id": "RT-003",
+          "id": "T-3",
           "text": "runArchiveSweep iterates all files on every TODO mutation. Fine for small repos but O(files × todos) on each write. Consider lazy sweep (sweep on read, or on interval).",
           "priority": 4,
           "difficulty": 3,
@@ -329,10 +329,13 @@
           "created_by": {
             "role": "agent",
             "name": "claude-opus"
-          }
+          },
+          "aliases": [
+            "RT-003"
+          ]
         },
         {
-          "id": "RT-011",
+          "id": "T-11",
           "text": "Validate known nested Canopy fields, enum values, ranges, feature references, and relation shapes before shared writes at the canonical boundary while preserving tolerant evidence-producing reads and forward-compatible unknown fields; prove equivalent enforcement for route and MCP writes.",
           "priority": 2,
           "difficulty": 4,
@@ -346,7 +349,10 @@
           "created_by": {
             "role": "agent",
             "name": "codex"
-          }
+          },
+          "aliases": [
+            "RT-011"
+          ]
         }
       ],
       "comments": [
@@ -384,7 +390,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/lib/scope-proposals.ts": {
@@ -423,7 +429,7 @@
       "status": "active",
       "todos": [
         {
-          "id": "RT-018",
+          "id": "T-18",
           "text": "CanopyTag does not populate agent_manifest.json, so the model-identity feature argued for in docs/design/project-layer.md is built but never self-hosted. The doc evidence therefore comes from a private external repo and no reader can reproduce it here. Dogfood it: record manifest entries for agent writes in this repo so the claims rest on in-repo, verifiable data.",
           "priority": 2,
           "difficulty": 3,
@@ -450,6 +456,9 @@
               },
               "recorded_at": "2026-12-13T18:14:39.618Z"
             }
+          ],
+          "aliases": [
+            "RT-018"
           ]
         }
       ],
@@ -598,13 +607,13 @@
     },
     "src/cli/stats.ts": {
       "title": "canopytag stats — Orient Before You Dive",
-      "summary": "The first CLI call an agent should make. Reads canopy.json and prints file counts by kind, authority distribution, Canopy-native file/project TODO pressure, matching project count, and a next-step hint. Scoped by --feature or --tag and compact enough for a prompt window.",
+      "summary": "Reads canopy.json and prints file counts by kind, authority distribution, Canopy-native file/project TODO pressure, matching project count, and a next-step hint. Scoped by --feature or --tag and compact enough for a prompt window.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -636,18 +645,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/ls.ts": {
       "title": "canopytag ls — Top N Files by Authority",
-      "summary": "Lightweight summary table: FILE | AUTH | STATUS | FEATURE | TODOS | SUMMARY. Sorts by authority descending, then open TODO count. Default shows top 3 (--limit N or --all). Filtered by --feature or --tag. The step between `stats` (what exists) and `query` (deep dive).",
+      "summary": "Shows file, authority, status, review freshness, feature, open TODOs and summary. Defaults to three files ordered by authority then open work. Supports shared filters, --limit and --all.",
       "validity": 5,
       "clarity": 5,
       "completeness": 5,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -674,7 +683,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/query.ts": {
@@ -685,7 +694,7 @@
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -753,7 +762,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/__tests__/query.test.ts": {
@@ -777,13 +786,13 @@
     },
     "src/cli/health.ts": {
       "title": "canopytag health — Authority vs Quality Mismatch Detector",
-      "summary": "Shows rating coverage, review status and lifecycle warnings. Only complete four-dimension totals are checked against the expected range for each authority.",
+      "summary": "Finds holds, risks, lifecycle warnings and evidence gaps by default. Use --ratings for historical rating coverage and authority comparisons.",
       "validity": 5,
       "clarity": 5,
       "completeness": 5,
       "stability": 5,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -808,18 +817,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/todos.ts": {
       "title": "canopytag todos — TODO Query and Update",
-      "summary": "Lists and locates file and project TODOs, creates and updates records, restores archives, records completion with receipts and reconciles Tracks and Closes lines with the from-pr command. Supports reviewable writes and expected-status checks.",
+      "summary": "Create and update file or project TODOs, look up current and previous IDs, preview and apply ticket numbers, import decisions, restore archives and reconcile Tracks and Closes with from-pr.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -863,7 +872,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/projects.ts": {
@@ -954,13 +963,13 @@
     },
     "src/backend/routes/file.ts": {
       "title": "File Metadata API",
-      "summary": "Per-file read and metadata API. Ordinary edits preserve annotation review date and reviewer; reviewAnnotations explicitly records an accuracy review without approving scores or validating runtime behavior. Reads retain derived project context; general authority/status enum validation remains a separate known gap.",
+      "summary": "Reads file details with project context and exposes /api/assessment. Ordinary /api/file/meta edits preserve the annotation review. Explicit reviewAnnotations records accuracy independently of score approval or runtime validation. General authority and status validation remains a separate concern.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -1003,7 +1012,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/routes/projects.ts": {
@@ -1044,7 +1053,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -1067,7 +1076,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/routes/comment.ts": {
@@ -1078,7 +1087,7 @@
       "completeness": 3,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -1101,7 +1110,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/routes/tree.ts": {
@@ -1142,7 +1151,7 @@
       "completeness": 3,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -1162,7 +1171,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/routes/features.ts": {
@@ -1173,7 +1182,7 @@
       "completeness": 3,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -1199,7 +1208,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/frontend/components/AnalyticsView.tsx": {
@@ -1355,13 +1364,13 @@
     },
     "src/frontend/App.tsx": {
       "title": "Root Layout & View Router",
-      "summary": "Routes the repository picker, Explorer, Table, Projects, Graph and Analytics. Table and Projects share one module loaded on first use. Explorer shares selection between Files, Responsibilities and the details panel, keeping expanded branches on narrow screens.",
+      "summary": "Routes the repository picker, Explorer, Table, Projects, Graph and Analytics plus an opt-in Overview via ?dashboard=1. Table and Projects share one module loaded on first use. Explorer shares selection between Files, Responsibilities and the details panel, keeping expanded branches on narrow screens.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -1392,18 +1401,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/frontend/components/FileDetail.tsx": {
       "title": "File Annotation Editor",
-      "summary": "Primary per-file human editor for title, summary, tags, I/O notes, authored relationships, trust scores, TODOs, comments, and derived project backlinks with inherited read-only tasks. Mutations round-trip through the local API and refresh the merged record; it does not display or edit source code.",
+      "summary": "Per-file editor for title, summary, tags, I/O notes, relationships, tasks and comments. Shows assessment evidence and optional legacy scores alongside project links and inherited read-only tasks. Edits use the local API and leave source code untouched.",
       "validity": 4,
       "clarity": 4,
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -1415,7 +1424,7 @@
       "feature_id": "web-ui",
       "todos": [
         {
-          "id": "RT-005",
+          "id": "T-5",
           "text": "No optimistic UI — every edit round-trips to the server and refreshes the full file record. Feels fine locally but would lag on remote backends.",
           "priority": 4,
           "difficulty": 3,
@@ -1428,7 +1437,10 @@
           "created_by": {
             "role": "agent",
             "name": "claude-opus"
-          }
+          },
+          "aliases": [
+            "RT-005"
+          ]
         }
       ],
       "comments": [],
@@ -1450,7 +1462,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/frontend/components/ScoreDisplay.tsx": {
@@ -1461,7 +1473,7 @@
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -1487,7 +1499,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/frontend/stores/workspace.ts": {
@@ -1498,7 +1510,7 @@
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -1538,7 +1550,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/__tests__/canopy.test.ts": {
@@ -2037,7 +2049,7 @@
     },
     "AGENTS.md": {
       "title": "Contributor Operating Guide",
-      "summary": "Operating guide for contributors and agents. Covers public branches, the review and promotion workflow, shared metadata, local data, trust signals and validation.",
+      "summary": "Contributor guidance on where to keep useful work, naming and handoffs, public branches, validation, local data, trust signals and metadata review.",
       "authority_level": "standard",
       "status": "active",
       "tags": [
@@ -2056,7 +2068,7 @@
       "completeness": 3,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -2086,18 +2098,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "docs/cli-cheatsheet.md": {
       "title": "CLI Cheatsheet",
-      "summary": "CLI and MCP workflows for catalogue search and browse, context, projects, checks, PR receipts, status, worktree coordination, metadata merging and publishing checks.",
+      "summary": "Agent workflows for catalogue search, context, project tickets and aliases, human decisions, checks, PR receipts, workspace review and coordination. Includes review drift, doctor --strict and publication checks.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -2127,18 +2139,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "docs/repo-local-data.md": {
       "title": "Repo-Local Data And Public Repo Hygiene",
-      "summary": "Shared authored metadata, optionally shared generated evidence and local-only identity/cache/config boundaries. Explains conflict-safe annotation/project/tag rejection, preserving review provenance through source moves, portable roots and the UTF-8/BOM read contract.",
+      "summary": "What can I delete? Before deciding what to keep or discard, check readers, ignored files and recovery. Where to save an experiment, idea, script or decision. Covers private data, moving files, review history, portable roots and encoding.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -2166,23 +2178,33 @@
         {
           "path": "canopytag/canopy.json",
           "relation": "doc-for",
-          "closeness": 5
+          "closeness": 3
+        },
+        {
+          "path": "src/shared/types.ts",
+          "relation": "doc-for",
+          "closeness": 4
+        },
+        {
+          "path": "src/backend/lib/profile.ts",
+          "relation": "doc-for",
+          "closeness": 4
         }
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "docs/roadmap.md": {
       "title": "Public Roadmap",
-      "summary": "Public product direction and release checks. Separates supported workflows from near-term review and navigation work, historical retrieval results and longer-term integration ideas.",
+      "summary": "Why use the Canopy Suite (CanopySuite)? The thesis behind CanopyTag and its roadmap. How to resume a decision after the evidence changes and judge which reasons still apply. Current features, review and navigation plans, search experiments, release checks and possible integrations.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
       "stability": 2,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -2221,7 +2243,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "docs/design/project-layer.md": {
@@ -2289,13 +2311,13 @@
     },
     "docs/design/project-pattern-comparison.md": {
       "title": "Project Pattern Comparison",
-      "summary": "Evidence-led RT-017 comparison of CanopyTag's representative project packet with agent-native dependency tracking, human PM, software-catalog, and JSON Canvas patterns. It classifies adopt/adapt/reject decisions and records export, privacy, API, backup, attribution, review, and undo gates for any future adapter.",
+      "summary": "Compares the historical PRJ-001 example for T-17 (RT-017) with dependency tracking, human project management, software catalogues and JSON Canvas. Records adoption choices and privacy, recovery and review requirements for a future adapter.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -2321,23 +2343,23 @@
         {
           "path": "canopytag/canopy.json",
           "relation": "doc-for",
-          "closeness": 4
+          "closeness": 3
         }
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "docs/design/document-lifecycle-marks.md": {
       "title": "Document Lifecycle Marks Proposal",
-      "summary": "Design and staged implementation for lifecycle trust modifiers on file records. Preservation, strict validation, date-derived warnings, and context, compare, and health rendering work now; filters, reviewed writes, promotion, and UI editing remain proposed.",
+      "summary": "Design and implementation of lifecycle trust modifiers on file records. Preservation, validation, date-derived warnings and rendering in context, compare, health and query work now. Filters, reviewed writes, promotion and UI editing remain proposed.",
       "validity": 4,
       "clarity": 4,
       "completeness": 4,
       "stability": 2,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "blueprint",
       "status": "draft",
       "tags": [
@@ -2391,7 +2413,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "docs/design/canopy-cartographer-integration.md": {
@@ -2402,7 +2424,7 @@
       "completeness": 3,
       "stability": 2,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "blueprint",
       "status": "draft",
       "tags": [
@@ -2434,7 +2456,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "docs/canopytag-vs-ripgrep.md": {
@@ -2445,7 +2467,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-16",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -2472,7 +2494,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "GPT-6"
       }
     },
     "docs/architecture-md-and-codeowners.md": {
@@ -2483,7 +2505,7 @@
       "completeness": 3,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-16",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -2505,7 +2527,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "GPT-6"
       }
     },
     "docs/design/agent-analytics.md": {
@@ -2614,13 +2636,13 @@
     },
     "src/cli/shared.ts": {
       "title": "CLI Shared Utilities — The Foundation Layer",
-      "summary": "Every CLI tool and MCP read tool imports from here. Provides resolveRepoRoot/resolveCanopyPath (canonical canopytag/canopy.json path), fileKind (extension+path→module/doc/test/config/asset/data), AUTHORITY_RANK for sorting, aggregateScore/warningCount for health checks, and the full filter+sort pipeline (FileFilters, parseBaseFilters, filterFiles, sortFiles). Defines 9 sort keys including 'attention' (composite: warnings + unreviewed + TODOs weighted by authority). Also handles git date integration for --git-after/--git-before filters.",
+      "summary": "Resolves paths, file kinds, Git dates and freshness. Shared filters and sort keys include attention, which counts open TODOs and unresolved lifecycle marks.",
       "validity": 5,
       "clarity": 4,
       "completeness": 5,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -2662,18 +2684,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/context.ts": {
       "title": "canopytag context — Compact Agent Prompt Injection",
-      "summary": "Renders compact context blocks for files, features, or projects. File output includes direct annotations plus implicated projects and inherited project TODOs without copying ownership; project mode shows the multi-file why, questions, and TODOs. Feature mode retains aggregate quality and TODO context.",
+      "summary": "Renders file, feature and project context with inherited tasks, lifecycle warnings and review drift. Use --trace for decision leads or --ratings for historical quality signals.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -2699,18 +2721,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/compare.ts": {
       "title": "canopytag compare - File Trust Comparator",
-      "summary": "Orders files by authority. Score warnings and totals only break ties when every peer has four reviewed ratings. Shows partial coverage, review drift and lifecycle warnings. Check current use in source.",
+      "summary": "Orders files by authority with review drift and lifecycle warnings. Only --ratings uses rating tie-breaks among fully reviewed peers. Use --assessment for evidence in input order.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -2745,7 +2767,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       },
       "comments": [
         {
@@ -2785,7 +2807,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -2795,7 +2817,7 @@
       "feature_id": "cli-tools",
       "todos": [
         {
-          "id": "RT-010",
+          "id": "T-10",
           "text": "Add bounded, deterministic detailed coverage output that lists unannotated paths with stable sorting, explicit result limits, and structured output suitable for catalogue-completion queues.",
           "priority": 2,
           "difficulty": 2,
@@ -2808,7 +2830,10 @@
           "created_by": {
             "role": "agent",
             "name": "codex"
-          }
+          },
+          "aliases": [
+            "RT-010"
+          ]
         }
       ],
       "related_files": [
@@ -2828,18 +2853,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/doctor.ts": {
       "title": "canopytag doctor — Deterministic Maintenance Checks",
-      "summary": "Consolidates objective CanopyTag maintenance evidence including authored scope shape, project task/milestone identity, dependency references and cycles, typed resources, safe owned/excluded paths, retained completion receipts, brief length and check shape, other malformed metadata, missing references, ID collisions, review drift, portable roots, and pending review. Its pure bounded inspection layer never invents or rewrites semantic metadata.",
+      "summary": "Checks paths, scope, project tasks, dependencies, receipts, attribution, review drift and portable roots. Assignment roles can be generic. Recorded agent authors and receipt actors need identities. Strict mode fails on warnings and errors while pending Activity stays informational.",
       "validity": 5,
       "clarity": 4,
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -2873,18 +2898,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/cli/graph.ts": {
       "title": "Relation Graph Walker — Fan-in/Fan-out Engine",
-      "summary": "BFS graph traversal over relatedFiles edges. Builds a reverse index (who points at this file?) for fan-in, walks forward edges for fan-out. Returns a GraphNode tree with hop count, relation type, and closeness at each node. Configurable: hops (max depth), minCloseness (edge filter), relation (type filter). Renders as indented text with directional arrows (← fan-in, → fan-out). Used by canopytag_fan_in and canopytag_fan_out MCP tools. Pure computation — no I/O.",
+      "summary": "Walks outgoing relationships or a reverse index of incoming links depth first, visiting each file once. Filters by hop limit, relation and closeness. The displayed depth is where the walk first reached a file. Used by fan-in and fan-out tools.",
       "validity": 5,
       "clarity": 5,
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -2909,7 +2934,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       },
       "comments": [
         {
@@ -2933,7 +2958,7 @@
       "completeness": 5,
       "stability": 5,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -2955,7 +2980,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       },
       "comments": [
         {
@@ -2977,13 +3002,13 @@
     },
     "src/mcp/server.ts": {
       "title": "MCP Server Entry Point",
-      "summary": "Small stdio entry point that creates McpServer and registers catalogue reads, canonical/review writes, and local active-work coordination through separate modules. Agents invoke it through project-local MCP config; business logic stays in the registered tool modules and shared libraries.",
+      "summary": "Creates the stdio MCP server and registers catalogue reads, annotation and review writes, local work coordination and the live comment inbox. Tool modules and shared libraries implement the operations.",
       "validity": 5,
       "clarity": 5,
       "completeness": 5,
       "stability": 5,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -3007,7 +3032,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/mcp/tools/agent-manifest.ts": {
@@ -3024,13 +3049,13 @@
     },
     "src/mcp/tools/reads.ts": {
       "title": "MCP Read Tools — Agent Query Interface",
-      "summary": "Registers MCP reads using the CLI builders for focus over supplied paths, ranked catalogue discovery, full-summary browse, context, trust, comments, projects, status, coverage, maintenance and relationships.",
+      "summary": "Registers MCP reads for path focus, ranked discovery, browse, context, assessment, trust, comments, projects, status, coverage, diagnostics and file relationships using shared builders.",
       "validity": 5,
       "clarity": 4,
       "completeness": 5,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -3093,7 +3118,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/mcp/tools/active-work.ts": {
@@ -3147,7 +3172,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -3179,7 +3204,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/mcp/tools/writes-registration.ts": {
@@ -3190,7 +3215,7 @@
       "completeness": 5,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -3210,7 +3235,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/mcp/tools/tags.ts": {
@@ -3221,7 +3246,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -3246,7 +3271,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/server.ts": {
@@ -3257,7 +3282,7 @@
       "completeness": 4,
       "stability": 3,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -3300,7 +3325,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       },
       "comments": [
         {
@@ -3325,7 +3350,7 @@
       "completeness": 4,
       "stability": 5,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -3349,7 +3374,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/__tests__/network.test.ts": {
@@ -3360,7 +3385,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -3383,7 +3408,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/lib/analytics.ts": {
@@ -3394,7 +3419,7 @@
       "completeness": 4,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "specification",
       "status": "active",
       "tags": [
@@ -3427,18 +3452,18 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       }
     },
     "src/backend/lib/git-info.ts": {
       "title": "Git Date Lookup",
-      "summary": "Two functions: getLastModified (git log -1 for a single file) and getLastModifiedBatch (iterates getLastModified for multiple files). Returns ISO date strings. Used by shared.ts for --git-after/--git-before filters and --modified sort key. Currently O(n) shell calls for batch — TODO notes optimization with git log --name-only.",
+      "summary": "Reads Git author dates for freshness, --git-after, --git-before and --sort modified. A bounded history walk batches ordinary paths. Individual lookups resolve uncertain results, including paths introduced by merges. Missing history provides no date.",
       "validity": 4,
       "clarity": 5,
       "completeness": 3,
       "stability": 4,
       "scores_reviewed": false,
-      "last_reviewed": "2026-09-17",
+      "last_reviewed": "2026-12-20",
       "authority_level": "guideline",
       "status": "active",
       "tags": [
@@ -3454,7 +3479,7 @@
       ],
       "last_reviewed_by": {
         "role": "agent",
-        "name": "claude-opus-5"
+        "name": "Codex"
       },
       "comments": [
         {
@@ -3647,7 +3672,7 @@
       ]
     },
     "src/backend/lib/record-id.ts": {
-      "summary": "Allocates independent IDs with the existing entity prefixes and recognizes legacy IDs at project and PR tracking entry points.",
+      "summary": "Creates independent IDs for projects, receipts, comments, Activity and provisional TODOs. See todo-tickets.ts for permanent T numbers.",
       "tags": [
         "persistence",
         "coordination"
@@ -3910,7 +3935,7 @@
       "feature_id": "cli-tools"
     },
     "src/cli/names.ts": {
-      "summary": "Find ambiguous tracked file and directory names before opening source. The names command compares parsed words with focus path tokens and gives the shortest literal suffix that distinguishes a peer. It needs only the Git index."
+      "summary": "Audit tracked names, explain search tokens and route optional organization reviews. The default reads paths only. Explicit local review includes untracked names."
     },
     "src/cli/__tests__/names.test.ts": {
       "summary": "Covers names parsing, Unicode and case collisions, suffix hints, scoped results and paging. A disposable Git checkout verifies that the CLI skips untracked files and creates no catalogue."
@@ -3920,6 +3945,306 @@
     },
     "src/backend/__tests__/metadata-json.test.ts": {
       "summary": "Exercises duplicate paths, escaped names and nested JSON. Verifies that an ambiguous catalogue cannot be rewritten and that Activity and archive readers reject duplicate keys."
+    },
+    "docs/file-ratings.md": {
+      "title": "What happened to file ratings?",
+      "summary": "Why the four file ratings became optional. Follow each question to evidence, keep authority separate and recover historical reports.",
+      "tags": [
+        "assessment"
+      ],
+      "feature_id": "lifecycle-trust"
+    },
+    "docs/dashboard.md": {
+      "title": "Dashboard and screen catalogue",
+      "summary": "Lists the jobs of the original repository tools, optional overview and read-only workspace. Includes a demo journey, reasons to keep controls and limits of the automated component check.",
+      "tags": [
+        "frontend",
+        "docs"
+      ],
+      "feature_id": "web-ui",
+      "related_files": [
+        {
+          "path": "src/frontend/components/RepositoryDashboard.tsx"
+        },
+        {
+          "path": "src/frontend/lib/dashboard.test.ts"
+        }
+      ]
+    },
+    "src/frontend/components/RepositoryDashboard.tsx": {
+      "title": "Repository overview preview",
+      "summary": "Opt-in starting point for feature, file and project work. Keeps search and selection while opening existing assessments, Explorer, project context and task graphs.",
+      "tags": [
+        "frontend",
+        "assessment"
+      ],
+      "status": "experimental",
+      "feature_id": "web-ui",
+      "related_files": [
+        {
+          "path": "src/frontend/lib/dashboard.ts"
+        },
+        {
+          "path": "src/frontend/components/Assessment.tsx"
+        },
+        {
+          "path": "src/frontend/App.tsx"
+        },
+        {
+          "path": "src/frontend/styles/dashboard.css"
+        }
+      ]
+    },
+    "src/frontend/lib/dashboard.ts": {
+      "title": "Repository overview filters",
+      "summary": "Derives active work, explicit questions, recorded human decisions and indexed paths from their owners. Excludes duplicate project backlinks and supports ticket aliases and exact tags.",
+      "tags": [
+        "frontend"
+      ],
+      "status": "experimental",
+      "feature_id": "web-ui"
+    },
+    "src/frontend/lib/dashboard.test.ts": {
+      "summary": "Checks task ownership, decision evidence, filters and component coverage of the dashboard catalogue. Exercise individual controls separately.",
+      "tags": [
+        "frontend",
+        "tests"
+      ],
+      "feature_id": "web-ui",
+      "related_files": [
+        {
+          "path": "src/frontend/lib/dashboard.ts",
+          "relation": "test-of"
+        }
+      ]
+    },
+    "src/frontend/styles/dashboard.css": {
+      "summary": "Theme and responsive layout scoped to the optional repository dashboard. Classic and the standalone workspace keep their own styles.",
+      "tags": [
+        "frontend"
+      ],
+      "status": "experimental",
+      "feature_id": "web-ui"
+    },
+    "src/backend/lib/integration.ts": {
+      "summary": "Compares branch tips and checkout edits to a named Git target. Keeps ancestry, equivalent trees, working edits and missing registrations distinct. Checks claims and previews merge conflicts.",
+      "tags": [
+        "coordination",
+        "git"
+      ],
+      "feature_id": "integration"
+    },
+    "src/cli/integration.ts": {
+      "summary": "Prints a local integration report in text or JSON. An explicit incoming revision adds a preview of the committed tips.",
+      "tags": [
+        "cli",
+        "coordination"
+      ],
+      "feature_id": "integration"
+    },
+    "src/cli/__tests__/integration.test.ts": {
+      "summary": "Exercises dirty, detached, unavailable and equivalent worktrees, overlapping claims and disagreement between Git and record-level conflict checks in temporary repositories.",
+      "tags": [
+        "test",
+        "coordination"
+      ],
+      "feature_id": "integration"
+    },
+    "src/cli/name-parts.ts": {
+      "summary": "Shared path validation, word parsing and safe terminal display for both name audits."
+    },
+    "src/cli/name-review.ts": {
+      "summary": "Prioritize naming, duplicate, routing and split reviews. Compare Git index identities or inspect explicitly selected local folders without reading file contents."
+    },
+    "src/cli/__tests__/name-review.test.ts": {
+      "summary": "Exercises equal trees, files, false leads, scoped local review, link boundaries, paging and read-only behavior."
+    },
+    "CLAUDE.md": {
+      "summary": "Claude entry point for the shared agent guide and storage rules. Keep decisions and methods discoverable outside temporary worktrees and session memory.",
+      "tags": [
+        "docs",
+        "agent-interface",
+        "onboarding"
+      ],
+      "feature_id": "docs"
+    },
+    "src/shared/workspace.ts": {
+      "summary": "Owner-qualified task identities, project and linked file membership, priority ordering and search across file annotations and human answers.",
+      "feature_id": "web-ui"
+    },
+    "src/shared/topics.ts": {
+      "summary": "Build a topic from workspace records. Distinguish assigned features, tags, editorial routes and text matches. Keep optional guided code references separate from task dependencies.",
+      "feature_id": "web-ui"
+    },
+    "src/frontend/components/TopicReview.tsx": {
+      "summary": "Search owner features, tags and phrases. Compare the action, questions, decisions, file references and related work with the underlying maps alone.",
+      "feature_id": "web-ui"
+    },
+    "tests/topics.test.ts": {
+      "summary": "Checks discovery without a guide, owner identity, optional routes, status, match provenance and boundaries on related references.",
+      "feature_id": "web-ui"
+    },
+    "src/frontend/components/FeatureReview.tsx": {
+      "summary": "Guided user experiences, evidence review and shared task, path and source detail dialogs in the optional workspace.",
+      "feature_id": "web-ui"
+    },
+    "src/backend/lib/feature-review.ts": {
+      "summary": "Reads configured guide references within bounded roots and verifies named markers, excerpts, relative module references and image digests.",
+      "feature_id": "web-ui"
+    },
+    "src/frontend/components/ViewToggle.tsx": {
+      "summary": "Shared list of repository views for the wrapping editor toolbar and workspace tools.",
+      "feature_id": "web-ui"
+    },
+    "src/backend/routes/workspace.ts": {
+      "summary": "Projects Workspace read-only API. Reads approved local task maps, limits shared fields, rejects ambiguous sources and reports unavailable owners.",
+      "feature_id": "web-ui"
+    },
+    "src/frontend/components/Workspace.tsx": {
+      "summary": "Projects Workspace view of repository priorities, linked files, file annotations, project holds, tasks and human decision receipts.",
+      "feature_id": "web-ui"
+    },
+    "tests/workspace.test.ts": {
+      "summary": "Checks task identity across repositories, explicitly linked files, read-only data access, unavailable maps and duplicate records.",
+      "feature_id": "web-ui"
+    },
+    "tests/decisions.test.ts": {
+      "summary": "Checks importing human decision receipts, exact answers, idempotent retries, conflicts and atomic failures across file and project TODOs.",
+      "feature_id": "annotation-engine"
+    },
+    "src/shared/assessment.ts": {
+      "summary": "What can I rely on? Builds a read-only assessment from exact task links, owner decisions, checks, holds, changes to close sources and reusable observations. Never uses the file total.",
+      "tags": [
+        "assessment"
+      ],
+      "feature_id": "lifecycle-trust"
+    },
+    "src/backend/lib/assessment.ts": {
+      "summary": "Adds local claims and bounded Git dates to file and task assessments, including warnings for unavailable evidence.",
+      "tags": [
+        "assessment"
+      ],
+      "feature_id": "annotation-engine"
+    },
+    "src/cli/assess.ts": {
+      "summary": "Use assess to find a decision, its limits and the next check. Formats evidence for CLI and MCP, compares scoped answers and lists recorded review gaps.",
+      "tags": [
+        "assessment"
+      ],
+      "feature_id": "cli-tools"
+    },
+    "src/frontend/components/Assessment.tsx": {
+      "summary": "Explorer and Projects assessment pilot. Open decisions, checks, sources, risks and reusable ideas. Compare two files while keeping ratings available.",
+      "tags": [
+        "assessment"
+      ],
+      "feature_id": "web-ui"
+    },
+    "tests/assessment.test.ts": {
+      "summary": "Checks that assessments preserve owner scope, differing answers, failed checks, claims, drift and historical guidance across HTTP, CLI helpers and MCP.",
+      "tags": [
+        "assessment"
+      ],
+      "feature_id": "lifecycle-trust"
+    },
+    "skills/canopytag-review/SKILL.md": {
+      "summary": "How do I review a file or task without scoring it? Choose one guided review, check its source and report the action, exception and next step.",
+      "tags": [
+        "assessment"
+      ],
+      "feature_id": "lifecycle-trust"
+    },
+    "src/cli/context-trace.ts": {
+      "summary": "Builds one page of local reasons for an exact task, file or PR. Keeps source links, prose mentions and shared tags distinct. No source or external message reads.",
+      "feature_id": "cli-tools"
+    },
+    "tests/context-trace.test.ts": {
+      "summary": "Checks lookup boundaries, source identity, decision cues, corrected notes and paging with synthetic project and file tasks.",
+      "feature_id": "cli-tools"
+    },
+    "docs/feature-reviews.md": {
+      "summary": "Configure a private, optional review guide for a workspace. Check named evidence, recorded limits and preview digests while keeping owner tasks accessible.",
+      "feature_id": "docs"
+    },
+    "src/shared/feature-review.ts": {
+      "summary": "Shared guided review data types for file references, evidence status, task links and approved previews.",
+      "feature_id": "web-ui"
+    },
+    "src/frontend/components/FeatureLandscape.tsx": {
+      "summary": "Decorative illustration for the optional workspace guide. Uses scoped identifiers for multiple views.",
+      "feature_id": "web-ui"
+    },
+    "src/frontend/styles/feature-review.css": {
+      "summary": "Layout and responsive styles for workspace tasks, topic reviews and evidence dialogs.",
+      "feature_id": "web-ui"
+    },
+    "tests/feature-review.test.ts": {
+      "summary": "Verifies reviewed revisions, scoped file and task links, absent guides and exact PNG checks on the local workspace route.",
+      "feature_id": "web-ui"
+    },
+    "src/backend/lib/todo-tickets.ts": {
+      "summary": "Allocates short T numbers under one lock in the Git common directory. Linked worktrees share reservations. Separate clones use provisional IDs until an issuer numbers them.",
+      "tags": [
+        "coordination",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine"
+    },
+    "src/backend/lib/todo-numbering.ts": {
+      "summary": "Plans and applies the TODO number migration. Preserves original IDs as aliases, checks for collisions, updates dependency and Activity references, and saves local recovery copies.",
+      "tags": [
+        "coordination",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine"
+    },
+    "src/shared/todo-ids.ts": {
+      "summary": "Matches a full ticket or previous ID and resolves aliases without choosing between conflicting tasks.",
+      "tags": [
+        "coordination",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine"
+    },
+    "src/backend/__tests__/todo-tickets.test.ts": {
+      "summary": "Tests simultaneous creation in linked worktrees, provisional IDs, replay, rollback, old PR references, archive restores and collisions.",
+      "tags": [
+        "coordination",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine"
+    },
+    "src/cli/__tests__/shared.test.ts": {
+      "summary": "Checks paths, filters, review drift through close links and the separation of unreviewed ratings from attention order.",
+      "feature_id": "cli-tools",
+      "related_files": [
+        {
+          "path": "src/cli/shared.ts",
+          "relation": "test-of",
+          "closeness": 5
+        }
+      ],
+      "last_reviewed": "2026-12-20",
+      "last_reviewed_by": {
+        "role": "agent",
+        "name": "Codex"
+      }
+    },
+    "src/backend/__tests__/git-info.test.ts": {
+      "summary": "Checks batched author dates against individual Git lookups across a merge, nested files, spaces, Unicode, repeated paths and missing history.",
+      "feature_id": "annotation-engine",
+      "related_files": [
+        {
+          "path": "src/backend/lib/git-info.ts",
+          "relation": "test-of",
+          "closeness": 5
+        }
+      ],
+      "last_reviewed": "2026-12-20",
+      "last_reviewed_by": {
+        "role": "agent",
+        "name": "Codex"
+      }
     }
   },
   "directories": {
@@ -4193,6 +4518,16 @@
       "open_questions": [
         "How should high-volume review remain fast without auto-promoting uncertain semantic changes?"
       ]
+    },
+    "integration": {
+      "name": "Branch and worktree integration",
+      "description": "Compare local work against a target revision before combining parallel edits. Keep the report local and leave live discussion and sequencing to coordination clients.",
+      "tags": [
+        "coordination",
+        "git"
+      ],
+      "status": "experimental",
+      "canonical_file": "src/backend/lib/integration.ts"
     }
   },
   "projects": {
@@ -4270,7 +4605,7 @@
       ],
       "todos": [
         {
-          "id": "RT-012",
+          "id": "T-12",
           "text": "Dogfood the agent-facing project core before deciding whether a bounded project lane and detail panel earn UI space.",
           "priority": 3,
           "difficulty": 2,
@@ -4286,10 +4621,13 @@
             "role": "agent",
             "name": "ChatGPT 5.6 Sol",
             "session": "project-layer-2026-08-20"
-          }
+          },
+          "aliases": [
+            "RT-012"
+          ]
         },
         {
-          "id": "RT-013",
+          "id": "T-13",
           "text": "Implement project HTTP API and human UI parity before expanding the persisted schema: project lane/detail, file backlinks including unannotated linked files, inherited project tasks, bounded task presentation, safe mutation, and matching CLI/MCP/API/UI counts.",
           "priority": 1,
           "difficulty": 4,
@@ -4307,10 +4645,13 @@
             "role": "agent",
             "name": "ChatGPT 5.6 Sol",
             "session": "canopytag-control-plane-handoff-2026-08-20"
-          }
+          },
+          "aliases": [
+            "RT-013"
+          ]
         },
         {
-          "id": "RT-014",
+          "id": "T-14",
           "text": "Design named authored scope sets such as production_candidate, alpha_critical, and supported_research; report meaningful coverage per scope, accept provenance-bearing generated membership proposals, and treat supported directory subjects separately from missing files.",
           "priority": 1,
           "difficulty": 4,
@@ -4327,10 +4668,13 @@
             "role": "agent",
             "name": "ChatGPT 5.6 Sol",
             "session": "canopytag-control-plane-handoff-2026-08-20"
-          }
+          },
+          "aliases": [
+            "RT-014"
+          ]
         },
         {
-          "id": "RT-015",
+          "id": "T-15",
           "text": "Specify the smallest backward-compatible Task, dependency, milestone, ResourceRef, and ActionReceipt contract needed for fresh-agent handoffs, computed readiness, owned paths/exclusions, tools, documents, inputs/outputs, validation, attribution, and retained completion evidence.",
           "priority": 2,
           "difficulty": 5,
@@ -4340,7 +4684,7 @@
           "dependencies": [
             {
               "type": "depends_on",
-              "task_id": "RT-014",
+              "task_id": "T-14",
               "reason": "Purposeful coverage was intentionally completed before expanding the project execution schema."
             }
           ],
@@ -4509,10 +4853,13 @@
             "role": "agent",
             "name": "ChatGPT 5.6 Sol",
             "session": "canopytag-control-plane-handoff-2026-08-20"
-          }
+          },
+          "aliases": [
+            "RT-015"
+          ]
         },
         {
-          "id": "RT-016",
+          "id": "T-16",
           "text": "Replace the one-force-graph assumption with one bounded prototype view: directed project/task dependency flow with readable cards, groups, labeled edges, saved human layout, resources/evidence, and provenance-bearing structural overlays kept visually distinct.",
           "priority": 2,
           "difficulty": 4,
@@ -4522,7 +4869,7 @@
           "dependencies": [
             {
               "type": "depends_on",
-              "task_id": "RT-015",
+              "task_id": "T-15",
               "reason": "Visualization must consume the frozen execution contract instead of defining a second task truth."
             }
           ],
@@ -4632,10 +4979,13 @@
             "role": "agent",
             "name": "ChatGPT 5.6 Sol",
             "session": "canopytag-control-plane-handoff-2026-08-20"
-          }
+          },
+          "aliases": [
+            "RT-016"
+          ]
         },
         {
-          "id": "RT-017",
+          "id": "T-17",
           "text": "Run a bounded comparison of one representative project against agent-native dependency tracking, human PM, software-catalog, and canvas patterns; record what to adopt, adapt, or reject without installing a new authority into a downstream repo.",
           "priority": 3,
           "difficulty": 3,
@@ -4646,7 +4996,7 @@
           "dependencies": [
             {
               "type": "depends_on",
-              "task_id": "RT-016",
+              "task_id": "T-16",
               "reason": "Compare a real native project view rather than a design aspiration."
             }
           ],
@@ -4721,7 +5071,10 @@
             "role": "agent",
             "name": "ChatGPT 5.6 Sol",
             "session": "canopytag-control-plane-handoff-2026-08-20"
-          }
+          },
+          "aliases": [
+            "RT-017"
+          ]
         }
       ],
       "open_questions": [
@@ -4776,7 +5129,7 @@
       },
       "todos": [
         {
-          "id": "RT-019",
+          "id": "T-19",
           "text": "Land the pending local work on main before new source changes: three unpushed commits plus the uncommitted work from 2026-11-15 to 11-21 (archive browsing, Dismissed status, active-work claims and related UI). Build and the full unit suite passed on 11-21; the verification note is in the ignored workspace folder. Run the private-term check, commit in reviewable pieces, then push. Lane: codex, whose work it is.",
           "priority": 1,
           "difficulty": 3,
@@ -4804,10 +5157,13 @@
               },
               "recorded_at": "2026-11-27T04:48:12.508Z"
             }
+          ],
+          "aliases": [
+            "RT-019"
           ]
         },
         {
-          "id": "RT-020",
+          "id": "T-20",
           "text": "Add a private-term check for publishing: a Git-ignored local term list, so the terms themselves never enter the public repository, and a script that scans the outgoing diff and canopytag/ metadata for them before a push. Needed because this public repository dogfoods work that is planned alongside private ones.",
           "priority": 1,
           "difficulty": 2,
@@ -4835,10 +5191,13 @@
               },
               "recorded_at": "2026-11-27T05:00:50.887Z"
             }
+          ],
+          "aliases": [
+            "RT-020"
           ]
         },
         {
-          "id": "RT-021",
+          "id": "T-21",
           "text": "CLI parity for creating work: `canopytag projects add` and `canopytag todos add --project <id> | --file <path>`, matching canopytag_add_project and canopytag_add_todo. Today the CLI can only update and restore, so an agent without the MCP server cannot log or plan work at all.",
           "priority": 1,
           "difficulty": 2,
@@ -4865,10 +5224,13 @@
               },
               "recorded_at": "2026-11-27T05:00:49.907Z"
             }
+          ],
+          "aliases": [
+            "RT-021"
           ]
         },
         {
-          "id": "RT-022",
+          "id": "T-22",
           "text": "Make the execution-packet fields writable by agents: owners (the delegate lane), whyNow, acceptance, dependencies, milestoneId and resources. `projects` and `doctor` read them, but no CLI or MCP tool writes them, so a lane on a TODO can only be set by hand-editing JSON.",
           "priority": 2,
           "difficulty": 3,
@@ -4906,10 +5268,13 @@
               },
               "recorded_at": "2026-11-27T06:01:15.122Z"
             }
+          ],
+          "aliases": [
+            "RT-022"
           ]
         },
         {
-          "id": "RT-023",
+          "id": "T-23",
           "text": "Carry the task ID into pull requests: document a `Tracks: <TODO-id> · <PRJ-id>` line for pull request bodies and claim purposes, show linked pull requests in `todos --id`, and add `--pr <number|url>` to `todos update` so closing a TODO at merge is one command with the pull request as its receipt.",
           "priority": 2,
           "difficulty": 2,
@@ -4947,10 +5312,13 @@
               },
               "recorded_at": "2026-11-27T06:01:15.857Z"
             }
+          ],
+          "aliases": [
+            "RT-023"
           ]
         },
         {
-          "id": "RT-024",
+          "id": "T-24",
           "text": "`canopytag status [project]`: a read-only rollup per project. One hand-written state line (the outcome, and on track, at risk or waiting on a human), then four generated lists: landed since a date, in flight, needs a human, and next ready by priority. Sources: project TODOs and receipts, local claims, and an optional pull request list. Text, JSON and Markdown output.",
           "priority": 2,
           "difficulty": 4,
@@ -4983,10 +5351,13 @@
               },
               "recorded_at": "2026-11-27T07:00:42.893Z"
             }
+          ],
+          "aliases": [
+            "RT-024"
           ]
         },
         {
-          "id": "RT-025",
+          "id": "T-25",
           "text": "Document tags for items that are not ready work: `decision` (waiting on a human), `idea` (backlog) and `held` (blocked by an outside hold). `status` lists `decision` items under needs a human and keeps `idea` items out of next.",
           "priority": 3,
           "difficulty": 1,
@@ -5019,10 +5390,13 @@
               },
               "recorded_at": "2026-11-27T07:00:43.658Z"
             }
+          ],
+          "aliases": [
+            "RT-025"
           ]
         },
         {
-          "id": "RT-026",
+          "id": "T-26",
           "text": "Claims across Git worktrees: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, opted into per repository, with the checkout-local sidecar as the default.",
           "priority": 3,
           "difficulty": 3,
@@ -5078,10 +5452,13 @@
               "name": "codex"
             }
           ],
-          "completed_at": "2026-12-13T18:14:38.884Z"
+          "completed_at": "2026-12-13T18:14:38.884Z",
+          "aliases": [
+            "RT-026"
+          ]
         },
         {
-          "id": "RT-027",
+          "id": "T-27",
           "text": "Decision receipts: record a human's answer on a `decision` TODO as a receipt holding the question, the choice, the human's own words and the time, importable from JSON so any review page or form can feed answers back into the record.",
           "priority": 3,
           "difficulty": 3,
@@ -5094,10 +5471,13 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-027"
+          ]
         },
         {
-          "id": "RT-028",
+          "id": "T-28",
           "text": "Local-only projects: an ignored overlay such as `canopytag/canopy.local.json`, merged into reads and marked local in output, so a public repository can dogfood its roadmap and keep private planning out of Git.",
           "priority": 4,
           "difficulty": 3,
@@ -5110,10 +5490,13 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-028"
+          ]
         },
         {
-          "id": "RT-029",
+          "id": "T-29",
           "text": "One file per project packet, so parallel agents editing different projects stop conflicting on one large canopy.json.",
           "priority": 5,
           "difficulty": 4,
@@ -5126,10 +5509,13 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-029"
+          ]
         },
         {
-          "id": "RT-030",
+          "id": "T-30",
           "text": "publish-check allowlist: a --tree audit flags names that are public on purpose (an author name in LICENSE, a generic default path in code), so a broad term has to come off the list. Allow exact phrases or paths to be marked public in the same local list.",
           "priority": 4,
           "tags": [
@@ -5141,10 +5527,13 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-030"
+          ]
         },
         {
-          "id": "RT-XB01BE45BF4",
+          "id": "T-33",
           "text": "Briefs and checks: optional brief (about 100 words, a guide that warns; mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
           "priority": 2,
           "status": "done",
@@ -5217,10 +5606,13 @@
               ]
             }
           ],
-          "completed_at": "2026-12-11T08:31:25.787Z"
+          "completed_at": "2026-12-11T08:31:25.787Z",
+          "aliases": [
+            "RT-XB01BE45BF4"
+          ]
         },
         {
-          "id": "RT-XEAD6CDE935",
+          "id": "T-36",
           "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
           "priority": 2,
           "status": "done",
@@ -5249,10 +5641,13 @@
                 }
               ]
             }
+          ],
+          "aliases": [
+            "RT-XEAD6CDE935"
           ]
         },
         {
-          "id": "RT-X02FC0F281E",
+          "id": "T-34",
           "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
           "priority": 2,
           "status": "done",
@@ -5313,10 +5708,13 @@
               ]
             }
           ],
-          "completed_at": "2026-12-11T08:31:33.909Z"
+          "completed_at": "2026-12-11T08:31:33.909Z",
+          "aliases": [
+            "RT-X02FC0F281E"
+          ]
         },
         {
-          "id": "RT-XEFD4C95459",
+          "id": "T-37",
           "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
           "priority": 2,
           "status": "done",
@@ -5345,10 +5743,13 @@
                 }
               ]
             }
+          ],
+          "aliases": [
+            "RT-XEFD4C95459"
           ]
         },
         {
-          "id": "RT-X70CA2E55FE",
+          "id": "T-35",
           "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,
           "status": "done",
@@ -5415,10 +5816,13 @@
               ]
             }
           ],
-          "completed_at": "2026-12-11T08:32:31.511Z"
+          "completed_at": "2026-12-11T08:32:31.511Z",
+          "aliases": [
+            "RT-X70CA2E55FE"
+          ]
         },
         {
-          "id": "RT-XF7CAA680DD",
+          "id": "T-43",
           "text": "Detect duplicate JSON keys in shared metadata, including paths added independently. Refuse silent replacement on read, Git preview and driver fallback.",
           "priority": 3,
           "status": "done",
@@ -5449,6 +5853,9 @@
               },
               "recorded_at": "2026-12-15T06:51:49.031Z"
             }
+          ],
+          "aliases": [
+            "RT-XF7CAA680DD"
           ]
         }
       ],
@@ -5489,7 +5896,7 @@
       },
       "todos": [
         {
-          "id": "RT-031",
+          "id": "T-31",
           "text": "Add a compact catalogue browse view with full authored summaries, primary-feature grouping, original search positions, and trust signals for CLI and MCP.",
           "priority": 2,
           "status": "done",
@@ -5547,10 +5954,13 @@
               "label": "browse"
             }
           ],
-          "completed_at": "2026-12-13T19:20:57.633Z"
+          "completed_at": "2026-12-13T19:20:57.633Z",
+          "aliases": [
+            "RT-031"
+          ]
         },
         {
-          "id": "RT-XD318319E85",
+          "id": "T-32",
           "text": "Add Explorer responsibility navigation across recorded tags, features, and real file paths. Follow authored relationships in either direction and share file selection with the physical tree.",
           "priority": 2,
           "status": "done",
@@ -5635,7 +6045,10 @@
               "label": "guide"
             }
           ],
-          "completed_at": "2026-12-13T19:20:58.585Z"
+          "completed_at": "2026-12-13T19:20:58.585Z",
+          "aliases": [
+            "RT-XD318319E85"
+          ]
         }
       ],
       "state_line": {
@@ -5676,7 +6089,7 @@
       },
       "todos": [
         {
-          "id": "RT-X75D48F0D47",
+          "id": "T-38",
           "text": "Reduce noise in question searches, show gaps in score coverage and trace a forest report to code and tests.",
           "priority": 2,
           "status": "done",
@@ -5715,10 +6128,13 @@
               },
               "recorded_at": "2026-12-14T00:40:33.467Z"
             }
+          ],
+          "aliases": [
+            "RT-X75D48F0D47"
           ]
         },
         {
-          "id": "RT-X3D92EAFB4B",
+          "id": "T-41",
           "text": "Separate incomplete ratings from authority mismatches, show score review scope and skip the unused Activity read on project lists.",
           "priority": 3,
           "status": "done",
@@ -5757,10 +6173,13 @@
               },
               "recorded_at": "2026-12-14T03:48:24.885Z"
             }
+          ],
+          "aliases": [
+            "RT-X3D92EAFB4B"
           ]
         },
         {
-          "id": "RT-X66C2B9B04C",
+          "id": "T-42",
           "text": "Audit tracked file and folder names, display parsed words and the shortest distinguishing path, without renaming or indexing source text.",
           "priority": 3,
           "status": "done",
@@ -5799,6 +6218,9 @@
               },
               "recorded_at": "2026-12-14T04:28:10.028Z"
             }
+          ],
+          "aliases": [
+            "RT-X66C2B9B04C"
           ]
         }
       ],
@@ -5842,7 +6264,7 @@
       },
       "todos": [
         {
-          "id": "RT-X565C1F8985",
+          "id": "T-39",
           "text": "Focus a question on paths returned by grep, with CLI and MCP support, review cues and complete paging.",
           "priority": 2,
           "status": "done",
@@ -5881,10 +6303,13 @@
               },
               "recorded_at": "2026-12-14T02:46:04.413Z"
             }
+          ],
+          "aliases": [
+            "RT-X565C1F8985"
           ]
         },
         {
-          "id": "RT-X0A94537AF4",
+          "id": "T-40",
           "text": "Use short captions and a text budget for focus. Support explicit larger pages and clarify where merge drivers apply.",
           "priority": 2,
           "status": "done",
@@ -5923,6 +6348,9 @@
               },
               "recorded_at": "2026-12-14T03:15:27.370Z"
             }
+          ],
+          "aliases": [
+            "RT-X0A94537AF4"
           ]
         }
       ],

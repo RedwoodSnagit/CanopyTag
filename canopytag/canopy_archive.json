@@ -6,7 +6,7 @@
       "file_path": "src/shared/types.ts",
       "kind": "todo",
       "item": {
-        "id": "RT-001",
+        "id": "T-1",
         "text": "EXTENSION_KIND_MAP is incomplete — no .go, .rs, .c, .cpp, .java, .rb, .php, .swift, .kt extensions. Any non-JS/TS/Python repo will show all files as 'unknown' kind in stats output.",
         "priority": 3,
         "difficulty": 1,
@@ -20,7 +20,10 @@
         "created_by": {
           "role": "agent",
           "name": "claude-opus"
-        }
+        },
+        "aliases": [
+          "RT-001"
+        ]
       }
     },
     {
@@ -28,7 +31,7 @@
       "file_path": "src/backend/lib/canopy.ts",
       "kind": "todo",
       "item": {
-        "id": "RT-002",
+        "id": "T-2",
         "text": "writeCanopy uses fs.writeFileSync with no error handling or atomic write (write to temp + rename). A crash mid-write could corrupt canopy.json.",
         "priority": 2,
         "difficulty": 3,
@@ -42,7 +45,10 @@
         "created_by": {
           "role": "agent",
           "name": "claude-opus"
-        }
+        },
+        "aliases": [
+          "RT-002"
+        ]
       }
     },
     {
@@ -50,7 +56,7 @@
       "file_path": "src/cli/query.ts",
       "kind": "todo",
       "item": {
-        "id": "RT-004",
+        "id": "T-4",
         "text": "Connection walk is single-hop only — follows relatedFiles from direct matches but doesn't transitively follow connections-of-connections. For feature graphs deeper than 2 levels, agents miss files that are reachable but not directly linked from the top-authority file.",
         "priority": 3,
         "difficulty": 4,
@@ -64,7 +70,10 @@
         "created_by": {
           "role": "agent",
           "name": "claude-opus"
-        }
+        },
+        "aliases": [
+          "RT-004"
+        ]
       }
     },
     {
@@ -72,7 +81,7 @@
       "file_path": "README.md",
       "kind": "todo",
       "item": {
-        "id": "RT-006",
+        "id": "T-6",
         "text": "README previously referenced legacy/internal metadata paths; public guidance now points to canopytag/canopy.json.",
         "priority": 2,
         "difficulty": 1,
@@ -86,7 +95,10 @@
         "created_by": {
           "role": "agent",
           "name": "claude-opus"
-        }
+        },
+        "aliases": [
+          "RT-006"
+        ]
       }
     },
     {
@@ -94,7 +106,7 @@
       "file_path": "README.md",
       "kind": "todo",
       "item": {
-        "id": "RT-007",
+        "id": "T-7",
         "text": "No mention of CLI tools (stats, ls, query, health) in README. These are the primary agent interface and should be prominently documented.",
         "priority": 2,
         "difficulty": 2,
@@ -108,7 +120,10 @@
         "created_by": {
           "role": "agent",
           "name": "claude-opus"
-        }
+        },
+        "aliases": [
+          "RT-007"
+        ]
       }
     },
     {
@@ -116,7 +131,7 @@
       "file_path": "src/mcp/tools/writes.ts",
       "kind": "todo",
       "item": {
-        "id": "RT-009",
+        "id": "T-9",
         "text": "AGENT_AUTHOR is hardcoded to { role: 'agent', name: 'claude' }. Should be dynamic to support non-Claude agents writing annotations.",
         "priority": 3,
         "difficulty": 2,
@@ -129,7 +144,10 @@
         "created_by": {
           "role": "agent",
           "name": "claude-opus"
-        }
+        },
+        "aliases": [
+          "RT-009"
+        ]
       }
     }
   ]

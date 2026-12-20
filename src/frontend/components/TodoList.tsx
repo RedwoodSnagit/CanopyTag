@@ -8,6 +8,7 @@ import { PRIORITY_COLORS } from '../lib/tokens';
 interface Props {
   path: string;
   todos: Todo[];
+  feature?: string;
 }
 
 function PriorityBadge({ priority }: { priority: Priority }) {
@@ -29,7 +30,7 @@ function TodoTagBadge({ tag }: { tag: string }) {
   );
 }
 
-export function TodoList({ path, todos }: Props) {
+export function TodoList({ path, todos, feature }: Props) {
   const [text, setText] = useState('');
   const [priority, setPriority] = useState<Priority>(3);
   const [difficulty, setDifficulty] = useState<number | ''>('');
@@ -144,6 +145,9 @@ export function TodoList({ path, todos }: Props) {
                 />
               )}
               <div className="flex-1 min-w-0">
+                <div className="text-xs text-text-muted">
+                  <span className="select-all font-mono text-accent">{todo.id}</span>{feature && ' · ' + feature}
+                </div>
                 <span className={`text-sm ${todo.status === 'done' ? 'line-through text-forest-600' : 'text-forest-200'}`}>
                   {todo.text}
                 </span>

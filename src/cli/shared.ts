@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { assessLifecycleMarks, currentLocalIsoDay } from '../shared/lifecycle.js';
 import type { FileCanopy, FileKind, FreshnessStatus } from '../shared/types.js';
 import { EXTENSION_KIND_MAP, checkFreshness, normalizeRelation } from '../shared/types.js';
 import { getLastModifiedBatch } from '../backend/lib/git-info.js';
@@ -53,6 +54,11 @@ export function aggregateScore(fc: FileCanopy): number {
   const scores = [fc.validity, fc.clarity, fc.completeness, fc.stability];
   const defined = scores.filter((s): s is number => s != null);
   return defined.length > 0 ? defined.reduce((a, b) => a + b, 0) : 0;
+}
+
+export function hasUnreviewedScores(fc: FileCanopy): boolean {
+  return fc.scoresReviewed !== true &&
+    [fc.validity, fc.clarity, fc.completeness, fc.stability].some(score => score != null);
 }
 
 /** Count of dimension warnings — scores below expected minimum for the file's authority level */
@@ -151,7 +157,7 @@ export interface FileFilters {
   feature?: string;
   tag?: string;
   kind?: string;           // file kind: doc, module/code, test, config, etc.
-  unreviewed?: boolean;    // only show files with scoresReviewed !== true
+  unreviewed?: boolean;    // at least one recorded rating awaiting review
   surprising?: boolean;    // files tagged 'surprising' OR with any finding-type comment
   taggedAfter?: string;    // lastReviewed >= date
   taggedBefore?: string;   // lastReviewed <= date
@@ -237,7 +243,7 @@ export function filterFiles(
     result = result.filter(([filePath]) => fileKind(filePath) === k);
   }
   if (filters.unreviewed) {
-    result = result.filter(([, fc]) => fc.scoresReviewed !== true);
+    result = result.filter(([, fc]) => hasUnreviewedScores(fc));
   }
   if (filters.surprising) {
     result = result.filter(([, fc]) => isSurprising(fc));
@@ -355,25 +361,16 @@ export function sortFiles(
         return authorityScore(b[1]) - authorityScore(a[1]);
       });
       break;
-    case 'attention':
-      // Composite: most warnings + unreviewed + open TODOs + low scores, weighted by authority
-      // Higher score = needs more attention, sorted descending
-      sorted.sort((a, b) => {
-        const attentionScore = (fc: FileCanopy): number => {
-          let score = 0;
-          score += warningCount(fc) * 3;               // dimension warnings are heavy
-          if (fc.scoresReviewed !== true) score += 2;   // unreviewed
-          score += openTodoCount(fc);                    // open TODOs
-          score += Math.max(0, 3 - (fc.stability ?? 3)); // instability bonus
-          // weight by authority — a neglected spec matters more than a neglected idea
-          score *= (1 + authorityScore(fc) * 0.5);
-          return score;
-        };
-        const diff = attentionScore(b[1]) - attentionScore(a[1]);
-        if (diff !== 0) return diff;
-        return a[0].localeCompare(b[0]);
-      });
+    case 'attention': {
+      const day = currentLocalIsoDay();
+      const concerns = new Map(sorted.map(([file, card]) => [
+        file,
+        openTodoCount(card) + assessLifecycleMarks(card.lifecycleMarks, day)
+          .filter(mark => mark.state !== 'resolved').length,
+      ]));
+      sorted.sort(([a], [b]) => concerns.get(b)! - concerns.get(a)! || a.localeCompare(b));
       break;
+    }
   }
   return sorted;
 }

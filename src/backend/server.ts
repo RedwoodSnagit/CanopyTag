@@ -26,6 +26,7 @@ import { analyticsRoutes } from './routes/analytics.js';
 import { manifestRoutes } from './routes/manifest.js';
 import { profileRoutes } from './routes/profile.js';
 import { projectsRoutes } from './routes/projects.js';
+import { registerWorkspace } from './routes/workspace.js';
 
 // ---- Type augmentation for Fastify decorator ----
 
@@ -200,6 +201,7 @@ function reloadCanopy(force = false) {
 
 app.addHook('preHandler', async request => {
   if (!request.routeOptions.config.metadataWrite
+    && !request.routeOptions.url?.startsWith('/api/workspace')
     && !request.routeOptions.url?.startsWith('/api/config')
     && (request.method === 'GET' || request.method === 'HEAD')) {
     reloadCanopy();
@@ -255,6 +257,7 @@ app.serverState.canopy = withCanopyMetadataLock(canopyPath, () =>
 
 const PORT = Number(typeof args.port === 'string' ? args.port : '') || 3100;
 const HOST = resolveServerHost({ cliHost: args.host, envHost: process.env.CANOPYTAG_HOST });
+registerWorkspace(app, HOST, process.env.CANOPYTAG_WORKSPACE);
 try {
   const exposureWarning = networkExposureWarning(HOST);
   if (exposureWarning) console.warn(exposureWarning);
