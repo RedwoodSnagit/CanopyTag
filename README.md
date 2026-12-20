@@ -136,6 +136,7 @@ with `canopytag mcp --repo /path/to/your/repo --print`.
 | Hand off work | [Projects and TODOs](docs/cli-cheatsheet.md#follow-multi-file-work) connect intent, files, checks and receipts. Use `canopytag status --glance` for a summary |
 | Check a merge | [Verify shared metadata](docs/cli-cheatsheet.md#when-a-pull-request-reports-metadata-conflicts) before landing. A text merge can repeat a file path and hide one contributor's work. |
 | Avoid overlapping edits | [Work claims](docs/cli-cheatsheet.md#coordinate-concurrent-edits) show temporary editing intent. Linked worktrees can share claims by opting in |
+| Compare screenshots and retire temporary copies | [Shots](tools/shots/README.md) creates offline review galleries and previews cleanup in one checkout |
 | Review before publishing | [Sharing rules](docs/repo-local-data.md) and [private-term checks](docs/cli-cheatsheet.md#check-before-publishing) |
 
 **For public repositories**, treat summaries, comments, receipts and the

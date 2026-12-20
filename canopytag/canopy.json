@@ -27,6 +27,54 @@
       "authority_level": "specification",
       "status": "active"
     },
+    "tools/shots/README.md": {
+      "title": "Local Screenshot Reviews",
+      "summary": "Run Shots from a checkout or link the standalone command. Covers browser and native PNG capture, review boundaries, retention and recovering local evidence.",
+      "feature_id": "cli-tools",
+      "tags": [
+        "docs",
+        "local-first"
+      ]
+    },
+    "tools/shots/cli.mjs": {
+      "title": "Shots Command",
+      "summary": "Standalone screenshot utility for agents and people. Captures Chromium pages or copies a PNG, opens an offline review and previews cleanup. Supports JSON output and explicit checkout selection.",
+      "feature_id": "cli-tools",
+      "tags": [
+        "cli",
+        "entrypoint"
+      ]
+    },
+    "tools/shots/store.mjs": {
+      "title": "Local Screenshot Retention",
+      "summary": "Keeps a private index per checkout. Separates Git revision changes from expiry, protects open reviews and kept evidence, and verifies managed files before removal.",
+      "feature_id": "cli-tools",
+      "tags": [
+        "local-first",
+        "privacy"
+      ]
+    },
+    "tools/shots/gallery.mjs": {
+      "title": "Offline Screenshot Gallery",
+      "summary": "Builds a self-contained HTML comparison by image size with notes, Git context, full-size previews and commands for keeping evidence and finishing review.",
+      "feature_id": "cli-tools"
+    },
+    "tools/shots/gallery.css": {
+      "summary": "Responsive side-by-side screenshot previews and full-size dialog styles embedded in each local gallery.",
+      "feature_id": "cli-tools"
+    },
+    "tools/shots/package.json": {
+      "summary": "Links the independent shots executable without relinking the CanopyTag CLI. Playwright is optional for workflows that import PNGs.",
+      "feature_id": "cli-tools"
+    },
+    "tests/shots.test.ts": {
+      "summary": "Exercises screenshot retention and review clocks, revision changes, private gallery content, PNG imports and safe cleanup in disposable collections.",
+      "feature_id": "cli-tools"
+    },
+    "tools/shots/library/refresh.py": {
+      "summary": "Builds a searchable offline list from ordinary images and verified Shots records across checkouts.",
+      "feature_id": "cli-tools"
+    },
     "bin/canopytag.mjs": {
       "title": "CanopyTag CLI Dispatcher",
       "summary": "Cross-platform Node entrypoint that maps public command names to TypeScript handlers and forwards arguments through the local tsx runtime without shell interpolation.",

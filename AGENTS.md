@@ -11,6 +11,14 @@ compact operating guide, not a historical handoff log.
 - `docs/roadmap.md` - current roadmap and future ideas
 - `canopytag/canopy.json` - CanopyTag dogfooding metadata for this repo
 
+## Screenshot reviews
+
+Use the shared [Shots and Playwright library](tools/shots/README.md) at
+`~/Projects/Screenshots/Reviews/<project>/<subject>/`. Keep review files
+out of Git. Never create a hidden screenshot store. Use `shots list` or
+`npm run shots -- list` from the owning checkout and keep selected evidence
+with the task before cleanup. See [storage and retention](docs/repo-local-data.md#local-screenshots).
+
 ## Terminology
 
 - **CanopyTag checkout** means this app/tool repository.
