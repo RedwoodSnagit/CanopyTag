@@ -455,6 +455,8 @@ export interface ProjectStateLine {
 
 export interface Project extends Briefed {
   id: string;
+  /** Prior full IDs retained for historical references. */
+  aliases?: string[];
   name: string;
   description?: string;
   status: ProjectStatus;

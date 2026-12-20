@@ -151,6 +151,7 @@ with `canopytag mcp --repo /path/to/your/repo --print`.
 | Decide which annotations to trust | [Authority, evidence and review drift](docs/reference.md#scoring-conventions) |
 | Find an answer, its limits and the next check | [Assess a file or task](docs/cli-cheatsheet.md#assess-a-file-or-task) in Explorer, Projects, the CLI or MCP |
 | Recover the reason for a change | [Trace a task, file or pull request](docs/cli-cheatsheet.md#trace-a-decision) with `canopytag context --trace T-19`. Follow short leads back to their source. |
+| Number projects across branches | [Preview project numbers](docs/cli-cheatsheet.md#number-projects-across-worktrees) with `canopytag projects number`. Project numbers such as `PRJ-003` have their own sequence. Previous IDs still work. |
 | Number TODOs across branches | [Choose one issuing clone](docs/cli-cheatsheet.md#number-todos-across-worktrees). Its linked worktrees share one local SQLite counter. Look up `T-32` or a previous ID with `canopytag todos --id` |
 | Hand off work | [Projects and TODOs](docs/cli-cheatsheet.md#follow-multi-file-work) connect intent, files, checks and receipts. Use `canopytag status --glance` for a summary |
 | Record a human choice | [Import an answer](docs/cli-cheatsheet.md#record-a-human-decision) with `todos decide` or `canopytag_update_todo`. Keep the original words and time with the task |

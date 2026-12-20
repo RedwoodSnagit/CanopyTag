@@ -1,3 +1,4 @@
+import { exactProjects } from '../../shared/project-ids.js';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { readActiveWork, resolveActiveWorkPath } from '../lib/active-work';
 import { readAgentManifest, resolveAgentManifestPath } from '../lib/agent-manifest';
@@ -36,9 +37,8 @@ function openTodoCount(project: Project): number {
 }
 
 function findProject(canopy: Canopy, ref: string): [string, Project] | undefined {
-  return Object.entries(canopy.projects ?? {}).find(([key, project]) =>
-    key === ref || project.id === ref || project.name.toLowerCase() === ref.toLowerCase()
-  );
+  const matches = exactProjects(canopy, ref);
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 function cleanStringList(value: unknown, field: string): string[] {

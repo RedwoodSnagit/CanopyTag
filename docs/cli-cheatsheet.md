@@ -453,6 +453,40 @@ Dependencies must name another TODO in the same project and cannot form a
 blocking cycle. A milestone must exist in the project, and paths must be
 repo-relative. File TODOs keep the lightweight fields.
 
+### Number projects across worktrees
+
+Use the [same issuing clone as TODOs](#number-todos-across-worktrees).
+The CLI and MCP give new projects numbers like `PRJ-003`. Project and
+TODO numbers have separate sequences in the same SQLite database. A new
+standalone repository can issue automatically. Other clones and folders
+outside Git generate provisional `PRJ-X…` IDs until integration.
+
+```bash
+canopytag projects number
+canopytag projects number --apply --agent-name "<model>"
+canopytag projects PRJ-003
+```
+
+Start with the preview. Check unmerged branches for higher numbers before
+issuing. For example, if another branch already uses `PRJ-007`, pass
+`--reserve-through 7` on both commands to keep the first seven numbers
+unavailable. Applying commits the reservation even if no project needs
+renaming. On a repository without an issuer, add `--issuer` to the apply
+command only on the clone responsible for both sequences. Keep that
+clone's database and guard together. Leave gaps alone.
+
+Existing numbered projects keep their IDs. Provisional projects receive
+numbers in creation order. The original ID becomes a searchable alias.
+Use the current ID for new claims and PRs. The project key, archive owner
+and structured Activity references follow the new number. Earlier prose,
+task numbers and PR descriptions stay intact.
+
+Check the diff, `canopytag doctor` and a second preview. When refreshing an
+older branch, match the project by its alias before carrying over edits.
+If recovery is necessary, pause writers, compare the local backup printed
+by the command with later changes and restore the affected metadata files
+together. Keep the counter so a retry preserves the same numbers.
+
 ### Number TODOs across worktrees
 
 Use a short ticket like `T-32` for the life of a task. Quote the full ID in

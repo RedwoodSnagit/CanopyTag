@@ -144,7 +144,7 @@ export function readCounter(file: string): Counter {
 }
 
 /** Return a ticket only after SQLite has committed it. Metadata writes may leave gaps. */
-export function reserveTickets<T>(file: string, fn: (counter: Counter) => T): T {
+export function reserveTickets<T>(file: string, fn: (counter: Counter, db: Db) => T): T {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const existing = fs.existsSync(file) || legacyState(file)?.version === 2;
   if (existing && !fs.existsSync(file)) throw new Error(missing);
@@ -157,7 +157,7 @@ export function reserveTickets<T>(file: string, fn: (counter: Counter) => T): T 
         const state = load(db, file);
         const original = row.last === null ? structuredClone(state) : undefined;
         const known = new Set(row.last === null ? [] : Object.keys(state.assigned));
-        const result = fn(state);
+        const result = fn(state, db);
         checked(state);
         if (row.last !== null && state.last < row.last) throw new Error('Cannot rewind the TODO counter.');
         db.prepare('UPDATE counter SET last = ?, initial = ? WHERE singleton = 1').run(state.last, state.initial ?? null);

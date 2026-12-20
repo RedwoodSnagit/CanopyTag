@@ -3,6 +3,7 @@ import { isInactiveTodoStatus } from './types';
 
 export interface WorkspaceProject {
   id: string;
+  aliases?: string[];
   name: string;
   status: string;
   description?: string;
@@ -87,7 +88,7 @@ export function workspaceRows(view: WorkspaceData) {
       const cards = task.paths.flatMap(path => files.get(path) ?? []);
       const features = [...new Set([...(project?.features ?? []), ...cards.flatMap(card => card.feature ?? [])])];
       const search = [owner.id, task.id, ...(task.aliases ?? []), task.scope, task.text, ...task.tags, ...task.owners, ...task.questions,
-        ...task.paths, project?.name, ...linked.flatMap(p => [p.id, p.name]), ...features,
+        ...task.paths, project?.name, ...(project?.aliases ?? []), ...linked.flatMap(p => [p.id, p.name, ...(p.aliases ?? [])]), ...features,
         ...cards.flatMap(card => [card.title, card.summary, ...card.tags]),
         ...task.decisions.flatMap(d => [d.question, d.choice, d.words, d.answeredBy])].join(' ').toLowerCase();
       return { key: taskKey(owner.id, task), owner, task, project, linked, cards, features, search };
@@ -99,7 +100,7 @@ export function workspaceRows(view: WorkspaceData) {
 export type WorkspaceRow = ReturnType<typeof workspaceRows>[number];
 
 export function inProject(row: WorkspaceRow, id: string) {
-  return row.project?.id === id || row.linked.some(p => p.id === id);
+  return [row.project, ...row.linked].some(p => p?.id === id || p?.aliases?.includes(id));
 }
 
 export function matchTask({ task, search }: WorkspaceRow, priority: string, status: string, scope: string, query: string) {

@@ -1,3 +1,4 @@
+import { exactProjects } from '../../shared/project-ids.js';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type {
@@ -186,9 +187,7 @@ function todoOwner(canopy: Canopy, scope: z.output<typeof todoRestoreSchema> | {
     return { file: scope.file, record: file, label: scope.file };
   }
   const ref = scope.project!;
-  const matches = Object.entries(canopy.projects ?? {}).filter(([key, project]) =>
-    key === ref || project.id === ref || project.name.toLowerCase() === ref.toLowerCase()
-  );
+  const matches = exactProjects(canopy, ref);
   if (matches.length !== 1) {
     throw new TodoError(matches.length ? `Project reference is ambiguous: ${ref}` : `Project not found: ${ref}`, matches.length ? 409 : 404);
   }
@@ -369,7 +368,9 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
     const input = params.decision;
     const extra = Object.entries(params).some(([key, value]) => value !== undefined &&
       !['id', 'project', 'file', 'decision', 'expected_status'].includes(key));
-    if (extra || unscoped || params.project !== owner.projectId) {
+    const exactOwner = params.project === owner.projectId ||
+      (params.project !== undefined && (owner.record as Project).aliases?.includes(params.project));
+    if (extra || unscoped || !exactOwner) {
       throw new TodoError('Import a decision alone with the exact file or project ID.');
     }
     if (input.todo_created_at !== todo.createdAt) throw new TodoError('Decision targets a different TODO version.', 409);

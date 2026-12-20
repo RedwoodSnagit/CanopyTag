@@ -51,8 +51,8 @@ type ReviewOrigin = { kind: 'path'; path: string } | { kind: 'project'; scope: s
 
 // Resolve against the entire workspace so filtering cannot hide a competing alias.
 export function reviewTaskRow(guide: FeatureReviewData, ref: { scope: string; id: string }, rows: WorkspaceRow[]) {
-  const matches = rows.filter(({ owner, task }) => owner.id === guide.owner && task.kind === 'project' &&
-    task.scope === ref.scope && namesTodo(task, ref.id));
+  const matches = rows.filter(({ owner, task, project }) => owner.id === guide.owner && task.kind === 'project' &&
+    (task.scope === ref.scope || project?.aliases?.includes(ref.scope)) && namesTodo(task, ref.id));
   return matches.length === 1 ? matches[0] : undefined;
 }
 
@@ -73,8 +73,11 @@ export function reviewLinks(guide: FeatureReviewData, owner: string, origin: Rev
   guide.steps.forEach((step, index) => {
     const base = {index, name: step.name};
     if (origin.kind === 'project') {
-      if (step.tasks.some(t => t.scope === origin.scope &&
-        (rows ? reviewTaskRow(guide, t, rows)?.task.id === origin.id : namesTodo(origin, t.id)))) {
+      if (step.tasks.some(t => {
+        if (!rows) return t.scope === origin.scope && namesTodo(origin, t.id);
+        const match = reviewTaskRow(guide, t, rows);
+        return match?.task.scope === origin.scope && match.task.id === origin.id;
+      })) {
         results.push({...base, relation:'task', verified:step.current});
       }
       return;

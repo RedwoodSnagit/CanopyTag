@@ -117,7 +117,6 @@ export function numberTodos(canopyPath: string, options: NumberOptions = {}) {
     const archive = readRepoArchive(canopyPath);
     const dir = path.dirname(canopyPath);
     const activityPath = path.join(dir, 'agent_manifest.json');
-    const archivePath = path.join(dir, 'canopy_archive.json');
     const activity = readAgentManifest(activityPath);
     const needsIssuer = !hasTicketIssuer(store);
     if (options.apply && !options.agentName?.trim()) throw new Error('Provide --agent-name for the Activity record.');
@@ -130,29 +129,50 @@ export function numberTodos(canopyPath: string, options: NumberOptions = {}) {
     if (options.apply && changes.length) {
       const archiveBefore = JSON.stringify(archive);
       applyChanges(canopy, archive, activity, changes, { role: 'agent', name: options.agentName!.trim() });
-      const files = [canopyPath, activityPath];
-      if (archiveBefore !== JSON.stringify(archive)) files.push(archivePath);
-      // Leave an exact, local recovery copy even if the process is interrupted between writes.
-      backup = fs.mkdtempSync(path.join(path.dirname(store), 'canopytag-numbering-'));
-      const saved = new Map<string, string>();
-      for (const file of files) {
-        if (!fs.existsSync(file)) continue;
-        const bytes = fs.readFileSync(file, 'utf8');
-        saved.set(file, bytes);
-        fs.writeFileSync(path.join(backup, path.basename(file)), bytes);
-      }
-      try {
-        writeCanopy(canopyPath, canopy);
-        if (files.includes(archivePath)) writeArchive(archivePath, archive);
-        writeAgentManifest(activityPath, activity);
-      } catch (error) {
-        for (const file of files) {
-          if (saved.has(file)) atomicWrite(file, saved.get(file)!);
-          else if (fs.existsSync(file)) fs.unlinkSync(file);
-        }
-        throw new Error('Numbering failed. Original records saved at ' + backup, { cause: error });
-      }
+      backup = saveNumbering(store, canopyPath, canopy, activity,
+        archiveBefore !== JSON.stringify(archive) ? archive : undefined);
     }
     return { changes: changes.map(({ from, to }) => ({ from, to })), backup, needsIssuer };
   });
+}
+
+/** Save the map and its related documents together, restoring the originals on write failure. */
+export function saveNumbering(store: string, canopyPath: string, canopy: Canopy, activity: AgentManifest, archive?: CanopyArchive) {
+  const dir = path.dirname(canopyPath);
+  const activityPath = path.join(dir, 'agent_manifest.json');
+  const archivePath = path.join(dir, 'canopy_archive.json');
+  const files = [canopyPath, activityPath];
+  if (archive) files.push(archivePath);
+  // Leave an exact, local recovery copy even if the process is interrupted between writes.
+  const backup = fs.mkdtempSync(path.join(path.dirname(store), 'canopytag-numbering-'));
+  const saved = new Map<string, string>();
+  for (const file of files) {
+    if (!fs.existsSync(file)) continue;
+    const bytes = fs.readFileSync(file, 'utf8');
+    saved.set(file, bytes);
+    fs.writeFileSync(path.join(backup, path.basename(file)), bytes);
+  }
+  try {
+    writeCanopy(canopyPath, canopy);
+    if (archive) writeArchive(archivePath, archive);
+    writeAgentManifest(activityPath, activity);
+  } catch (error) {
+    // The failed write may have left its target untouched and blocked its
+    // temporary path. Restore only changed targets, and try every document.
+    const failures: unknown[] = [error];
+    for (const file of files) {
+      try {
+        const previous = saved.get(file);
+        const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : undefined;
+        if (previous === current) continue;
+        if (previous === undefined) fs.unlinkSync(file);
+        else atomicWrite(file, previous);
+      } catch (failure) {
+        failures.push(failure);
+      }
+    }
+    const message = failures.length > 1 ? 'Numbering and automatic recovery failed. ' : 'Numbering failed. ';
+    throw new AggregateError(failures, message + 'Original records saved at ' + backup);
+  }
+  return backup;
 }

@@ -296,8 +296,8 @@ function collectIds(snapshot: Snapshot): Map<string, OwnedId> {
   function add(kind: string, id: string | undefined, location: Location, value: Json, owner?: string) {
     if (!id) return;
     index(kind, id, location, value, owner);
-    // Aliases occupy the TODO namespace but have no references of their own.
-    const aliases = kind === 'todo' ? get(value, 'aliases') : undefined;
+    // Aliases occupy their own record namespace but have no references of their own.
+    const aliases = kind === 'todo' || kind === 'project' ? get(value, 'aliases') : undefined;
     if (Array.isArray(aliases)) for (const alias of aliases) {
       if (typeof alias === 'string') index(kind, alias, location, null, owner);
     }
