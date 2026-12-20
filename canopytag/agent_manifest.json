@@ -7723,6 +7723,76 @@
       ],
       "applied": true,
       "can_reject": false
+    },
+    {
+      "id": "AM-X4C99259D22",
+      "project_id": "PRJ-002",
+      "created_at": "2026-12-20T09:15:46.346Z",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "status": "pending",
+      "kind": "todo",
+      "headline": "Updated TODO T-27 (open → done)",
+      "fields": [
+        "todos.checks",
+        "todos.status",
+        "todos.completedAt",
+        "todos.receipts"
+      ],
+      "applied": true,
+      "can_reject": true,
+      "todo": {
+        "text": "Decision receipts: record a human's answer on a `decision` TODO as a receipt holding the question, the choice, the human's own words and the time, importable from JSON so any review page or form can feed answers back into the record.",
+        "priority": 3,
+        "difficulty": 3,
+        "tags": [
+          "receipts",
+          "human-answers"
+        ]
+      },
+      "undo": {
+        "type": "todo-update",
+        "todo_id": "T-27",
+        "todo_created_at": "2026-11-26T21:59:24.224Z",
+        "before": {
+          "status": "open"
+        },
+        "after": {
+          "checks": [
+            {
+              "kind": "objective",
+              "run": "npm test -- --run tests/decisions.test.ts",
+              "pass": "Scoped JSON import preserves the answer and attribution, handles retries and rejects invalid input.",
+              "label": "decision-import"
+            }
+          ],
+          "status": "done",
+          "completed_at": "2026-12-20T09:15:46.346Z",
+          "receipts": [
+            {
+              "id": "AR-XFF1206E5F9",
+              "kind": "validation",
+              "outcome": "passed",
+              "summary": "PR #18 merged into develop at 5ce0958. The decision import tests passed, including retry and rejection cases.",
+              "actor": {
+                "role": "agent",
+                "name": "Codex"
+              },
+              "recorded_at": "2026-12-20T09:15:46.346Z",
+              "resources": [
+                {
+                  "kind": "pull_request",
+                  "role": "validates",
+                  "ref": "#18"
+                }
+              ],
+              "check": "decision-import"
+            }
+          ]
+        }
+      }
     }
   ]
 }
