@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
  */
 export const RECORD_ID_BODY = '(?:\\d+|X[0-9A-F]{10})';
 export const TRACKABLE_RECORD_ID = new RegExp(`^[A-Z][A-Z0-9]*-${RECORD_ID_BODY}$`);
-export const PROJECT_ID = /^PRJ-(?:\d+|X[0-9A-F]{10})$/;
+export { PROJECT_ID } from '../../shared/project-ids.js';
 
 /**
  * The earlier 20-character X form, which records made before the 10-character

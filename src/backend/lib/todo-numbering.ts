@@ -157,11 +157,22 @@ export function saveNumbering(store: string, canopyPath: string, canopy: Canopy,
     if (archive) writeArchive(archivePath, archive);
     writeAgentManifest(activityPath, activity);
   } catch (error) {
+    // The failed write may have left its target untouched and blocked its
+    // temporary path. Restore only changed targets, and try every document.
+    const failures: unknown[] = [error];
     for (const file of files) {
-      if (saved.has(file)) atomicWrite(file, saved.get(file)!);
-      else if (fs.existsSync(file)) fs.unlinkSync(file);
+      try {
+        const previous = saved.get(file);
+        const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : undefined;
+        if (previous === current) continue;
+        if (previous === undefined) fs.unlinkSync(file);
+        else atomicWrite(file, previous);
+      } catch (failure) {
+        failures.push(failure);
+      }
     }
-    throw new Error('Numbering failed. Original records saved at ' + backup, { cause: error });
+    const message = failures.length > 1 ? 'Numbering and automatic recovery failed. ' : 'Numbering failed. ';
+    throw new AggregateError(failures, message + 'Original records saved at ' + backup);
   }
   return backup;
 }

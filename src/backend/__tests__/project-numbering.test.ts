@@ -107,4 +107,30 @@ describe('project numbers', { timeout: 30000 }, () => {
     expect(() => numberProjects(file, options)).toThrow(/ambiguous/);
     expect(fs.readFileSync(file)).toEqual(before);
   });
+
+  it('restores all three documents on write failure and retries the same reservation', () => {
+    const paths = ['canopy.json', 'canopy_archive.json', 'agent_manifest.json'].map(name => path.join(dir, name));
+    const before = paths.map(p => fs.readFileSync(p));
+    const obstruction = path.join(dir, 'agent_manifest.json.tmp');
+    fs.mkdirSync(obstruction);
+    expect(() => numberProjects(file, options)).toThrow(/Original records saved/);
+    expect(paths.map(p => fs.readFileSync(p))).toEqual(before);
+    fs.rmdirSync(obstruction);
+    expect(numberProjects(file, options).changes).toEqual([{ from: old, to: next }]);
+  });
+
+  it('starts an independent project sequence on an empty local Git repository', () => {
+    put('canopy.json', { version: 1, files: {}, projects: {} });
+    put('canopy_archive.json', { version: 1, items: [] });
+    put('agent_manifest.json', { version: 1, entries: [] });
+    expect(handleAddProject(file, { name: 'First', agent_name: 'test' })).toContain('PRJ-001');
+    expect(issueTicket(file, readCanopy(file), readRepoArchive(file))).toBe('T-1');
+    expect(handleAddProject(file, { name: 'Second', agent_name: 'test' })).toContain('PRJ-002');
+  });
+
+  it('fails closed when the same old ID appears on a different project after rollback', () => {
+    numberProjects(file, options);
+    put('canopy.json', { version: 1, files: {}, projects: { [old]: { ...original, created_at: '2025-12-20' } } });
+    expect(() => numberProjects(file, options)).toThrow(/Conflicting project reservation/);
+  });
 });

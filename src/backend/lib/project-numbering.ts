@@ -9,6 +9,7 @@ import { readAgentManifest, resolveAgentManifestPathFromCanopyPath } from './age
 import { createRecordId, PROJECT_ID } from './record-id.js';
 import { hasTicketIssuer, readCounter, reserveTickets, ticketStore } from './todo-tickets.js';
 import { saveNumbering, type NumberOptions } from './todo-numbering.js';
+import { todoRecords } from './todos.js';
 
 type Change = { from: string; to: string };
 type Reservation = { original: string; number: number; created: string };
@@ -28,7 +29,9 @@ function numeric(id: string): number {
 function sequence(db: Database.Database | undefined, canopy: Canopy, through = 0) {
   projectResolver(canopy);
   if (!Number.isSafeInteger(through) || through < 0) throw new Error('Invalid project reservation floor.');
-  const exists = db?.prepare("SELECT 1 FROM sqlite_master WHERE name = 'project_counter'").get();
+  const tables = db?.prepare("SELECT count(*) FROM sqlite_master WHERE name IN ('project_counter','project_reservations')").pluck().get() ?? 0;
+  if (tables !== 0 && tables !== 2) throw new Error('Incomplete project counter. Restore the issuing database.');
+  const exists = tables === 2;
   const last = exists ? db!.prepare('SELECT last FROM project_counter WHERE singleton = 1').pluck().get() as number : 0;
   if (!Number.isSafeInteger(last) || last < 0) throw new Error('Invalid project counter.');
   let high = Math.max(last, through);
@@ -48,7 +51,7 @@ function sequence(db: Database.Database | undefined, canopy: Canopy, through = 0
   for (const row of rows) {
     const owner = owners.get(row.number);
     if (!Number.isSafeInteger(row.number) || row.number <= 0 || row.number > last ||
-        (owner && (!owner.aliases?.includes(row.original) || owner.createdAt !== row.created))) {
+        (owner && (!owner.aliases?.includes(row.original) || (owner.createdAt ?? '') !== row.created))) {
       throw new Error('Conflicting project reservation: ' + row.original);
     }
   }
@@ -103,8 +106,7 @@ export function issueProject(canopyPath: string, canopy: Canopy, explicit?: stri
     if (!hasTicketIssuer(file)) {
       const root = path.dirname(path.dirname(path.resolve(canopyPath)));
       if (Object.keys(canopy.projects ?? {}).some(id => numeric(id)) ||
-          Object.values(canopy.projects ?? {}).some(p => p.todos?.some(t => /^T-\d+$/.test(t.id))) ||
-          Object.values(canopy.files).some(p => p.todos?.some(t => /^T-\d+$/.test(t.id))) ||
+          todoRecords(canopy, readRepoArchive(canopyPath)).some(({ item }) => /^T-\d+$/.test(item.id)) ||
           execFileSync('git', ['-C', root, 'remote'], { encoding: 'utf8' }).trim()) return fallback();
     }
     return reserveTickets(file, (_, db) => {

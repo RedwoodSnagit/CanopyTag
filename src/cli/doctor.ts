@@ -9,6 +9,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { PROJECT_ID } from '../shared/project-ids.js';
 import { parseArgs } from 'node:util';
 import { readAgentManifest, resolveAgentManifestPathFromCanopyPath } from '../backend/lib/agent-manifest.js';
 import { readCanopy } from '../backend/lib/canopy.js';
@@ -1003,7 +1004,7 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
   for (const [projectKey, rawProject] of Object.entries(canopy.projects ?? {})) {
     if (!isRecord(rawProject) || typeof rawProject.id !== 'string') continue;
     const aliases = rawProject.aliases ?? [];
-    if (!Array.isArray(aliases) || aliases.some(id => typeof id !== 'string' || !id.trim())) {
+    if (!Array.isArray(aliases) || aliases.some(id => typeof id !== 'string' || !PROJECT_ID.test(id))) {
       add({ severity: 'error', code: 'invalid-project-alias', path: projectKey, message: 'Expected project aliases to be full IDs.' });
     }
     for (const name of [rawProject.id, ...(Array.isArray(aliases) ? aliases : [])]) {
