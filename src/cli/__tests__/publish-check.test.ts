@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -81,8 +81,21 @@ describe('publish-check on a repository', { timeout: 30_000 }, () => {
   let base: string;
 
   beforeEach(() => {
+    // Release checks can use an external private list. Fixtures own their terms.
+    vi.stubEnv('CANOPYTAG_PRIVATE_TERMS', undefined);
     base = commit('initial');
     write(TERMS, '# local only\nAcmeCorp\n/project-\\d+/\n');
+  });
+
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it('uses an explicitly configured list instead of the default terms', () => {
+    write('review.local.txt', 'sample-marker\n');
+    vi.stubEnv('CANOPYTAG_PRIVATE_TERMS', path.join(repo, 'review.local.txt'));
+    write('README.md', 'AcmeCorp\nsample-marker\n');
+    expect(runPublishCheck(repo, { tree: true }).hits).toMatchObject([
+      { path: 'README.md', line: 2 },
+    ]);
   });
 
   it('scans each outgoing commit, its message, changes and new files, but never the list itself', () => {

@@ -151,6 +151,7 @@ Options:
       --surprising       Only files tagged 'surprising' or with finding comments
   -s, --sort <key>       Sort: authority (default), recent, modified, name, todos,
                          priority, scores (lowest first), stability, attention
+                         (open TODOs and unresolved lifecycle marks)
   -n, --limit <count>    Number of results (default: 3)
   -a, --all              Show all results
   -h, --help             Show this help`);

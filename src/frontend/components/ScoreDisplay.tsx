@@ -4,6 +4,7 @@ import { checkFreshness, normalizeAuthor } from '../../shared/types';
 import { api } from '../lib/api';
 import { AUTHORITY_HELP_TEXT, AUTHORITY_LEVELS } from '../lib/authority';
 import { useWorkspace } from '../stores/workspace';
+import { useSettings } from '../stores/settings';
 
 interface Props {
   file: MergedFileRecord;
@@ -267,7 +268,7 @@ export function FileDates({ file }: Props) {
         onClick={handleReview}
         disabled={reviewing}
         className="rounded border border-border px-2 py-1 text-xs text-text-secondary hover:border-accent disabled:opacity-50"
-        title="Confirm that the annotations describe this file accurately. This does not validate implementation or approve quality scores."
+        title="Confirm that the annotations describe this file accurately. Implementation requires separate verification."
       >
         {reviewing ? 'Recording review…' : 'Mark annotations reviewed'}
       </button>
@@ -277,6 +278,7 @@ export function FileDates({ file }: Props) {
 }
 
 export function ScoreDisplay({ file }: Props) {
+  const showRatings = useSettings(s => s.showRatings);
   const refreshSelectedFile = useWorkspace(s => s.refreshSelectedFile);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
@@ -297,6 +299,7 @@ export function ScoreDisplay({ file }: Props) {
   return (
     <section className="space-y-3 rounded border border-border p-3">
       <AuthorityRow value={file.authorityLevel} onSet={authorityLevel => { void save({ authorityLevel }); }} disabled={saving} />
+      {showRatings && <>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <h3 className="text-sm font-semibold text-text-primary">Quality ratings</h3>
         <button
@@ -327,6 +330,7 @@ export function ScoreDisplay({ file }: Props) {
           />
         ))}
       </div>
+      </>}
       {error && <p role="alert" className="text-xs text-error">{error}</p>}
     </section>
   );

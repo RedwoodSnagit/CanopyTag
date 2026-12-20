@@ -179,6 +179,50 @@
         {
           "id": "DT-001",
           "text": "Decide whether imported observations must include confidence scores before promoting this note above idea.",
+          "brief": "Keep the working sample readable while the future import format is discussed. Compare docs/architecture.md with src/main.py.",
+          "checks": [
+            {
+              "label": "sample-input",
+              "kind": "objective",
+              "run": "python -m src.main sample-observations.json",
+              "pass": "The existing sample produces a report without adding a confidence field.",
+              "scope": "Current CLI only"
+            },
+            {
+              "label": "future-contract",
+              "kind": "subjective",
+              "principles": "docs/api-guide.md#proposed-json-input",
+              "audit": "Decide how to handle an observation without a confidence value.",
+              "judge": "feature-owner"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "AR-DT001-001",
+              "kind": "decision",
+              "outcome": "recorded",
+              "actor": { "role": "agent", "name": "demo-agent" },
+              "recorded_at": "2026-04-25T10:20:00.000Z",
+              "summary": "Keep the existing sample valid.",
+              "decision": {
+                "question": "Should the current CLI require confidence?",
+                "choice": "Keep confidence optional for the current CLI.",
+                "words": "Keep the old observations readable. Let's decide the future API separately.",
+                "answered_by": "demo-reviewer",
+                "answered_at": "2026-04-25T10:15:00.000Z"
+              }
+            },
+            {
+              "id": "AR-DT001-002",
+              "kind": "validation",
+              "outcome": "passed",
+              "check": "sample-input",
+              "actor": { "role": "agent", "name": "demo-agent" },
+              "recorded_at": "2026-04-25T10:30:00.000Z",
+              "summary": "The sample produced a habitat report without a confidence field.",
+              "resources": [{ "kind": "file", "role": "input", "ref": "sample-observations.json" }]
+            }
+          ],
           "priority": 2,
           "difficulty": 3,
           "status": "open",

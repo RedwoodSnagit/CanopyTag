@@ -2,10 +2,24 @@ import type { FastifyInstance } from 'fastify';
 import { mergeFileRecord } from '../lib/merge';
 import { writeCanopy } from '../lib/canopy';
 import { getLastModified } from '../lib/git-info';
-import { snakeToCamel } from '../../shared/case-transform';
+import { readAssessment } from '../lib/assessment';
+import type { AssessmentTarget } from '../../shared/assessment';
 import type { FileCanopy } from '../../shared/types';
 
 export async function fileRoutes(app: FastifyInstance) {
+  app.get<{ Querystring: AssessmentTarget }>('/api/assessment', async (request, reply) => {
+    const { file, project, todo } = request.query;
+    if ([file, project, todo].some(v => v !== undefined && (typeof v !== 'string' || !v.trim()))) {
+      return reply.status(400).send({ error: 'Use one non-empty value per assessment parameter.' });
+    }
+    const { canopy, repoRoot } = app.serverState;
+    try {
+      return readAssessment(canopy, { file, project, todo }, repoRoot);
+    } catch (error) {
+      return reply.status(400).send({ error: (error as Error).message });
+    }
+  });
+
   // GET /api/file?path=...
   app.get<{ Querystring: { path: string } }>('/api/file', async (request, reply) => {
     const { path: filePath } = request.query;

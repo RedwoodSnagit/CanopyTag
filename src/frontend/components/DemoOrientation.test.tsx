@@ -33,7 +33,8 @@ describe('DemoOrientation', () => {
     expect(html).toContain('forest ecosystem');
     expect(html).toContain('dogfoods itself');
     expect(html).toContain('launch on demo start');
-    expect(html).toContain('Reviewed scores');
+    expect(html).toContain('Guided review');
+    expect(html).not.toMatch(/scores|ratings/i);
     expect(html).toContain('Related files');
     for (const step of DEMO_ORIENTATION_STEPS) {
       expect(html).toContain(step.label);

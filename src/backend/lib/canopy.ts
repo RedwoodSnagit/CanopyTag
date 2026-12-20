@@ -109,14 +109,14 @@ export function withCanopyMetadataLock<T>(canopyPath: string, operation: () => T
   return withFileLock(lockPath, 'CanopyTag metadata is busy. Retry shortly.', operation);
 }
 
-function numericId(id: string | undefined, prefix: 'RT' | 'RC'): number {
+function numericId(id: string | undefined, prefix: 'RT' | 'T' | 'RC'): number {
   if (!id?.startsWith(`${prefix}-`) || !/^\d+$/.test(id.slice(3))) return 0;
   const value = Number(id.slice(3));
   return Number.isSafeInteger(value) ? value : 0;
 }
 
 export function reserveTodoId(canopy: Canopy, id: string): void {
-  const legacyNumber = numericId(id, 'RT');
+  const legacyNumber = numericId(id, 'RT') || numericId(id, 'T');
   if (legacyNumber) canopy.todoIdHighWater = Math.max(canopy.todoIdHighWater ?? 0, legacyNumber);
 }
 

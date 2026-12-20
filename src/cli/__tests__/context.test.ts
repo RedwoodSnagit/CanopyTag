@@ -191,7 +191,7 @@ describe('buildContext — file mode', () => {
   });
 
   it('shows dimension warnings for scores below authority threshold', () => {
-    const out = buildContext(TEST_CANOPY, { file: 'src/core.ts' });
+    const out = buildContext(TEST_CANOPY, { file: 'src/core.ts', ratings: true });
     expect(out).toContain('⚠ completeness: 2/5 — below 3 expected for specification');
     expect(out).not.toContain('⚠ validity');  // 5 is above threshold
     expect(out).not.toContain('⚠ clarity');   // 4 is above threshold
@@ -203,29 +203,38 @@ describe('buildContext — file mode', () => {
       'none.ts': { featureId: 'engine', authorityLevel: 'idea', scoresReviewed: false },
       'other.ts': { featureId: 'engine', authorityLevel: 'idea', stability: 2, scoresReviewed: true },
     } };
-    expect(buildContext(data, { file: 'one.ts' })).toContain('scores not human-reviewed');
-    expect(buildContext(data, { file: 'none.ts' })).not.toContain('scores not human-reviewed');
-    const group = buildContext(data, { feature: 'engine' });
+    for (const opts of [{ file: 'one.ts' }, { files: ['one.ts', 'other.ts'] }, { feature: 'engine' }]) {
+      const context = buildContext(data, opts);
+      expect(context).toContain('one.ts');
+      expect(context).not.toMatch(/scores|ratings|weakest dimension|dimension warning/i);
+    }
+    expect(buildQuery(data, { feature: 'engine' }, { detail: 2 }).text).not.toContain('partial ratings');
+    expect(buildContext(data, { file: 'one.ts', ratings: true })).toContain('scores not human-reviewed');
+    expect(buildContext(data, { file: 'none.ts', ratings: true })).not.toContain('scores not human-reviewed');
+    const group = buildContext(data, { feature: 'engine', ratings: true });
     expect(group).toContain('1/3 files have unreviewed scores');
+    expect(group).not.toContain('⚠');
     expect(group).toContain('validity: 5.0 (1/3)');
     expect(group).not.toContain('Weakest dimension');
     const report = buildHealth(data, {}, false);
     expect(report).toContain('1/4 unreviewed');
     expect(report).toContain('2 partial, 1 unscored');
     expect(report).not.toContain('12-20');
-    const query = buildQuery(data, { feature: 'engine' }, { detail: 2 }).text;
+    const query = buildQuery(data, { feature: 'engine' }, { detail: 2, ratings: true }).text;
     expect(query).toContain('partial ratings 1/4 (unreviewed)');
     expect(query).not.toContain('underscored');
   });
 
-  it('shows unreviewed scores warning', () => {
-    const out = buildContext(TEST_CANOPY, { file: 'src/core.ts' });
-    expect(out).toContain('⚠ scores not human-reviewed');
+  it('reports rating provenance separately from a below-threshold warning', () => {
+    const out = buildContext(TEST_CANOPY, { file: 'src/core.ts', ratings: true });
+    expect(out).toContain('scores not human-reviewed');
+    expect(out).not.toContain('⚠ scores');
+    expect(out).toContain('⚠ completeness');
   });
 
   it('does not show unreviewed warning for reviewed files', () => {
     const out = buildContext(TEST_CANOPY, {
-      file: 'src/types.ts',
+      file: 'src/types.ts', ratings: true,
       gitDates: new Map([['src/types.ts', '2026-03-20']]),
     });
     expect(out).toContain('Review: Unknown');
@@ -323,19 +332,19 @@ describe('buildContext — feature mode', () => {
   });
 
   it('shows aggregate dimension averages', () => {
-    const out = buildContext(TEST_CANOPY, { feature: 'engine' });
+    const out = buildContext(TEST_CANOPY, { feature: 'engine', ratings: true });
     expect(out).toContain('Avg scores:');
     expect(out).toContain('Weakest dimension:');
   });
 
   it('shows unreviewed count', () => {
-    const out = buildContext(TEST_CANOPY, { feature: 'engine' });
+    const out = buildContext(TEST_CANOPY, { feature: 'engine', ratings: true });
     // core.ts and helper.ts are unreviewed, types.ts is reviewed
     expect(out).toContain('2/3 files have unreviewed scores');
   });
 
   it('shows dimension warnings count', () => {
-    const out = buildContext(TEST_CANOPY, { feature: 'engine' });
+    const out = buildContext(TEST_CANOPY, { feature: 'engine', ratings: true });
     // core.ts: completeness=2 < 3 (1 warning), helper.ts: completeness=1 < 2 (1 warning)
     // helper.ts clarity=2 is NOT a warning (guideline threshold is 2, not above)
     expect(out).toMatch(/2 dimension warnings/);

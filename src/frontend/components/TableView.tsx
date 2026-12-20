@@ -11,6 +11,7 @@ import {
 import type { ActivityEntry, AgentManifestEntry, AgentReviewAction, Author, MergedFileRecord, Priority, ProjectSummary, StagedSuggestionPreview } from '../../shared/types';
 import { checkAuthorityHealth, normalizeAuthor } from '../../shared/types';
 import { useWorkspace } from '../stores/workspace';
+import { useSettings } from '../stores/settings';
 import { PRIORITY_COLORS } from '../lib/tokens';
 import { api } from '../lib/api';
 import { authorityRank, formatAuthorityLabel } from '../lib/authority';
@@ -43,6 +44,8 @@ const STATUS_NEUTRAL_CLASS = 'border-[var(--color-status-neutral-border)] bg-[va
 
 export interface TodoRow {
   todoId: string;
+  aliases?: string[];
+  features?: string[];
   text: string;
   priority: Priority;
   status: string;
@@ -63,6 +66,7 @@ export function buildTodoRows(index: MergedFileRecord[], projects: ProjectSummar
     for (const todo of file.todos) {
       rows.push({
         todoId: todo.id,
+        aliases: todo.aliases,
         text: todo.text,
         priority: todo.priority,
         status: todo.status,
@@ -71,6 +75,7 @@ export function buildTodoRows(index: MergedFileRecord[], projects: ProjectSummar
         createdBy: todo.createdBy,
         createdAt: todo.createdAt,
         filePath: file.path,
+        features: file.featureId ? [file.featureId] : [],
         fileTags: file.tags,
         authority: file.authorityLevel,
         fileStatus: file.status,
@@ -82,6 +87,7 @@ export function buildTodoRows(index: MergedFileRecord[], projects: ProjectSummar
     for (const todo of project.todos ?? []) {
       rows.push({
         todoId: todo.id,
+        aliases: todo.aliases,
         text: todo.text,
         priority: todo.priority,
         status: todo.status,
@@ -90,6 +96,7 @@ export function buildTodoRows(index: MergedFileRecord[], projects: ProjectSummar
         createdBy: todo.createdBy,
         createdAt: todo.createdAt,
         filePath: project.id,
+        features: project.featureIds,
         fileTags: [],
         authority: undefined,
         fileStatus: project.status,
@@ -441,9 +448,14 @@ function toScoreRow(file: MergedFileRecord): ScoreRow {
   };
 }
 
+function hasUnreviewedRatings(row: ScoreRow): boolean {
+  return row.scoreCount > 0 && !row.reviewed;
+}
+
 function scoreNeedsAttention(row: ScoreRow): boolean {
+  if (!row.scoreCount) return false;
   return (
-    !row.reviewed ||
+    hasUnreviewedRatings(row) ||
     row.healthStatus === 'underscored' ||
     row.healthStatus === 'promotion-candidate' ||
     row.healthStatus === 'partial' ||
@@ -457,7 +469,7 @@ function filterScoreRows(rows: ScoreRow[], focus: ScoreFocus): ScoreRow[] {
     case 'attention':
       return rows.filter(scoreNeedsAttention);
     case 'unreviewed':
-      return rows.filter(row => !row.reviewed);
+      return rows.filter(hasUnreviewedRatings);
     case 'underscored':
       return rows.filter(row => row.healthStatus === 'underscored');
     case 'promotion':
@@ -473,7 +485,7 @@ function scoreSummary(rows: ScoreRow[]): Record<ScoreFocus, number> {
   return {
     all: rows.length,
     attention: rows.filter(scoreNeedsAttention).length,
-    unreviewed: rows.filter(row => !row.reviewed).length,
+    unreviewed: rows.filter(hasUnreviewedRatings).length,
     underscored: rows.filter(row => row.healthStatus === 'underscored').length,
     promotion: rows.filter(row => row.healthStatus === 'promotion-candidate').length,
     'low-stability': rows.filter(row => row.stability != null && row.stability <= 2).length,
@@ -710,7 +722,7 @@ function ScoreTable({ scoreRows, onRowClick }: { scoreRows: ScoreRow[]; onRowCli
       }),
       scoreColumnHelper.accessor('reviewed', {
         header: 'Reviewed',
-        cell: info => (
+        cell: info => info.row.original.scoreCount === 0 ? <span className={TEXT_MUTED_CLASS}>—</span> : (
           <StatusBadge label={info.getValue() ? 'reviewed' : 'unreviewed'} className={reviewedTone(info.getValue())} />
         ),
       }),
@@ -857,6 +869,16 @@ function TodoTable({ todoRows, onRowClick }: { todoRows: TodoRow[]; onRowClick: 
 
   const columns = useMemo(
     () => [
+      todoColumnHelper.accessor(row => [row.todoId, ...(row.features ?? []), ...(row.aliases ?? [])].join(' '), {
+        id: 'todoId',
+        header: 'Ticket',
+        cell: ({ row: { original } }) => (
+          <div className="min-w-20">
+            <span className="select-all font-mono text-xs text-accent">{original.todoId}</span>
+            {!!original.features?.length && <div className="text-[11px] text-text-muted">{original.features.join(', ')}</div>}
+          </div>
+        ),
+      }),
       todoColumnHelper.accessor('priority', {
         header: 'Priority',
         cell: info => (
@@ -1426,7 +1448,12 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
     selectFile,
     setViewMode,
   } = useWorkspace();
-  const [tableMode, setTableMode] = useState<TableMode>(initialMode);
+  const showRatings = useSettings(s => s.showRatings);
+  const [selectedMode, setTableMode] = useState<TableMode>(initialMode);
+  const tableMode = !showRatings && selectedMode === 'scores' ? 'files' : selectedMode;
+  useEffect(() => {
+    if (!showRatings && selectedMode === 'scores') setTableMode('files');
+  }, [selectedMode, showRatings]);
   const [showArchive, setShowArchive] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
   const [manifestEntries, setManifestEntries] = useState<ActivityEntry[]>([]);
@@ -1480,8 +1507,8 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
   );
 
   const scoreRows = useMemo(
-    () => index.filter(hasScoreMetadata).map(toScoreRow),
-    [index]
+    () => showRatings ? index.filter(hasScoreMetadata).map(toScoreRow) : [],
+    [index, showRatings]
   );
 
   const todoRows = useMemo<TodoRow[]>(() => {
@@ -1530,7 +1557,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
 
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-3 flex shrink-0 flex-wrap items-center gap-1.5">
+      {initialMode !== 'projects' && <div className="mb-3 flex shrink-0 flex-wrap items-center gap-1.5">
         <button
           onClick={() => setTableMode('files')}
           className={`rounded px-2 py-1 text-xs transition-colors ${
@@ -1541,7 +1568,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
         >
           Files
         </button>
-        <button
+        {showRatings && <button
           onClick={() => setTableMode('scores')}
           className={`rounded px-2 py-1 text-xs transition-colors ${
             tableMode === 'scores'
@@ -1550,7 +1577,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
           }`}
         >
           Scores {scoreRows.length > 0 && <span className="ml-1">({scoreRows.length})</span>}
-        </button>
+        </button>}
         <button
           onClick={() => setTableMode('todos')}
           className={`rounded px-2 py-1 text-xs transition-colors ${
@@ -1583,7 +1610,7 @@ export function TableView({ initialMode = 'files' }: { initialMode?: TableMode }
         >
           Activity {manifestRows.length > 0 && <span className="ml-1">({manifestRows.length})</span>}
         </button>
-      </div>
+      </div>}
 
       {tableMode === 'files' ? (
         <FileTable data={fileData} onRowClick={handleRowClick} />

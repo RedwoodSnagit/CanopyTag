@@ -5,7 +5,10 @@ import MiniSearch from 'minisearch';
 import { focusPathText } from '../shared/catalogue-search.js';
 import { CORE_OPTIONS, resolveRepoRoot } from './shared.js';
 
-type Kind = 'file' | 'directory';
+import { display, fold, nameWords, relative, type Kind } from './name-parts.js';
+import { reviewNames, formatReview } from './name-review.js';
+
+export { nameWords };
 type Reason = 'path collision' | 'spelling variants' | 'same name' | 'joined words';
 interface Entry {
   path: string;
@@ -30,27 +33,7 @@ interface Options {
 
 const tokenize: (s: string) => string[] = MiniSearch.getDefault('tokenize');
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-const fold = (word: string) => word.normalize('NFC').toLowerCase();
 const leaf = (file: string) => file.slice(file.lastIndexOf('/') + 1);
-
-// The extra acronym boundary is a diagnostic, not a promise of relevance.
-// Preserve test/spec markers and version numbers. Only strip the final extension.
-export function nameWords(name: string, kind: Kind): string[] {
-  const ext = kind === 'file' ? path.posix.extname(name) : '';
-  const stem = name.slice(0, name.length - ext.length).normalize('NFC');
-  return fold(stem.replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2').replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2'))
-    .split(/[^\p{L}\p{M}\p{N}]+/u)
-    .filter(Boolean);
-}
-
-function relative(raw: string): string {
-  const value = raw.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/$/, '');
-  if (value === '.') return '';
-  if (!value || /^[a-z]:/i.test(value) || value.split('/').some((p) => !p || p === '..' || p === '.')) {
-    throw new Error('Use a repository-relative path.');
-  }
-  return value;
-}
 
 function add(map: Map<string, Entry[]>, k: string, entry: Entry) {
   const list = map.get(k);
@@ -178,15 +161,6 @@ export function auditNames(paths: string[], options: Options = {}) {
   };
 }
 
-function display(value: string) {
-  return /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
-    ? JSON.stringify(value).replace(
-        /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu,
-        (ch) => '\\u{' + ch.codePointAt(0)!.toString(16) + '}',
-      )
-    : value;
-}
-
 export function formatNames(r: ReturnType<typeof auditNames>) {
   const lines = [r.counts.file + ' files, ' + r.counts.directory + ' directories · ' + r.total + ' findings'];
   if (!r.target) {
@@ -233,6 +207,9 @@ if (/[/\\]names\.[tj]s$/.test(process.argv[1] ?? '')) {
     const { values } = parseArgs({
       options: {
         ...CORE_OPTIONS,
+        review: { type: 'boolean' },
+        action: { type: 'string' },
+        local: { type: 'string', multiple: true },
         scope: { type: 'string' },
         explain: { type: 'string' },
         kind: { type: 'string' },
@@ -243,10 +220,21 @@ if (/[/\\]names\.[tj]s$/.test(process.argv[1] ?? '')) {
     });
     if (values.help) {
       console.log(
-        'canopytag names [--scope path] [--kind file|directory] [--explain path] [--limit N] [--offset N] [--json] [--repo path]\n' +
-          'Audit Git-tracked names. Uses root-relative paths. Reads no file contents and makes no changes.',
+        'canopytag names [--review] [--action label] [--scope path] [--kind file|directory] [--explain path] [--limit N] [--offset N] [--json] [--repo path]\n' +
+          'Audit Git-tracked names. Add --review for ranked organization questions.\n' +
+          'With --review, repeat --local DIR to inspect only named local folders instead of Git.\n' +
+          'Filter --review with --action (clarify, verify name, compare copies, combine lookup, split, link).\n' +
+          'Local results include hidden and untracked names. Keep them private. No file contents or writes.',
       );
+    } else if (values.review) {
+      const report = reviewNames(resolveRepoRoot(values.repo), {
+        ...values,
+        limit: Number(values.limit ?? 10),
+        offset: Number(values.offset ?? 0),
+      });
+      console.log(values.json ? JSON.stringify(report) : formatReview(report));
     } else {
+      if (values.local || values.action !== undefined) throw new Error('Use --review with --local or --action.');
       const report = auditNames(trackedNames(resolveRepoRoot(values.repo)), {
         ...values,
         limit: Number(values.limit ?? 10),

@@ -81,7 +81,8 @@ describe('TableView manifest helpers', () => {
       path: 'src/file.ts',
       extension: '.ts',
       tags: [],
-      todos: [fileTodo],
+      todos: [{ ...fileTodo, aliases: ['RT-XAAAAAAAAAA'] }],
+      featureId: 'search',
       comments: [],
       relatedFiles: [],
       openTodoCount: 1,
@@ -92,6 +93,7 @@ describe('TableView manifest helpers', () => {
         id: 'PRJ-001',
         name: 'Project context',
         status: 'active',
+        featureIds: ['search', 'navigation'],
         todos: [{ ...fileTodo, id: 'RT-002', text: 'Project task' }],
         createdAt: '2026-08-20T00:00:00Z',
         createdBy: { role: 'human', name: 'Owner' },
@@ -107,8 +109,8 @@ describe('TableView manifest helpers', () => {
 
     const rows = buildTodoRows([file], [project]);
     expect(rows).toEqual(expect.arrayContaining([
-      expect.objectContaining({ todoId: 'RT-001', filePath: 'src/file.ts', scopeKind: 'file' }),
-      expect.objectContaining({ todoId: 'RT-002', filePath: 'PRJ-001', scopeKind: 'project' }),
+      expect.objectContaining({ todoId: 'RT-001', aliases: ['RT-XAAAAAAAAAA'], features: ['search'], filePath: 'src/file.ts', scopeKind: 'file' }),
+      expect.objectContaining({ todoId: 'RT-002', features: ['search', 'navigation'], filePath: 'PRJ-001', scopeKind: 'project' }),
     ]));
     expect(countOpenTodoRows([
       ...rows,

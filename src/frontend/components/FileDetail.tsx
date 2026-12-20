@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { MergedFileRecord } from '../../shared/types';
 import { SummaryEditor } from './SummaryEditor';
+import { FileAssessment } from './Assessment';
 import { ScoreDisplay, FileDates } from './ScoreDisplay';
 import { TagEditor } from './TagEditor';
 import { IoMetadataEditor } from './IoMetadataEditor';
@@ -134,7 +135,9 @@ export function FileDetail({ file }: Props) {
         </div>
       </div>
 
-      {/* Two-column layout: left (summary, tags, I/O, related) + right (scores) */}
+      <FileAssessment file={file} />
+
+      {/* File metadata and source authority */}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,340px)]">
         {/* Left column */}
         <div className="space-y-3 min-w-0">
@@ -151,7 +154,7 @@ export function FileDetail({ file }: Props) {
 
       {/* Full width: TODOs + Comments */}
       <ProjectBacklinks file={file} />
-      <TodoList path={file.path} todos={file.todos} />
+      <TodoList path={file.path} todos={file.todos} feature={file.featureId} />
       <CommentList path={file.path} comments={file.comments} />
     </div>
   );

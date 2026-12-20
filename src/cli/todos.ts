@@ -16,6 +16,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { z } from 'zod';
+import { namesTodo, todoNames } from '../shared/todo-ids.js';
+import { parseMetadataJson } from '../backend/lib/metadata-json.js';
 import { readCanopy, readRepoArchive, withCanopyMetadataLock } from '../backend/lib/canopy.js';
 import {
   ambiguousPrefixMessage, expandTodoId, isPullRequestRef, todoIdCandidates, linkedPullRequests, locateTodo, normalizePullRequestRef, todoCreateSchema, todoRecords, todoUpdateSchema,
@@ -150,7 +153,7 @@ export function collectTodos(canopy: Canopy, filters: TodoFilters = {}, fileEntr
   // Sort: priority ascending (P1 first), then by ID for stability
   rows.sort((a, b) => {
     if (a.priority !== b.priority) return a.priority - b.priority;
-    return a.id.localeCompare(b.id);
+    return a.id.localeCompare(b.id, undefined, { numeric: true });
   });
 
   return rows;
@@ -247,10 +250,10 @@ export function buildTodoHistory(
     ? Object.keys(canopy.projects ?? {}).find(key => key === opts.project || canopy.projects![key].id === opts.project) ?? opts.project
     : undefined;
   const records = todoRecords(canopy, archive, opts.archive);
-  const candidates = opts.id === undefined ? [] : todoIdCandidates(records.map(row => row.item.id), opts.id);
+  const candidates = opts.id === undefined ? [] : todoIdCandidates(records.flatMap(row => todoNames(row.item)), opts.id);
   const wanted = opts.id === undefined ? undefined : candidates.length ? candidates : [opts.id];
   const rows = records.filter(row =>
-    (!wanted || wanted.includes(row.item.id)) && (!opts.file || row.filePath === opts.file)
+    (!wanted || wanted.some(id => namesTodo(row.item, id))) && (!opts.file || row.filePath === opts.file)
     && (!project || row.projectId === project)
     && (!opts.sourceFile || row.item.sourceComment?.file === opts.sourceFile)
     && (!opts.sourceComment || row.item.sourceComment?.commentId === opts.sourceComment));
@@ -263,9 +266,15 @@ export function buildTodoHistory(
     const source = item.sourceComment ? `\n  Source comment ${item.sourceComment.file}#${item.sourceComment.commentId}` : '';
     const prs = linkedPullRequests(item);
     const linked = prs.length ? `\n  Pull requests: ${prs.join(', ')}` : '';
+    const features = filePath ? [canopy.files[filePath]?.featureId].filter(Boolean)
+      : canopy.projects?.[projectId!]?.featureIds ?? [];
+    const label = features.length ? ' · ' + features.join(', ') : '';
     const history = archivedAt ? ` [archived ${archivedAt}]` : '';
     const briefed = briefedLines(item, '  ').map(line => `\n${line}`).join('');
-    return `${item.id}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${briefed}${source}${linked}`;
+    const decisions = (item.receipts ?? []).flatMap(r => r.decision ? [
+      `\n  Decision ${r.id} · ${r.decision.answeredBy} · ${r.decision.answeredAt}\n  ${r.decision.question}\n  Choice: ${r.decision.choice}\n  Original: ${r.decision.words}`,
+    ] : []).join('');
+    return `${item.id}${label}  P${item.priority}  ${item.status}  ${filePath ? `file ${filePath}` : `project ${projectId}`}${history}\n  ${item.text}${briefed}${source}${linked}${decisions}`;
   });
   if (candidates.length > 1) lines.push(`\n${ambiguousPrefixMessage(opts.id!, candidates)}`);
   else if (opts.id && rows.length > 1) lines.push(`\n${rows.length} matches for ${opts.id}. Use the owning scope to disambiguate.`);
@@ -293,7 +302,9 @@ function run() {
     console.log(`canopytag todos — flat view of Canopy-native file and project TODOs
 
 Create one TODO: canopytag todos add --help
+Preview or apply ticket numbers: canopytag todos number --help
 Update one TODO: canopytag todos update <id> --help
+Import human answers: canopytag todos decide --help
 Reopen one TODO: canopytag todos restore <id> --help
 Close one TODO:  canopytag todo done <id> --receipt <pr|summary>
 Apply PR text:   canopytag todos from-pr --pr-json pr.json   (Closes: closes, Tracks: links)
@@ -479,7 +490,7 @@ Project TODOs only:
   --milestone <id>            A milestone in the same project
   --owner <lane>              Who should carry it: human, agent, or role:name (repeat)
   --reviewer <lane>           Who should review it (repeat)
-  --acceptance <text>         One acceptance criterion (repeat)
+  --acceptance <text>         Legacy criterion (repeat). Use --check for new work.
   --dependency <edge>         type:task-id[:reason]; type is ${TASK_DEPENDENCY_TYPES.join(', ')} (repeat)
   --question <text>           A decision the work still needs (repeat)
   --owned-path <path>         A path this work may edit (repeat)
@@ -762,8 +773,8 @@ File and project TODOs follow the same rule. Unknown or ambiguous IDs are report
     return planPullRequestActions(prs, id => locateTodo(canopy, id).map(place => ({
       ...place,
       todo: place.file !== undefined
-        ? canopy.files[place.file].todos!.find(todo => todo.id === id)!
-        : canopy.projects![place.projectId!].todos!.find(todo => todo.id === id)!,
+        ? canopy.files[place.file].todos!.find(todo => namesTodo(todo, id))!
+        : canopy.projects![place.projectId!].todos!.find(todo => namesTodo(todo, id))!,
     })), id => projectIds.has(id) || /^PRJ-/.test(id));
   };
   const describe = (action: PullRequestAction) => {
@@ -822,17 +833,68 @@ async function runRestore(args: string[]): Promise<void> {
   }));
 }
 
+const decisionRow = todoUpdateSchema.pick({ id: true, project: true, file: true, decision: true })
+  .required({ decision: true }).strict();
+
+export async function importDecisions(canopyPath: string, json: string, agentName: string, session?: string) {
+  const raw = parseMetadataJson(json, 'decision input');
+  const rows = z.array(decisionRow).min(1).parse(Array.isArray(raw) ? raw : [raw]);
+  const { withTodoUpdates } = await import('../mcp/tools/writes.js');
+  return withTodoUpdates(canopyPath, { agent_name: agentName, agent_session: session },
+    (_canopy, apply) => rows.map(row => apply(row)));
+}
+
+async function runDecide(args: string[]) {
+  const { values } = parseArgs({ args, options: {
+    ...CORE_OPTIONS, input: { type: 'string' }, 'agent-name': { type: 'string' }, 'agent-session': { type: 'string' },
+  } });
+  if (values.help) {
+    console.log(`Usage: canopytag todos decide --repo <root> --input <file.json|-> --agent-name <importer>
+Import one answer or an array for one repository. Use the full ID and exact file or project ID.
+{"project":"PRJ-001","id":"RT-001","decision":{"todo_created_at":"2026-01-01T12:00:00Z",
+"question":"Which layout?","choice":"Compact","words":"Keep it compact.","answered_by":"Reviewer","answered_at":"2026-01-02T12:00:00Z"}}
+Use todos --id <id> --format json for createdAt and the original question. No task or hold is closed.`);
+    return;
+  }
+  const agent = values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME;
+  if (!values.input || !values.repo || !agent?.trim()) throw new Error('Provide --repo, --input and --agent-name. See todos decide --help.');
+  const json = fs.readFileSync(values.input === '-' ? 0 : values.input, 'utf8');
+  for (const line of await importDecisions(resolveCanopyPath(values.repo), json, agent, values['agent-session'])) console.log(line);
+}
+
+async function runNumber(args: string[]) {
+  const { values } = parseArgs({ args, options: {
+    ...CORE_OPTIONS, apply: { type: 'boolean' }, issuer: { type: 'boolean' }, 'agent-name': { type: 'string' },
+  } });
+  if (values.help) {
+    console.log('Usage: canopytag todos number [--repo <root>] [--apply --agent-name <name> [--issuer]]\n'
+      + 'Preview legacy and provisional TODOs. Choose --issuer once on the single numbering clone. Applying keeps old IDs as aliases.');
+    return;
+  }
+  const { numberTodos } = await import('../backend/lib/todo-numbering.js');
+  const result = numberTodos(resolveCanopyPath(values.repo), {
+    apply: values.apply, issuer: values.issuer, agentName: values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME,
+  });
+  const lines = [(values.apply ? 'Applied' : 'Preview') + ' · ' + result.changes.length + ' TODOs'];
+  for (const change of result.changes) lines.push(change.from + ' -> ' + change.to);
+  if (result.backup) lines.push('Local backup: ' + result.backup);
+  if (result.needsIssuer && !values.apply) lines.push('Select this clone with --issuer --apply only if it will issue all final numbers.');
+  console.log(lines.join('\n'));
+}
+
 // Guard: don't run when imported as a module (e.g. in tests)
 const isDirectRun = process.argv[1]?.endsWith('todos.ts') || process.argv[1]?.endsWith('todos.js');
 if (isDirectRun) {
   try {
     if (process.argv[2] === 'add') await runAdd(process.argv.slice(3));
+    else if (process.argv[2] === 'number') await runNumber(process.argv.slice(3));
+    else if (process.argv[2] === 'decide') await runDecide(process.argv.slice(3));
     else if (process.argv[2] === 'update') await runUpdate(process.argv.slice(3));
     else if (process.argv[2] === 'restore') await runRestore(process.argv.slice(3));
     else if (process.argv[2] === 'done') await runDone(process.argv.slice(3));
     else if (process.argv[2] === 'from-pr') await runFromPr(process.argv.slice(3));
     else if (process.argv[2] !== undefined && !process.argv[2].startsWith('-')) {
-      throw new Error(`Unknown todos subcommand "${process.argv[2]}". Use add, update, restore, done or from-pr; see canopytag todos --help.`);
+      throw new Error(`Unknown todos subcommand "${process.argv[2]}". Use add, update, decide, restore, done, number or from-pr; see canopytag todos --help.`);
     } else run();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

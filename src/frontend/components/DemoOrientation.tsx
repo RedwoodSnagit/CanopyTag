@@ -10,7 +10,7 @@ export const DEMO_ORIENTATION_STEPS = [
   },
   {
     label: 'Table',
-    text: 'Scan Files, Scores, TODOs, and the Activity lane in one place.',
+    text: 'Scan files, TODOs, projects and agent activity in one place.',
   },
   {
     label: 'Activity',
@@ -24,8 +24,8 @@ export const DEMO_ORIENTATION_STEPS = [
 
 const DEMO_ORIENTATION_DETAILS = [
   {
-    label: 'Reviewed scores',
-    text: 'Scores show quality and whether a human has reviewed them.',
+    label: 'Guided review',
+    text: 'Open docs/api-guide.md and choose Find missing evidence to see what the sample proved and what still needs a decision.',
   },
   {
     label: 'Related files',
@@ -104,7 +104,7 @@ export function DemoOrientationPanel({
       </div>
 
       <p className="mt-3 text-sm leading-6 text-text-secondary">
-        forest_repo_demo is pre-filled with tags, scores, related files, and agent
+        forest_repo_demo is pre-filled with tags, decisions, related files, and agent
         activity so you can see how CanopyTag orients humans and agents around a repo.
         The demo repo is themed with scripts and files that match a forest ecosystem.
         CanopyTag complements but does not replace reading the scripts in the repo:

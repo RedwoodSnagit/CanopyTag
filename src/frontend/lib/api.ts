@@ -19,6 +19,8 @@ import type {
   TreeNode,
 } from '../../shared/types';
 
+import type { Assessment, AssessmentTarget } from '../../shared/assessment';
+
 const BASE = '/api';
 type SourceComment = { file: string; id: string; createdAt?: string };
 
@@ -60,6 +62,11 @@ async function del<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const api = {
+  fetchAssessment: (target: AssessmentTarget) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(target)) if (value) query.set(key, value);
+    return get<Assessment>(`/assessment?${query}`);
+  },
   fetchTree: () => get<TreeNode[]>('/tree'),
   fetchFile: (path: string) => get<MergedFileRecord>(`/file?path=${encodeURIComponent(path)}`),
   fetchIndex: () => get<MergedFileRecord[]>('/index'),

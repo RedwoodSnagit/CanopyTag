@@ -9,6 +9,8 @@ import {
 } from '../../shared/types.js';
 import { findProjectTaskDependencyCycles } from '../../shared/project-tasks.js';
 import { unsafeRepoPathReason } from '../../shared/repo-paths.js';
+import { issueTicket } from './todo-tickets.js';
+import { namesTodo, todoNames } from '../../shared/todo-ids.js';
 import { reserveTodoId } from './canopy.js';
 import { createRecordId, TRACKABLE_RECORD_ID } from './record-id.js';
 import { BriefError, briefedInputSchema, briefValue, checkContent, checksValue, labelChecks } from './briefs.js';
@@ -41,6 +43,16 @@ const laneSchema = z.union([
 const textList = z.array(textSchema);
 const PACKET_ONLY = 'Project TODO only. Replaces the list; send [] to clear.';
 
+const verbatim = z.string().refine(value => value.trim().length > 0, 'Expected non-blank text');
+export const decisionSchema = z.object({
+  todo_created_at: verbatim.describe('Exact createdAt of the target TODO, to guard against a different record'),
+  question: verbatim.describe('Exact task text tagged decision, or one of its open questions'),
+  choice: verbatim,
+  words: verbatim.describe('The original human answer, without paraphrasing'),
+  answered_by: textSchema,
+  answered_at: z.string().datetime({ offset: true }).refine(value => Number.isFinite(Date.parse(value)), 'Invalid answer time'),
+}).strict();
+
 export const todoUpdateSchema = z.object({
   ...scopeSchema,
   id: textSchema.describe('Existing TODO ID'),
@@ -52,13 +64,14 @@ export const todoUpdateSchema = z.object({
   tags: tags.optional().describe('Replacement TODO tags. Send [] to clear.'),
   ...briefedInputSchema,
   receipt: textSchema.optional().describe('Append a short summary of completed work or evidence.'),
+  decision: decisionSchema.optional().describe('Append a human answer alone, with exact file or project ID. Does not close the task.'),
   pr: textSchema.optional().describe(
     'Link a pull request ("#123", "owner/repo#123", or its URL) with a receipt. Combine with receipt to word the summary.'),
   validates: textSchema.optional().describe(
     'Name a check on this TODO, by label or 1-based number, that the receipt is evidence for. Records a validation receipt; combine with pr and receipt.'),
   why_now: textSchema.nullable().optional().describe('Project TODO only. Why this work matters now, or null to clear.'),
   milestone_id: textSchema.nullable().optional().describe('Project TODO only. A milestone ID in the same project, or null to clear.'),
-  acceptance: textList.optional().describe(`Acceptance criteria. ${PACKET_ONLY}`),
+  acceptance: textList.optional().describe(`Legacy criteria. Use checks for new work. ${PACKET_ONLY}`),
   dependencies: z.array(z.object({
     type: z.enum(TASK_DEPENDENCY_TYPES),
     task_id: textSchema.describe('Another TODO in the same project'),
@@ -195,11 +208,11 @@ export function resolveCommentRef(canopy: Canopy, archive: CanopyArchive, ref: {
   return { file: ref.file, commentId: ref.id, createdAt: matches[0].createdAt };
 }
 
-export function createTodo(canopy: Canopy, archive: CanopyArchive, params: z.output<typeof todoCreateSchema>, author: Author) {
+export function createTodo(canopy: Canopy, archive: CanopyArchive, params: z.output<typeof todoCreateSchema>, author: Author, canopyPath?: string) {
   const owner = todoOwner(canopy, params);
   const sourceComment = params.source_comment && resolveCommentRef(canopy, archive, params.source_comment);
   const todo: Task = {
-    id: createRecordId('RT'), text: params.text, priority: params.priority,
+    id: issueTicket(canopyPath, canopy, archive), text: params.text, priority: params.priority,
     difficulty: params.difficulty, tags: params.tags, status: 'open',
     createdAt: new Date().toISOString(), createdBy: author, sourceComment,
   };
@@ -247,7 +260,10 @@ function packetPatch(projectId: string, project: Project, todo: Task, params: To
   }
   if (params.dependencies !== undefined) {
     const seen = new Set<string>();
-    const dependencies = params.dependencies.map(({ type, task_id, reason }) => {
+    const dependencies = params.dependencies.map(({ type, task_id: ref, reason }) => {
+      const matches = project.todos?.filter(task => namesTodo(task, ref)) ?? [];
+      if (matches.length > 1) throw new TodoError('Ambiguous dependency ' + ref, 409);
+      const task_id = matches[0]?.id ?? ref;
       if (task_id === todo.id) throw new TodoError(`TODO ${todo.id} cannot depend on itself.`);
       if (!project.todos?.some(task => task.id === task_id)) {
         throw new TodoError(`Task ${task_id} is not a TODO in project ${projectId}.`, 404);
@@ -270,9 +286,9 @@ function packetPatch(projectId: string, project: Project, todo: Task, params: To
 /** Every live file or project holding a TODO with this ID. IDs are durable, so one place is the usual answer. */
 export function locateTodo(canopy: Canopy, id: string): Array<{ file?: string; projectId?: string }> {
   const inFiles = Object.entries(canopy.files).flatMap(([file, card]) =>
-    (card.todos ?? []).some(todo => todo.id === id) ? [{ file }] : []);
+    (card.todos ?? []).some(todo => namesTodo(todo, id)) ? [{ file }] : []);
   const inProjects = Object.entries(canopy.projects ?? {}).flatMap(([projectId, project]) =>
-    (project.todos ?? []).some(todo => todo.id === id) ? [{ projectId }] : []);
+    (project.todos ?? []).some(todo => namesTodo(todo, id)) ? [{ projectId }] : []);
   return [...inFiles, ...inProjects];
 }
 
@@ -310,7 +326,7 @@ export function expandTodoId(canopy: Canopy, ref: string): string {
   const ids = [
     ...Object.values(canopy.files).flatMap(card => card.todos ?? []),
     ...Object.values(canopy.projects ?? {}).flatMap(project => project.todos ?? []),
-  ].map(todo => todo.id);
+  ].flatMap(todoNames);
   const candidates = todoIdCandidates(ids, ref);
   if (candidates.length === 1) return candidates[0];
   if (candidates.length > 1) throw new TodoError(ambiguousPrefixMessage(ref, candidates), 409);
@@ -331,7 +347,7 @@ function scopeFromId(canopy: Canopy, id: string): { file?: string; project?: str
 export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Author) {
   const unscoped = params.file === undefined && params.project === undefined;
   const owner = todoOwner(canopy, unscoped ? scopeFromId(canopy, params.id) : params);
-  const matches = (owner.record?.todos ?? []).filter(todo => todo.id === params.id);
+  const matches = (owner.record?.todos ?? []).filter(todo => namesTodo(todo, params.id));
   if (matches.length !== 1) {
     const problem = matches.length === 0 ? 'not found' : 'ambiguous';
     throw new TodoError(`TODO ${params.id} is ${problem} in ${owner.label}.`, matches.length ? 409 : 404);
@@ -349,6 +365,36 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
 
   const now = new Date().toISOString();
   const patch: TodoUpdateFields = {};
+  if (params.decision) {
+    const input = params.decision;
+    const extra = Object.entries(params).some(([key, value]) => value !== undefined &&
+      !['id', 'project', 'file', 'decision', 'expected_status'].includes(key));
+    if (extra || unscoped || params.project !== owner.projectId) {
+      throw new TodoError('Import a decision alone with the exact file or project ID.');
+    }
+    if (input.todo_created_at !== todo.createdAt) throw new TodoError('Decision targets a different TODO version.', 409);
+    const answer = {
+      question: input.question, choice: input.choice, words: input.words,
+      answeredBy: input.answered_by, answeredAt: input.answered_at,
+    };
+    const previous = todo.receipts ?? [];
+    const sameEvent = previous.find(r => r.kind === 'decision' && r.decision?.question === answer.question &&
+      r.decision.answeredBy === answer.answeredBy && Date.parse(r.decision.answeredAt) === Date.parse(answer.answeredAt));
+    if (sameEvent) {
+      if (sameEvent.decision?.choice !== answer.choice || sameEvent.decision.words !== answer.words) {
+        throw new TodoError('Conflicting answer for this person, question and time. Review the original receipt.', 409);
+      }
+    } else {
+      if (!todo.openQuestions?.includes(answer.question) &&
+        !(todo.tags?.includes('decision') && todo.text === answer.question)) {
+        throw new TodoError('Question must match a current open question or the text of a TODO tagged decision.', 409);
+      }
+      patch.receipts = [...previous, {
+        id: createRecordId('AR'), kind: 'decision', outcome: 'recorded',
+        summary: answer.choice, actor: author, recordedAt: now, decision: answer,
+      }];
+    }
+  }
   if (params.text !== undefined) patch.text = params.text;
   if (params.priority !== undefined) patch.priority = params.priority;
   if (params.difficulty !== undefined) patch.difficulty = params.difficulty ?? undefined;
@@ -404,7 +450,7 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
       patch.receipts = [...receipts, receipt];
     }
   }
-  if (!packetInputs.length && !evidence.length
+  if (!params.decision && !packetInputs.length && !evidence.length
     && [params.text, params.priority, params.difficulty, params.tags, params.status, params.brief, params.checks]
       .every(value => value === undefined)) {
     throw new TodoError('Provide at least one TODO field to update.');
@@ -427,7 +473,7 @@ export function updateTodo(canopy: Canopy, params: TodoUpdateParams, author: Aut
 
 export function listArchivedTodos(archive: CanopyArchive, scope: { id?: string; file?: string; project?: string } = {}): ArchivedTodo[] {
   return archive.items.filter((entry): entry is ArchivedTodo =>
-    entry.kind === 'todo' && (!scope.id || entry.item.id === scope.id)
+    entry.kind === 'todo' && (!scope.id || namesTodo(entry.item, scope.id))
     && (!scope.file || entry.filePath === scope.file) && (!scope.project || entry.projectId === scope.project)
   ).sort((a, b) => b.archivedAt.localeCompare(a.archivedAt));
 }
@@ -435,7 +481,7 @@ export function listArchivedTodos(archive: CanopyArchive, scope: { id?: string; 
 export function archiveTodo(canopy: Canopy, archive: CanopyArchive, params: z.output<typeof todoRestoreSchema>): ArchivedTodo {
   const owner = todoOwner(canopy, params);
   const todos = owner.record?.todos ?? [];
-  const matches = todos.filter(todo => todo.id === params.id);
+  const matches = todos.filter(todo => namesTodo(todo, params.id));
   if (matches.length !== 1) throw new TodoError(`TODO ${params.id} is missing or ambiguous in ${owner.label}.`, matches.length ? 409 : 404);
   const [todo] = matches;
   if (!isInactiveTodoStatus(todo.status)) throw new TodoError('Finish, defer, or dismiss this TODO before archiving.');
@@ -459,7 +505,7 @@ export function restoreTodo(canopy: Canopy, archive: CanopyArchive, params: z.ou
   if (matches.length !== 1) throw new TodoError(`Archived TODO ${params.id} is missing or ambiguous in ${owner.label}.`, matches.length ? 409 : 404);
   const [archived] = matches;
   const records = [...Object.values(canopy.files), ...Object.values<Project>(canopy.projects ?? {})];
-  if (records.some(record => record.todos?.some(todo => todo.id === archived.item.id))) {
+  if (records.some(record => record.todos?.some(todo => todoNames(archived.item).some(id => namesTodo(todo, id))))) {
     throw new TodoError(`Cannot reopen ${params.id}: its ID is already in use on a live TODO.`, 409);
   }
   if (owner.projectId) {

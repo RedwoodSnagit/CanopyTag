@@ -188,6 +188,7 @@ export interface BuildQueryResult {
 }
 
 export interface QueryOptions {
+  ratings?: boolean;
   detail?: number;
   relation?: RelationType;
   search?: string;
@@ -368,7 +369,7 @@ export function buildQuery(canopy: Canopy, filters: FileFilters, opts: QueryOpti
     if (groupHeading) lines.push(`── ${groupHeading} ──`);
     const label = authLabel(fc);
     const flag = statusFlag(fc);
-    const hflag = healthFlag(fc);
+    const hflag = opts.ratings ? healthFlag(fc) : '';
     const review = freshnessLabel(getFreshnessStatus(filePath, fc, freshnessDates));
     const position = opts.browse && rank !== undefined ? `#${rank} ` : '';
     const inlineReview = opts.browse ? ` [Review: ${review}]` : '';
@@ -519,6 +520,7 @@ function run() {
     ({ values } = parseArgs({
       options: {
         ...CORE_OPTIONS, ...FILTER_OPTIONS, ...LIST_OPTIONS,
+        ratings: { type: 'boolean' },
         detail:   { type: 'string', short: 'd' },
         relation: { type: 'string' },
         search:   { type: 'string' },
@@ -558,10 +560,12 @@ Options:
       --relation <type>     Filter connections: doc-for|test-of|implements|
                             procedure-for|audit-of|update-on|fed-by
   -k, --kind <type>         Filter by file kind: doc|code|test|config|asset|data
+      --ratings             Include legacy rating flags
       --unreviewed          Only files with unreviewed scores
       --surprising          Only files tagged 'surprising' or with finding comments
   -s, --sort <key>          Sort: authority|recent|modified|name|todos|
                             priority|scores|stability|attention
+                            attention counts open TODOs and unresolved lifecycle marks
       --tagged-after <date>      Annotation reviewed after ISO date
       --tagged-before <date>     Annotation reviewed before ISO date
       --git-after <date>         Source file git-modified after ISO date
@@ -616,6 +620,7 @@ Options:
       relation: relationFilter,
       search,
       sortKey,
+      ratings: values.ratings === true,
       limit,
       showAll: values.all as boolean | undefined,
       repoRoot,

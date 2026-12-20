@@ -1,3 +1,4 @@
+import { namesTodo } from '../../shared/todo-ids';
 import type { FastifyInstance } from 'fastify';
 import type { Author } from '../../shared/types';
 import { readArchive, reserveTodoId, saveCanopyWithArchiveSweep, writeCanopy } from '../lib/canopy';
@@ -27,7 +28,7 @@ export async function todoRoutes(app: FastifyInstance) {
     const parsed = todoCreateSchema.safeParse(input);
     if (!parsed.success) return reply.status(400).send({ error: parsed.error.message });
     const archive = readArchive(archivePath);
-    const { todo } = createTodo(canopy, archive, parsed.data, createdBy ?? profile.currentAuthor);
+    const { todo } = createTodo(canopy, archive, parsed.data, createdBy ?? profile.currentAuthor, canopyPath);
     saveCanopyWithArchiveSweep(canopyPath, canopy, archivePath, archive, settings.archiveRetention);
     return todo;
   });
@@ -40,7 +41,7 @@ export async function todoRoutes(app: FastifyInstance) {
     const { canopy, canopyPath } = app.serverState;
     const file = canopy.files[path];
     if (file?.locked) throw new TodoError(`File is locked: ${path}.`, 409);
-    const matches = (file?.todos ?? []).filter(todo => todo.id === todoId);
+    const matches = (file?.todos ?? []).filter(todo => namesTodo(todo, todoId));
     if (matches.length !== 1) {
       throw new TodoError(`TODO ${todoId} is missing or ambiguous in ${path}.`, matches.length ? 409 : 404);
     }

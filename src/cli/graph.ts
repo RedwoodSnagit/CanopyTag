@@ -58,7 +58,7 @@ export interface WalkOptions {
   reverseIndex?: ReverseIndex;
 }
 
-/** BFS graph walker — traverse the relation graph in either direction. */
+/** Walk each branch depth-first in either direction, visiting each path once. */
 export function walkGraph(
   canopy: Canopy,
   file: string,

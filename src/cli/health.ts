@@ -1,18 +1,13 @@
 #!/usr/bin/env node
 /**
- * canopytag health — authority vs quality score health check
- *
- * Surfaces mismatches: specs that are unclear, ideas ready for promotion,
- * unscored files that need attention.
- *
- * Usage:
- *   canopytag health                     # show all mismatches
- *   canopytag health --all               # include healthy files too
- *   canopytag health --repo /path        # specify repo
+ * Review recorded evidence by default. The explicit --ratings report keeps
+ * the original band comparisons and coverage for existing data.
  */
 
 import { parseArgs } from 'node:util';
 import { readCanopy } from '../backend/lib/canopy.js';
+import { assessmentHealth } from './assess.js';
+import { getDimensionWarnings } from './context.js';
 import { checkAuthorityHealth } from '../shared/types.js';
 import type { Canopy, AuthorityHealth } from '../shared/types.js';
 import type { LifecycleAssessment } from '../shared/lifecycle.js';
@@ -49,10 +44,14 @@ export function buildHealth(
   const entries = filterFiles(Object.entries(canopy.files), filters);
 
   const results: { file: string; health: AuthorityHealth }[] = [];
+  const concerns: string[] = [];
   const lifecycleFindings: { file: string; assessment: LifecycleAssessment }[] = [];
 
   for (const [filePath, fc] of entries) {
     const health = checkAuthorityHealth(fc);
+    for (const warning of getDimensionWarnings(fc)) {
+      concerns.push(`!!  ${filePath} — ${warning.dimension} ${warning.score}/5, below ${warning.minimum} for ${fc.authorityLevel}${fc.scoresReviewed ? '' : ' (unreviewed)'}`);
+    }
     if (health && (showAll || health.status !== 'healthy')) {
       results.push({ file: filePath, health });
     }
@@ -69,7 +68,8 @@ export function buildHealth(
     }
   }
 
-  if (results.length === 0 && lifecycleFindings.length === 0) {
+  if (concerns.length) lines.push('Individual rating concerns:', ...concerns, '');
+  if (results.length === 0 && lifecycleFindings.length === 0 && !concerns.length) {
     return 'All annotated files with authority levels are healthy.';
   }
 
@@ -126,33 +126,42 @@ export function buildHealth(
   return lines.join('\n');
 }
 
+export function healthReport(
+  canopy: Canopy, filters: FileFilters, all: boolean,
+  options: { ratings?: boolean; assessment?: boolean },
+): string {
+  if (options.assessment && options.ratings) throw new Error('Choose either ratings or assessment.');
+  if (options.ratings || (filters.unreviewed && !options.assessment)) {
+    return buildHealth(canopy, filters, all);
+  }
+  return assessmentHealth(canopy, filters, all);
+}
+
 function run() {
   const { values } = parseArgs({
     options: {
       ...CORE_OPTIONS, ...FILTER_OPTIONS,
       all: { type: 'boolean', short: 'a' },
+      assessment: { type: 'boolean' },
+      ratings: { type: 'boolean' },
     },
     strict: false,
   });
 
   if (values.help) {
-    console.log(`canopytag health — authority vs quality health check
-
-Shows files where declared authority doesn't match quality scores, plus due or
-expired lifecycle marks and open review-needed marks.
-  !! = underscored (spec-level file with low quality — needs fortifying)
-  ^^ = promotion candidate (high quality for its authority level)
-  ?? = unscored (has authority but no quality scores yet)
+    console.log(`canopytag health — review recorded holds, risks, lifecycle and evidence gaps
 
 Options:
+  --ratings              Show legacy rating coverage and authority mismatches
+  --assessment           Explicitly select the default evidence review
   -r, --repo <path>      Repo root (default: cwd)
   -f, --feature <name>   Filter by feature ID
   -t, --tag <name>       Filter by tag
   -k, --kind <type>      Filter by file kind: doc, code, test, config, asset, data
-      --unreviewed       Only files with unreviewed scores
+      --unreviewed       Unreviewed rating report unless --assessment is set
       --after <date>     Files reviewed on or after ISO date
       --before <date>    Files reviewed on or before ISO date
-  -a, --all              Include healthy files too
+  -a, --all              Full findings, or include healthy files with --ratings
   -h, --help             Show this help`);
     return;
   }
@@ -163,11 +172,13 @@ Options:
   let filters: FileFilters;
   try {
     filters = parseBaseFilters(values);
+    console.log(healthReport(canopy, filters, !!values.all, {
+      ratings: values.ratings === true, assessment: values.assessment === true,
+    }));
   } catch (e: any) {
     console.error(e.message);
     process.exit(1);
   }
-  console.log(buildHealth(canopy, filters, !!(values.all as boolean)));
 }
 
 // Guard: don't run when imported as a module (e.g. in tests)

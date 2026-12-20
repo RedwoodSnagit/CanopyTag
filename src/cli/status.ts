@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { todoNames, todoResolver } from '../shared/todo-ids.js';
 import { readActiveWork, resolveActiveWorkPath } from '../backend/lib/active-work.js';
 import { parseCanopyText, readCanopy, resolveCanopyDir } from '../backend/lib/canopy.js';
 import { parsePullRequestLinks, parseTracks, PR_EXPORT_HELP } from '../backend/lib/pr-links.js';
@@ -142,10 +143,11 @@ export function buildProjectStatus(projectKey: string, project: Project, options
   const activeClaims = (options.claims ?? []).filter(claim => claim.state === 'active' && new Date(claim.expiresAt) > now);
   const projectIds = new Set([projectKey, project.id]);
   const taskIds = new Set(tasks.map(task => task.id));
+  const canonical = todoResolver(tasks);
 
   const linkedIds = (body: string) => {
     const links = parsePullRequestLinks(body);
-    return [...links.closes, ...links.tracks];
+    return [...links.closes, ...links.tracks].map(canonical);
   };
   const records = (options.pullRequests ?? []).map(record => ({ record, refs: recordRefs(record), tracks: linkedIds(record.body ?? '') }))
     .filter(entry => entry.tracks.some(id => projectIds.has(id) || taskIds.has(id))
@@ -205,7 +207,7 @@ export function buildProjectStatus(projectKey: string, project: Project, options
     if (task.status === 'in_progress') flight.push('in progress');
     const claims = [
       ...(readiness.get(task.id)?.claims ?? []),
-      ...activeClaims.filter(claim => claim.todo?.id === task.id || new RegExp(`\\b${escapeRegExp(task.id)}\\b`).test(claim.summary)),
+      ...activeClaims.filter(claim => todoNames(task).some(id => claim.todo?.id === id || new RegExp(`\\b${escapeRegExp(id)}\\b`).test(claim.summary))),
     ];
     const claimOwners = [...new Map(claims.map(claim => [claim.id, claim])).values()];
     for (const claim of claimOwners) flight.push(`claimed by ${claim.owner} until ${claim.expiresAt.slice(0, 16)}Z`);

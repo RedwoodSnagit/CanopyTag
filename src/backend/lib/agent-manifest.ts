@@ -225,7 +225,7 @@ function applyStagedSuggestion(canopyPath: string, entry: AgentManifestEntry, to
     });
   }
   if (entry.todo) {
-    createTodo(canopy, archive, todoCreateSchema.parse({ ...entry.todo, file: filePath, priority: entry.todo.priority ?? 3 }), entry.author);
+    createTodo(canopy, archive, todoCreateSchema.parse({ ...entry.todo, file: filePath, priority: entry.todo.priority ?? 3 }), entry.author, canopyPath);
   }
   return canopy;
 }

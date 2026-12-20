@@ -4,6 +4,7 @@ import {
   applyNodePositionOverrides,
   buildProjectExecutionGraph,
   clampGraphScale,
+  fileAttention,
   fitViewportToNodes,
   focusNeighborhoodFromEdges,
   mergeFocusEdges,
@@ -27,6 +28,15 @@ function buildFile(path: string): MergedFileRecord {
     projects: [],
   };
 }
+
+it('uses open work and annotation drift for graph attention, independently of file ratings', () => {
+  const file = buildFile('guide.md');
+  expect(fileAttention(file)).toBe(0);
+  const rated = { ...file, validity: 1, clarity: 5, stability: 1, completeness: 2, scoresReviewed: false };
+  expect(fileAttention(rated)).toBe(0);
+  expect(fileAttention({ ...rated, openTodoCount: 1 })).toBeGreaterThan(0);
+  expect(fileAttention({ ...rated, lastReviewed: '2026-10-01', lastModified: '2026-10-02' })).toBeGreaterThan(0);
+});
 
 function executionDetail(): ProjectDetail {
   const task = (id: string, status: Task['status']): Task => ({

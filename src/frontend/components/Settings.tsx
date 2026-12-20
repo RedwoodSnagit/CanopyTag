@@ -3,8 +3,11 @@ import { useSettings } from '../stores/settings';
 import { useWorkspace } from '../stores/workspace';
 import { api } from '../lib/api';
 
-export function Settings() {
-  const { theme, fontSize, setTheme, setFontSize } = useSettings();
+export function Settings({ dashboard, onLayoutChange }: {
+  dashboard?: boolean;
+  onLayoutChange?: () => void;
+}) {
+  const { theme, fontSize, setTheme, setFontSize, showRatings, setShowRatings } = useSettings();
   const profile = useWorkspace(s => s.profile);
   const loadProfile = useWorkspace(s => s.loadProfile);
   const updateProfile = useWorkspace(s => s.updateProfile);
@@ -79,8 +82,13 @@ export function Settings() {
         <div
           role="menu"
           aria-label="Settings panel"
-          className="absolute right-0 top-full mt-1 w-72 rounded-lg border border-border
+          className="absolute right-0 top-full mt-1 max-h-[65dvh] w-72 max-w-[90vw] overflow-y-auto rounded-lg border border-border
           bg-surface shadow-lg p-3 space-y-3 z-50">
+          {onLayoutChange && <button type="button"
+            className="w-full rounded border border-border bg-canvas px-3 py-2 text-left text-sm font-medium text-text-primary hover:border-accent"
+            onClick={() => { setOpen(false); onLayoutChange(); }}>
+            {dashboard ? 'Return to Classic' : 'Try dashboard preview'}
+          </button>}
           <div>
             <label className="text-text-secondary text-sm font-medium block mb-1.5">Local Author</label>
             <div className="flex gap-2">
@@ -145,6 +153,15 @@ export function Settings() {
               ))}
             </div>
           </div>
+          <label className="flex cursor-pointer items-start gap-2 border-y border-border py-3">
+            <input type="checkbox" className="mt-1 accent-forest-500" checked={showRatings}
+              onChange={event => setShowRatings(event.target.checked)} />
+            <span className="text-sm text-text-secondary">Show legacy ratings
+              <span className="mt-0.5 block text-xs text-text-muted">
+                Show file ratings in Explorer and the Scores tab in Table on this browser.
+              </span>
+            </span>
+          </label>
           <div>
             <label className="text-text-secondary text-sm font-medium block mb-1.5">Auto-archive</label>
             <div className="flex rounded overflow-hidden border border-border">
