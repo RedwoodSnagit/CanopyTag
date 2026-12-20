@@ -11,13 +11,36 @@ compact operating guide, not a historical handoff log.
 - `docs/roadmap.md` - current roadmap and future ideas
 - `canopytag/canopy.json` - CanopyTag dogfooding metadata for this repo
 
-## Screenshot reviews
+For interface work, read the [screen catalogue](docs/dashboard.md) and
+try an unfamiliar folder in Explorer before starting with a task. Keep
+the path from file to evidence and back usable without a project. Check
+the owner's design notes for provisional studies and earlier feedback.
 
-Use the shared [Shots and Playwright library](tools/shots/README.md) at
-`~/Projects/Screenshots/Reviews/<project>/<subject>/`. Keep review files
-out of Git. Never create a hidden screenshot store. Use `shots list` or
-`npm run shots -- list` from the owning checkout and keep selected evidence
-with the task before cleanup. See [storage and retention](docs/repo-local-data.md#local-screenshots).
+## Where work goes
+
+- Put the decision, experiment or handoff beside the subject. Link it from
+  the guide someone would open first. Name the subject before the date.
+  Keep private records in the owner's visible private area outside this
+  public checkout. A chat, board or worktree can disappear.
+- Use [the storage guide](docs/repo-local-data.md#where-to-save-work) for
+  examples. Record the reason to keep the work, actual use, recovery and
+  next step. Leave unsupported ratings blank. Never default to 4 or use
+  a score to decide what to move, keep or retire.
+- Check plain `rg --files` from the owner root, the guide link and the
+  recoverable version separately. Treat existing ignored folders as mixed
+  until checked. Preserve unique inputs, negative results and local edits.
+- For local UI checks, use [Shots](tools/shots/README.md). Capture with
+  `npm run shots -- capture --subject NAME --label LABEL` or add `--file`
+  to copy a PNG from another tool. Use `gallery NAME` for a review and
+  `finish NAME` when it ends. Preview cleanup with `clean`. Keep selected
+  evidence before applying cleanup. Share `~/Projects/Screenshots/Reviews/`
+  with Playwright. Never create a hidden screenshot store. Leave older,
+  unmanaged folders alone.
+- State the intended result when handing off work. A private experiment can
+  end at a local commit. For integration, fetch the destination and verify
+  the PR merge commit is in that exact remote branch. Record its hash and
+  keep any remaining local edits separate. Deployment needs independent
+  release evidence when it is the agreed goal.
 
 ## Terminology
 
@@ -27,8 +50,8 @@ with the task before cleanup. See [storage and retention](docs/repo-local-data.m
 - The shared name is deliberate: visible `canopytag/` folders are easier for
   agents to discover than hidden metadata folders.
 - A **repo** owns its source and shared local metadata. A **workspace** is an
-  explicitly configured set of repo roots for cross-repo queries; native
-  multi-repo workspace queries remain roadmap work. **Family** is informal
+  explicitly configured set of repo roots. The optional Projects workspace
+  reads tasks across roots. Catalogue queries stay local. **Family** is informal
   shorthand for related repos, not a native CanopyTag entity.
 - A **feature** is a curated, durable capability or coherent subsystem with a
   clear boundary. Its lightweight card may include a canonical file and owners;
@@ -115,6 +138,18 @@ hooks/               Claude Code analytics hook
 
 ## Agent Workflow
 
+**Keep writing to the owning repository.** Use a file TODO for one location
+or a project TODO for a larger outcome. Link files and resources there.
+The optional Workspace view and external project readers point to these
+records. Never copy a backlog to keep a second view up to date. Qualify
+each handoff with the owner, file or project ID, and full TODO ID.
+
+Put a durable observation on its file. Use the coordination channel for
+questions, replies and short-lived claims. Preserve an explicit human answer
+with [a decision receipt](docs/cli-cheatsheet.md#record-a-human-decision)
+only when the owner's record can contain those words. Recheck current
+holds, questions and approval separately.
+
 Start broad, then narrow:
 
 ```bash
@@ -154,8 +189,10 @@ Use:
 - Work on this checkout is planned as projects and TODOs in
   `canopytag/canopy.json` (`canopytag projects`). Commits and pull requests
   that advance a TODO carry `Tracks: <TODO-id> · <PRJ-id>`, and a pull request
-  that finishes one adds `Closes: <TODO-id>`. Record the TODO's lane and
-  acceptance with `todos update --owner/--acceptance`. The pull request that
+  that finishes one adds `Closes: <TODO-id>`. Use `todos update --owner` for the lane
+  and `--check` for each verification step. Keep existing checks when
+  updating the list. Attach evidence with `--validates` and `--receipt`.
+  The pull request that
   does the work closes its own TODO: once it has a number, run
   `canopytag todo done <TODO-id> --receipt "#N"` on its branch and push, so the
   TODO flips when the pull request merges. `todos from-pr` is for auditing and
@@ -185,7 +222,11 @@ intent and expiry; they do not change the heatmap or persistent TODO state.
 
 ## Scoring And Trust
 
-Quality scores are 1-5 for validity, clarity, completeness, and stability.
+Use [guided review](docs/file-ratings.md) for a claim, scope, missing
+evidence or changed assumption. Historical file ratings remain opt-in.
+When a correction changes the next action, fix the first misleading
+passage or point to the correction there. Check the destination. Skip
+redundant summaries.
 
 Authority is hierarchy:
 

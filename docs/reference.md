@@ -78,21 +78,29 @@ canopytag status PRJ-001 --prs prs.json --format markdown   # join gh pr list JS
 canopytag status --glance --prs prs.json      # one screen: needs you, running, landed, projects, record health
 canopytag query --project PRJ-001 --detail 3
 
-canopytag compare docs/spec.md src/api.ts # authority, quality, review, trust order
+canopytag compare docs/spec.md src/api.ts # authority, lifecycle, review, trust order
+canopytag assess docs/spec.md --full      # decisions, scope, evidence and next check
+canopytag assess docs/spec.md --review clarity  # short review of scope and exceptions
+canopytag compare --assessment docs/spec.md src/api.ts
+canopytag health                          # recorded concerns and evidence gaps
 
 canopytag todos                          # Canopy-native file/project TODOs by priority
 canopytag todos --priority 2             # P1 and P2
 canopytag todos --project PRJ-001        # project-owned TODOs only
-canopytag todos --id RT-001              # exact owners and full text, including archived matches
+canopytag todos number                   # preview TODO numbers without writing
+canopytag todos number --apply --issuer --agent-name "<model>"  # designate one issuing clone
+canopytag todos number --apply --agent-name "<model>"           # number imported TODOs there
+canopytag todos --id T-1                 # exact owners and full text, including archived matches
 canopytag todos --archive                # browse archived file and project TODOs
-canopytag todos restore RT-001 --file src/lib/api.ts
+canopytag todos restore T-1 --file src/lib/api.ts
+canopytag todos decide --repo . --input answers.json --agent-name "<model>"
 canopytag todos add --project PRJ-001 --text "Retry on 401" --agent-name "<model>"
-canopytag todos update RT-001 --project PRJ-001 --status in_progress --agent-name "<model>"
-canopytag todos update RT-001 --project PRJ-001 --owner agent:codex --acceptance "Retries once" --agent-name "<model>"
-canopytag todos update RT-001 --project PRJ-001 --pr 42 --agent-name "<model>"   # link a pull request
-canopytag todo done RT-001 --receipt 42 --agent-name "<model>"                     # close with a receipt
+canopytag todos update T-1 --project PRJ-001 --status in_progress --agent-name "<model>"
+canopytag todos update T-1 --project PRJ-001 --owner agent:codex --check "retry:objective|npm test -- --run|401 retry test passes with one retry" --agent-name "<model>"
+canopytag todos update T-1 --project PRJ-001 --pr 42 --agent-name "<model>"   # link a pull request
+canopytag todo done T-1 --receipt 42 --agent-name "<model>"                     # close with a receipt
 canopytag todos from-pr --pr-json pr.json --agent-name "<model>"                    # apply Closes:/Tracks: lines
-canopytag todos update RT-001 --brief "Read docs/auth.md first." --check "objective|npm test -- --run|exit 0" --agent-name "<model>"
+canopytag todos update T-1 --brief "Read docs/auth.md first." --agent-name "<model>"
 canopytag comments --feature auth --type finding # recent comments in a feature
 canopytag comments inbox                 # read findings shared by linked worktrees
 canopytag merge --preview --theirs <ref> # inspect metadata reconciliation before a merge
@@ -101,7 +109,7 @@ canopytag setup merge-driver --dry-run   # opt-in: let Git merge metadata record
 canopytag tags                           # browse tag usage
 canopytag tags --health                  # soft tag hygiene report
 
-canopytag health                         # authority/quality and lifecycle attention
+canopytag health --ratings               # historical rating coverage and mismatches
 canopytag doctor                         # deterministic metadata maintenance checks
 canopytag work check src/auth            # inspect active claims overlapping a path
 canopytag work claim --path src/auth --summary "Repair token refresh" --owner codex --session thread-123
@@ -228,12 +236,13 @@ or to a client settings file that supports `mcpServers`:
 | `canopytag_comment_inbox` | Read staged comments and their applicability in the current checkout |
 | `canopytag_promote_live_comment` | Record a selected inbox comment in the current checkout's map |
 | `canopytag_context` | Compact context for files, features, or projects |
-| `canopytag_compare` | Compare exact files by authority, quality, review, and trust order |
+| `canopytag_assess` | Supply `file`, `file` and `todo`, or `project` and `todo`. Choose [one short review](cli-cheatsheet.md#review-without-scoring) with `review` set to `validity`, `clarity`, `completeness` or `stability`. Omit `review` for `full: true` and original wording |
+| `canopytag_compare` | Compare files by authority, lifecycle and review or set `assessment: true` for evidence in input order. Accepts `full` |
 | `canopytag_todos` | List TODOs, look up exact IDs, browse archives, and find linked follow-ups |
 | `canopytag_projects` | List project contexts with ready/blocked/claimed task counts |
 | `canopytag_project` | Inspect one project's tasks, dependencies, milestones, resources, receipts, files, and activity |
 | `canopytag_status` | Show project status or use `glance: true` for a cross-project summary |
-| `canopytag_health` | Authority/quality mismatches and lifecycle attention |
+| `canopytag_health` | Review holds, lifecycle, risks and evidence gaps. Set `ratings: true` for historical rating coverage |
 | `canopytag_doctor` | Broken paths, ID collisions, review drift, orphans, portability, and pending review |
 | `canopytag_tags` | Browse tag usage and run soft tag hygiene checks |
 | `canopytag_manifest` | Inspect the agent activity/review feed |
@@ -387,12 +396,13 @@ Each file entry in `canopy.json` can include:
 
 ## Repos, Workspaces, Features, And Tags
 
-A repo is the source boundary: its files and shared CanopyTag annotations live
-with that repo, in its own `canopytag/canopy.json`. A workspace is a planned
-operator configuration that selects an explicit set of repo roots for queries;
-the current CLI and MCP operate on one selected repo at a time. Multi-repo
-workspace queries are still on the roadmap. “Family” is informal shorthand for
-related repos, not a CanopyTag entity or a public metadata object.
+A repo owns its source and shared annotations in `canopytag/canopy.json`.
+The CLI, MCP and editor operate on one selected repo. The optional
+[Projects workspace](cli-cheatsheet.md#review-a-workspace) reads file and
+project tasks across roots selected by the server operator. The owning
+repo records [human answers](cli-cheatsheet.md#record-a-human-decision)
+through `todos decide` or `canopytag_update_todo`. “Family” is informal
+shorthand for related repos.
 
 A feature is a curated, durable capability or coherent subsystem within one
 repo. Its description should make its boundary clear. The lightweight feature
@@ -423,6 +433,26 @@ the role that judges. A receipt can name the check it is evidence for
 
 ## Scoring Conventions
 
+Start with [guided review](cli-cheatsheet.md#review-without-scoring).
+File ratings are hidden by default. **Settings → Show legacy ratings** restores
+the Explorer controls and the Scores tab in Table. The setting stays in this
+browser across repositories. Switching it never changes a file, its authority
+or its review dates. Graph attention follows open TODOs and annotation drift.
+For [historical ratings](file-ratings.md), add `--ratings` to `context`,
+`query`, `compare` or `health`. The matching MCP tools accept `ratings: true`.
+Scripts expecting the old reports need this option. Choose either ratings
+or assessment for a report. `health --assessment` still selects the default
+evidence review. `health --unreviewed` still selects the historical report
+unless you explicitly request assessment. The `scores` and `stability`
+sorts remain available. The `attention` sort counts open TODOs and
+unresolved lifecycle marks.
+
+`GET /api/assessment` takes the same owner parameters
+as `canopytag_assess` and returns the full structured view. The browser
+selects guided reviews locally from that response. The endpoint derives
+suggested checks from recorded evidence. It never runs commands, approves
+work or writes back an assessment.
+
 Quality dimensions use 1 to 5:
 
 | Dimension | Question |
@@ -437,12 +467,13 @@ the file or test that supports it. A test that verifies one edge case says
 little about the design's stability. A short, clear draft may still be a
 proposal. Keep those judgments separate.
 
-`compare` reports partial coverage without assigning zero to missing ratings.
+`compare --ratings` reports partial coverage without assigning zero to missing ratings.
 Within each authority level it uses score warnings and totals to order files
 only when all four scores have been reviewed for every peer. Annotation
 review dates and score approval are independent.
 
-The health report compares only complete totals with the expected band for
+The `health --ratings` report shows individual ratings below the authority minimum
+even when the total is in range. It compares only complete totals with the expected band for
 each authority. Partial rows show how many dimensions are present. Missing
 review flags mean the ratings are unconfirmed. A band mismatch asks for
 inspection. Changing a file's authority requires evidence of its role.

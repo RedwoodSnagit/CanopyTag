@@ -2,7 +2,7 @@
 
 Use CanopyTag for compact authored catalogue discovery and after normal repo
 search. `rg` finds source truth; CanopyTag helps find and prioritize candidate
-files, then adds authority, freshness, lifecycle, quality, TODOs, and
+files, then adds authority, freshness, lifecycle, TODOs, and
 relationship context.
 
 ## Start Here
@@ -36,6 +36,11 @@ instead. Repeat the same command with the suggested `--offset` for the next page
 `--json` includes `total`, `matched`, `unannotated`, `results` and
 `nextOffset`. An empty pipe stays empty. Without `--stdin`, only catalogue
 matches are eligible. [Full example and limits](canopytag-vs-ripgrep.md).
+
+A decision may use different words from the file it changes. If a search
+for a sensor name turns up only the sample, try the procedure or test name
+across the repository. Paging through the same filenames cannot reveal a
+correction outside that list.
 
 ```ts
 canopytag_focus({ question: "Which test checks calibration?", paths: ["src/sensor.ts", "tests/sensor.test.ts"] })
@@ -72,6 +77,50 @@ and the suggested `--offset` for more. Groups show up to four examples.
 JSON includes counts, group totals, examples and `nextOffset`. Paths can
 appear under multiple findings. Check the actual files before deciding
 whether to add a caption, improve a name or leave it alone.
+
+## Review names and organization
+
+Ask whether the name and its parent predict what a reader will find.
+Try a word the next person would use. Confirm the answer with the owner
+before renaming, merging or dividing anything.
+
+```bash
+canopytag names --review --scope docs --kind directory
+canopytag names --review --action "compare copies" --limit 5 --json
+canopytag names --review --explain docs/guide
+canopytag names --review --repo ./workspace --local checkouts --local old-copies
+```
+
+The default review reads Git index paths, modes and object IDs. A copy
+candidate has the same nonempty regular blob and mode, or at least two
+identical entries in a matching subtree. Parent matches suppress nested
+copy noise. Use `--kind file` or `--explain` to look inside. This comparison
+cannot see local edits, untracked work, external readers or the reason for
+a second copy. A fixture and the current source can legitimately match.
+
+**Local review is opt-in.** Supply up to 32 root-relative `--local` folders
+instead of `--scope`. It works outside Git. Each selection lists immediate
+names, including hidden and untracked entries, and checks direct child
+directories for a Git marker and README.md. Links are counted and skipped.
+Select a nested folder explicitly to inspect it. No source text is read.
+Keep output private. A marker alone cannot prove registration or ownership.
+
+Use `--action` to filter. Each candidate gives a question, evidence and
+a reason to check the proposed change. High priority means investigate first.
+
+| Action | What to check |
+| --- | --- |
+| verify name | A checkout label has no direct Git markers. Check nested layouts and aliases. |
+| clarify | A code, date-like number or catch-all label might need a subject. Check local vocabulary. |
+| compare copies | Identify the writer and consumers of equal Git content. |
+| combine lookup | Several selected roots contain checkouts. Can one route answer where to work? |
+| split | A folder mixes checkouts and other entries, or has a broad mixed listing. Check for different owners and lifetimes. |
+| link | Repeated directory words hide different trees, or a few local folders lack a guide that most siblings have. Try a link from the parent. |
+
+Results are suggestions. The review changes no files, ratings, tasks or
+review dates. A clear-sounding but inaccurate label may need human judgment
+even when no rule fires. Pages contain up to four example paths per group.
+Use `--explain` to put one path first.
 
 ## Search Then Enrich
 
@@ -120,7 +169,7 @@ Lifecycle filters, automatic successor traversal and lifecycle write/editor
 workflows are not implemented.
 
 Use `context` when you already have paths and want compact agent-ready context:
-summary, authority, review status, lifecycle warnings, quality warnings, TODOs,
+summary, authority, review status, lifecycle warnings, TODOs,
 relations, and tags. Malformed lifecycle metadata is preserved and reported as
 `INVALID` instead of being silently ignored.
 
@@ -128,6 +177,113 @@ CLI file context displays an absent lifecycle status as `status unset` rather
 than inferring `active`. Coverage uses available filesystem evidence to exclude existing
 directory and untracked-file cards from its orphan list; tracked-file coverage
 still counts only tracked files.
+
+## Assess a file or task
+
+Use this read-only pilot to pick up a decision. In Explorer select a file
+and expand **Decisions**, **What to revisit** or **Checks and evidence**.
+Use **Whole file** to narrow to one file TODO. In Projects choose **Assess
+task** on a repository task. **Refresh** rechecks the owner records.
+
+```sh
+canopytag assess --repo demo docs/api-guide.md
+canopytag assess --repo demo docs/api-guide.md --todo DT-001 --full
+canopytag assess --project PRJ-002 --todo T-27 --json
+canopytag compare --repo demo --assessment docs/api-guide.md docs/architecture.md
+canopytag health --repo demo --assessment --kind doc
+```
+
+Use the full live TODO ID and its exact owner. The project form takes a
+project ID. The file form includes directly linked project tasks for an
+exact owned path, source comment, or file-like resource on the task or a
+receipt. A general project backlink supplies context and holds. It cannot
+assign every project decision to a file. Selecting a single file TODO
+leaves out other tasks. Archived tasks stay in the archive.
+
+**Read the evidence.** A choice can coexist with an open question or
+hold. A validation marked `recorded` has no pass verdict. A completed
+task may lack evidence of release or use. Check answers against their
+dates and sources, especially when a question has different answers.
+Comparison matches exact question text, keeps input order and gives no
+winner. Use `--full` on assess or compare for unabridged records. Only
+`assess --json` returns the full structured view.
+
+**Keep useful alternatives.** Add an attributed file comment about what
+worked, where the idea stops applying and what would change your mind.
+Follow it to a task if a decision needs work. Record the answer once
+using [a decision receipt](#record-a-human-decision). Add [criteria and
+results](#route-with-briefs-and-say-how-work-is-checked) to that task.
+Assessments reuse these records without adding required fields.
+
+**Find gaps.** `health` (also `health --assessment`) lists recorded holds, explicit risks,
+historical or superseded guidance, failed results, unmatched checks and
+missing evidence. File filters restrict project tasks to direct links.
+Use `--all` for full text. The sweep skips Git and temporary claims.
+Inspect a file or task individually for current claims. For a dated file
+review the reader checks up to 12 Git paths including close links
+(closeness 4 or 5). A newer Git date prompts inspection of the annotation.
+It cannot establish whether the underlying decision changed.
+
+### Review without scoring
+
+In **Assessment**, choose one **Guided review** option. Open a section to
+see its records or select the first option to return to the overview.
+Use a task ID when different tasks on the same file have different limits.
+
+| Guided review | CLI or MCP value | What to look for |
+| --- | --- | --- |
+| Verify a claim | `validity` | A result for the intended version and conditions, including counterexamples |
+| Clarify the scope | `clarity` | One case the original wording covers and one it leaves open |
+| Find missing evidence | `completeness` | A promised outcome without a linked verdict |
+| Recheck a change | `stability` | A change or risk that could reopen a particular decision |
+
+```sh
+canopytag assess --repo demo docs/api-guide.md --todo DT-001 --review completeness
+```
+
+For MCP with the demo selected, use
+`canopytag_assess({file: "docs/api-guide.md", todo: "DT-001", review: "completeness"})`.
+The sample passed for the CLI. The future API still needs the feature
+owner's decision. A recorded validation alone leaves a gap. An open
+project task question keeps its readiness hold on that task. General
+project and feature questions supply context.
+
+The text preview shows up to two relevant records, the first hold and a
+count of holds. Open the assessment without `review` to check other flags,
+scope and sources. Omit the review option for `--full` or `--json`.
+No review runs commands, assigns a rating or marks annotations reviewed.
+The optional [agent skill](../skills/canopytag-review/SKILL.md) describes
+when to expand a result and how to report an exception.
+
+## Trace a decision
+
+If a file points to a choice you need to understand, start with its path.
+For a handoff, substitute a full task ID or quote the local PR number.
+
+```bash
+canopytag context --trace src/shared/catalogue-search.ts
+canopytag context --trace T-1
+canopytag context --trace '#42' --json
+canopytag context --trace T-1 --chars 2400
+```
+
+The local map supplies the evidence. **Direct** rows describe the selected
+task. **Linked** rows follow an explicit resource, source comment, dependency
+or file. **Mention** rows found a PR number in task text. **Tag** rows suggest
+other decisions sharing a subject. Check the original before acting. A task
+can be done while its question is still recorded. A PR reference alone
+cannot establish that anything shipped.
+
+Leads use 1,200 characters per page by default. Choose 500 to 12,000 with
+`--chars`. Repeat with the printed `--offset` to see the next whole rows.
+JSON has the same page boundary, source references and `nextOffset`.
+Short excerpts can omit qualifications. Open the task or comment to check
+the complete wording. No archive, external discussion or host is queried.
+
+A single file lookup gives a cue when a note or decision may add context.
+Multi-file lookups and focus pages keep their usual size. The status glance
+also signals open file tasks with a recorded question or decision tag
+outside the human queue. The cue does not assign a reviewer or change readiness.
 
 ## Compare Trust Between Files
 
@@ -139,18 +295,19 @@ Use `compare` when multiple files appear relevant and you need to decide which
 one should win a conflict. It returns:
 
 - Authority rank: conflict precedence from `1-Idea` to `5-Standard`
-- Quality out of 20 for four ratings, or coverage such as `partial 2/4`
 - Review freshness: `Fresh`, `Review Drift`, or `Unknown`
 - Lifecycle state: `OPEN`, `REVIEW DUE`, `EXPIRED`, or `INVALID`; resolved marks
   are preserved but hidden from default reads
-- Warning count and TODO pressure
+- Open TODO count and highest priority
 - Trust order across the requested files
 
-Among files with the same authority, score warnings and totals break ties
-only if every peer has four reviewed ratings. Otherwise those values remain
-visible for inspection. Ties then use fewer open TODOs and alphabetical path.
+Within an authority level, ties use fewer open TODOs and alphabetical path.
+For [historical file ratings](file-ratings.md), add `--ratings` to
+`context`, `query`, `compare` or `health`. In MCP set `ratings: true`.
+Only `compare --ratings` uses rating warnings and totals to break ties,
+and only if every peer has four reviewed ratings.
 
-Use `health` to inspect rating coverage. A partial row like `1/4` has one
+Use `health --ratings` to inspect rating coverage. A partial row like `1/4` has one
 recorded dimension and no comparable total. An absent score review flag
 means unreviewed. Feature context lists the sample size for each average
 and identifies a weakest dimension only with full coverage.
@@ -158,6 +315,13 @@ and identifies a weakest dimension only with full coverage.
 Check scope and lifecycle before following the displayed trust order.
 `compare` sorts by authored authority first, so a superseded entry can still
 appear above an active source.
+
+Ask what the document governs. An **Idea** (1) suggests a possibility,
+a **Blueprint** (2) proposes a design and a **Guideline** (3) recommends
+practice. A **Specification** (4) defines requirements. A **Standard** (5)
+governs the stated scope. Leave authority unset when the role is unclear.
+A trial report can establish what happened in that trial without setting
+a rule for future work.
 
 Changing a title, tag, summary, status, authority or score in the web UI preserves
 the annotation review date. **Mark annotations reviewed** records a separate
@@ -183,6 +347,11 @@ neighborhood around a feature, tag, or relation. Use `context --feature` when
 you want a compact prompt block.
 
 ## Review Work
+
+Use the [Workspace view](#review-a-workspace) to compare priorities across
+repositories. File and project tasks stay with their original owners.
+Selecting a project includes tasks on explicitly linked files. A shared
+file can appear under several projects without duplicating the record.
 
 ```bash
 canopytag todos --priority 2
@@ -210,9 +379,9 @@ matches. Use `--archive` for the history list, or `--source-file` and
 `--source-comment` to find TODOs linked to a particular finding.
 
 ```bash
-canopytag todos --id RT-001 --format json
+canopytag todos --id T-1 --format json
 canopytag todos --archive --project PRJ-001
-canopytag todos restore RT-001 --file src/auth/token.ts
+canopytag todos restore T-1 --file src/auth/token.ts
 canopytag todos --source-file src/auth/token.ts --source-comment RC-001
 ```
 
@@ -235,10 +404,10 @@ canopytag todos add --file src/auth/token.ts --text "Follow up" --source-file sr
 Update an existing TODO by ID and its owning file or project.
 
 ```bash
-canopytag todos update RT-001 --file src/auth/token.ts --expected-status open --status in_progress --agent-name "<model>"
-canopytag todos update RT-002 --project PRJ-001 --status done --agent-name "<model>"
-canopytag todos update RT-003 --file src/auth/token.ts --status dismissed --agent-name "<model>"
-canopytag todos update RT-002 --project PRJ-001 --receipt "Integration checks passed" --agent-name "<model>"
+canopytag todos update T-1 --file src/auth/token.ts --expected-status open --status in_progress --agent-name "<model>"
+canopytag todos update T-2 --project PRJ-001 --status done --agent-name "<model>"
+canopytag todos update T-3 --file src/auth/token.ts --status dismissed --agent-name "<model>"
+canopytag todos update T-2 --project PRJ-001 --receipt "Integration checks passed" --agent-name "<model>"
 canopytag todos update --help
 ```
 
@@ -251,17 +420,29 @@ completion time. Moving away from `done` clears it. Updates appear in Activity
 with their author and can be rejected while the edited values still match.
 The optional `receipt` records an attributed evidence summary on a project TODO.
 
+Use `--agent-name` for the model that made the entry, including the
+version when the runtime identifies it. Leave unknown details out.
+`--agent-session` can distinguish runs. Use `--owner` for the person or
+role carrying the task. When recording a delegated decision, preserve the
+[human answer](#record-a-human-decision) separately from the agent recording it.
+
 Project TODOs also carry an execution packet: why the work matters now, who
 should carry and review it, what counts as done, what it depends on, and which
 paths it may touch.
 
 ```bash
-canopytag todos update RT-002 --project PRJ-001 --owner agent:codex --reviewer human \
-  --why-now "Refresh failures log users out" --acceptance "401 retries once" --acceptance "Tests cover expiry" \
-  --dependency depends_on:RT-001 --owned-path src/auth/ --resource test:validates:src/auth/token.test.ts \
+canopytag todos update T-2 --project PRJ-001 --owner agent:codex --reviewer human \
+  --why-now "Refresh failures log users out" \
+  --check "expiry:objective|npm test -- --run src/auth/token.test.ts|Expired tokens trigger just one retry on 401" \
+  --dependency depends_on:T-1 --owned-path src/auth/ --resource test:validates:src/auth/token.test.ts \
   --agent-name "<model>"
-canopytag todos update RT-002 --project PRJ-001 --clear reviewers --agent-name "<model>"
+canopytag todos update T-2 --project PRJ-001 --clear reviewers --agent-name "<model>"
 ```
+
+For older tasks, preserve each acceptance criterion as a check. Include
+existing checks in the same update and use `--clear acceptance` once all
+criteria are covered. Attach the result with `--validates expiry --receipt
+"Expired token test passed with one retry"` after running the test.
 
 Each list flag replaces the whole list, so repeat it for every item you want
 kept. `--clear <field>` empties one field. In MCP, send the snake_case field
@@ -272,6 +453,156 @@ Dependencies must name another TODO in the same project and cannot form a
 blocking cycle. A milestone must exist in the project, and paths must be
 repo-relative. File TODOs keep the lightweight fields.
 
+### Number TODOs across worktrees
+
+Use a short ticket like `T-32` for the life of a task. Quote the full ID in
+claims, receipts and pull requests. For a cross-repo handoff, include the
+repository and owning file or project. Each repository has its own sequence.
+The feature appears alongside the ticket and can change independently.
+
+Pick **one clone** to issue numbers. All linked worktrees of that clone
+share the same counter. Preview on the integration branch, check for
+unmerged edits to the same tasks, then apply there.
+
+```bash
+canopytag todos number
+canopytag todos number --apply --issuer --agent-name "<model>"
+canopytag todos --id T-32
+```
+
+- The CLI, MCP and web UI reserve a number when the TODO is created.
+  The issuing clone stores `canopytag-tickets.sqlite` in Git's common
+  directory (or the configured [coordination directory](#coordinate-concurrent-edits)).
+  SQLite commits the reservation before the caller receives the ticket.
+  If a writer exits before commit, SQLite rolls back that reservation.
+  An abandoned branch or a failed save can leave a gap. Do not reuse it.
+  A new local Git repository without remotes or existing tickets starts
+  issuing automatically.
+- **Upgrading a JSON counter.** Update all writers, including long-running
+  MCP and web processes. The first reservation or `todos number --apply`
+  imports the last number and prior reservations. A preview leaves the
+  counter untouched. Keep `canopytag-tickets.json` beside the database.
+  It now identifies the database, keeps the original snapshot and stops
+  older clients from issuing conflicting numbers. If the database goes
+  missing, stop writes and restore a current matching pair. The original
+  snapshot alone lacks tickets issued after the upgrade.
+- A separate clone cannot see the counter. Without an issuer, a clone
+  with a remote or existing tickets creates provisional `RT-X…` IDs.
+  A folder outside Git also uses provisional IDs. After bringing those
+  changes into the issuing clone, run `canopytag todos number` again,
+  review the mapping, then use `canopytag todos number --apply --agent-name "<model>"`.
+  Never enable a second issuer while the first is in use.
+- The preview reserves nothing. Applying recomputes the plan in a SQLite write transaction.
+  For live and archived TODOs, `RT-004` becomes `T-4`. Ten-digit hex
+  `RT-X` IDs take numbers above the highest known reservation or existing
+  number, oldest first. Missing dates sort last, with full IDs breaking ties.
+  Handwritten IDs stay unchanged. Duplicate names stop the migration.
+- Old IDs remain searchable aliases on the task. Dependencies and Activity
+  undo records follow the new ID. Earlier prose, decisions, commits and PR
+  descriptions stay intact. Review the Activity mapping and Git diff, run
+  `canopytag doctor`, then repeat the preview to check for remaining work.
+- Applying changes prints a local recovery directory with the original
+  metadata files. For recovery, pause writes and compare the backup with
+  current work. Restore the affected map, archive and Activity files together,
+  preserving any later edits. If Activity had no prior file, retain any later
+  entries. Leave the shared counter in place so issued numbers stay reserved.
+
+### Record a human decision
+
+Use `canopytag todos --repo . --id T-1 --format json` to confirm the owning
+checkout, full ID, scope and `item.createdAt`. An answer must match the
+exact text of a TODO tagged `decision` or one of its `openQuestions`.
+Use the original answer with permission appropriate to the repository.
+Activity history also retains the text. Never import private discussion
+into a public map.
+
+```json
+{
+  "project": "PRJ-001",
+  "id": "T-1",
+  "decision": {
+    "todo_created_at": "2026-01-01T12:00:00Z",
+    "question": "Which layout?",
+    "choice": "Compact",
+    "words": "Keep it compact on phones. I still want to compare the desktop layouts.",
+    "answered_by": "Reviewer",
+    "answered_at": "2026-01-02T12:00:00Z"
+  }
+}
+```
+
+```bash
+canopytag todos decide --repo . --input answers.json --agent-name "<importing agent>"
+canopytag todos --repo . --id T-1 --project PRJ-001
+```
+
+Replace `project` with `file` for a file TODO. The CLI accepts one object
+or an array for a single repository. Use `--input -` for standard input.
+The MCP tool `canopytag_update_todo` accepts one such object with agent
+attribution. Send the decision separately from any other change.
+
+The receipt distinguishes the named respondent and original answer time
+from the importing actor and recording time. The importer is responsible
+for verifying the human source. An identical retry adds nothing. Conflicting
+words or choices for the same question, person and instant reject the batch.
+A later answer preserves the earlier one. Review the receipt in the task
+packet or Activity. The import leaves status, open questions, permissions
+and holds unchanged. Review those independently with the owner.
+
+### Review a workspace
+
+Keep filing work in its original repository. Use file TODOs for one
+location and project TODOs for broader outcomes. A project can link the
+file. A lasting observation belongs on the file, while live discussion
+belongs in the team's communication channel.
+
+To opt in, start a local server with `CANOPYTAG_WORKSPACE` set to a JSON
+string like the following. Use absolute paths to trusted roots. Keep this
+configuration local. Omit the variable to disable workspace access.
+
+```json
+{"name":"Example","owners":[{"id":"app","root":"/absolute/path/to/app","notice":"Check the review hold."},{"id":"design","root":"/absolute/path/to/design"}]}
+```
+
+Open **Projects → Workspace** or `http://localhost:5180/#workspace`.
+Use **Refresh** after a change. Results reflect the current on-disk maps,
+including local edits. The short digest identifies map content. The view
+does not query Git, live claims, approval or deployment. Notices come from
+the launch configuration. Check their sources before acting.
+
+Choose **Features** for existing feature cards, tags or a phrase. Try
+`#workspace?topic=maps` on the local server. A card starts with its
+canonical file. It shows assigned files, their direct references and tasks
+assigned to the feature or tagged with its exact ID in that owner. Neighbors
+keep their own assignments. A topic searches across owners and distinguishes
+tags and links from text matches. **All tasks** keeps priority, scope and
+status filters.
+
+For a new feature, use `focus` and source search to check the entry point,
+one real workflow and a counterexample. Save the scope, canonical file and
+unresolved product choices once on the owning feature. File tags found in
+the wording of a question suggest up to four places to inspect. Broad feature
+tags and suppressed files are skipped. Confirm these suggestions in source
+before adding links. Keep task-specific questions, dependencies, decisions
+and evidence on the original task. A tag match cannot settle a question.
+
+Only run this on a trusted local machine. The loopback server makes the
+selected task text, receipt summaries, answers, relationships and file and
+feature summaries available to local readers. Map discovery reads each
+explicit `canopytag/canopy.json` without switching the editor or opening
+linked paths. An unavailable owner is excluded from totals. Archive files
+remain with their owner. **Repository tools** opens the regular checkout
+picker in a new tab. Verify the checkout and task identity before editing.
+
+For an existing **Work by feature** Markdown table, the operator can add
+`"outline":{"owner":"app","root":"/absolute/path/to/notes","reference":"review.md"}`
+to the configuration. The four columns are Area, Current evidence,
+Recommended next check and Routes. Use space-separated IDs from that owner
+for editorial suggestions. Optional [guided reviews](feature-reviews.md) separately read
+named source references and approved evidence. **CanopyTag only** hides
+both supplements for comparison. Omit both `outline` and `review` to read
+only the maps. No topic needs a guide, an illustration or a new task.
+
 ### Link Work To Pull Requests
 
 A pull request that advances a TODO opens its body with a `Tracks:` line naming
@@ -279,7 +610,7 @@ the TODO and its project from this repo's `canopytag/canopy.json`. Commit
 messages and work-claim purposes can carry the same line:
 
 ```text
-Tracks: RT-002 · PRJ-001
+Tracks: T-2 · PRJ-001
 ```
 
 Name the project alone when the work has no TODO. IDs are per repository, so
@@ -287,9 +618,9 @@ qualify one from elsewhere, as in "CanopyTag PRJ-002". When the pull request
 opens or merges, record it on the TODO:
 
 ```bash
-canopytag todos update RT-002 --project PRJ-001 --pr 42 --agent-name "<model>"
-canopytag todos update RT-002 --project PRJ-001 --status done --pr 42 --receipt "PR #42 merged" --agent-name "<model>"
-canopytag todos --id RT-002
+canopytag todos update T-2 --project PRJ-001 --pr 42 --agent-name "<model>"
+canopytag todos update T-2 --project PRJ-001 --status done --pr 42 --receipt "PR #42 merged" --agent-name "<model>"
+canopytag todos --id T-2
 ```
 
 `--pr` (`pr` in MCP) takes `42`, `#42`, `owner/repo#42` or a GitHub pull
@@ -303,8 +634,8 @@ receipt and push. The TODO then flips to done exactly when the pull request
 merges, and a pull request that is closed unmerged never closes it:
 
 ```bash
-canopytag todo done RT-002 --receipt 42 --agent-name "<model>"            # a pull request
-canopytag todo done RT-002 --receipt "Verified on the demo" --agent-name "<model>"
+canopytag todo done T-2 --receipt 42 --agent-name "<model>"            # a pull request
+canopytag todo done T-2 --receipt "Verified on the demo" --agent-name "<model>"
 ```
 
 `todo done`, `todos update` and `todos --id` also take a unique prefix of an
@@ -319,8 +650,8 @@ reference survives a squash or rebase where a SHA may not. A pull request
 names the TODOs it finishes with a `Closes:` line beside `Tracks:`:
 
 ```text
-Closes: RT-002
-Tracks: RT-003 · PRJ-001
+Closes: T-2
+Tracks: T-3 · PRJ-001
 ```
 
 `Closes:` means the pull request finishes the TODO; `Tracks:` means it works
@@ -330,7 +661,7 @@ applies one rule to file and project TODOs alike:
 - An open TODO on either line gets the pull request as an `implements`
   receipt. After a merge, `Closes:` also marks it done.
 - A done TODO is never written to. A pull request that names one is reported,
-  "#11 works on done RT-002: reopen it or open a follow-up", here and in
+  "#11 works on done T-2: reopen it or open a follow-up", here and in
   `status --glance`.
 - Project IDs group the pull request and guard it: a project TODO cited
   under projects that do not include its own is reported as `wrong-project`
@@ -339,7 +670,7 @@ applies one rule to file and project TODOs alike:
   reported, never guessed or created.
 - Any record ID works on these lines, including hand-named ones; CanopyTag
   mints the `X` form. Write each ID as its own part. IDs inside prose
-  ("RT-1 and RT-2", "RT-1 / PRJ-2") or in small letters are reported as
+  ("T-1 and T-2", "T-1 / PRJ-2") or in small letters are reported as
   `unparsed`, never linked. A part such as `PRJ-003 (launch polish)` counts
   its leading ID. A pull request closed without merging links nothing.
 
@@ -387,7 +718,7 @@ Ordinary catalogue search still indexes only its selected comment kinds; use
 `comments --search` to search all comment types without changing file ranking.
 
 `health` includes due and expired lifecycle marks, open `review_needed` marks,
-and malformed lifecycle metadata alongside authority/quality findings.
+and malformed lifecycle metadata alongside evidence gaps.
 
 `doctor` checks facts that can be automated safely: malformed nested metadata,
 broken or unsafe paths, orphaned cards, duplicate TODO/comment/project IDs,
@@ -397,6 +728,18 @@ review drift, feature entry points, portable
 scores, authority, tags, or relationships. Use
 `canopytag doctor --strict` when warnings should fail a local check or CI job;
 use `--format json` for machine-readable output.
+
+If `doctor` reports review drift, open the named file and its close links
+(closeness 4 or 5). Check the summary, feature, scope and relationships
+against what changed. Correct the card if needed, then explicitly
+[record the annotation review](reference.md#scoring-conventions). Run
+`doctor --strict` again after committing the source change. A new edit
+to the file or a close link can legitimately reopen the check.
+
+An unnamed agent can be assigned as an owner or reviewer. Actual authors
+and receipt actors need an identity. The `--unreviewed` filter concerns
+existing ratings awaiting human review. Missing ratings stay blank.
+Pending Activity is informational and leaves the original decisions open.
 
 ## Check Purposeful Coverage
 
@@ -541,12 +884,12 @@ project:
   they block agents; then repairs. A pull request closes its own TODO on its
   branch, so a merged `Closes:` whose TODO is still open was missed; its
   `close?` row gives the command, such as
-  `canopytag todo done RT-001 --receipt "#41"` (quote the `#`). A TODO that a
+  `canopytag todo done T-1 --receipt "#41"` (quote the `#`). A TODO that a
   merged pull request only tracked is never offered for closing; when an open
   pull request still tracks it, that row says which earlier one merged. A pull request that cites a TODO under
   another project asks you to `check?` instead. Last, `done?` rows: a pull
   request open now, or merged after the TODO closed, that names a done TODO
-  it is not a receipt of ("#48 works on done RT-004: reopen it or open a
+  it is not a receipt of ("#48 works on done T-4: reopen it or open a
   follow-up"). Nothing writes to a done TODO, so that call is yours.
 - **RUNNING:** open pull requests joined to live claims, claims with no pull
   request, in-progress TODOs nothing else shows, then pull requests nobody has
@@ -595,6 +938,61 @@ Three TODO tags mark items that are not ready work:
 
 Keep these words for that meaning; a TODO about decision records can use a
 different topic tag.
+
+## Inspect branch integration
+
+Before combining work from several agents, choose the target explicitly.
+Run from a trusted Git worktree root or pass `--repo <root>`.
+
+```sh
+git fetch origin develop
+canopytag integration --base origin/develop
+canopytag integration --base develop --theirs feature/auth
+canopytag integration --base develop --theirs feature/auth --json
+```
+
+Each row compares a branch or checkout to the named target. The result is
+local to that comparison. A local branch called `develop` can be ahead of
+the remote. For a squash, check the PR's merge commit against the fetched
+destination with `git merge-base --is-ancestor MERGE_SHA origin/develop`.
+A zero exit status confirms inclusion in that history. Deployment requires
+its own release record. A private study can finish with a local commit.
+
+1. Check **local work** first. Each registered checkout shows its path,
+   branch or detached commit, and count of changed or untracked paths.
+   Ignored files are outside the count. Look for the same path edited in
+   several worktrees. JSON includes all changed paths. A branch
+   without a checkout has no working files to inspect. Missing or inaccessible
+   checkouts make the report incomplete.
+2. Check **history** against the named target. Ahead and behind count commits.
+   Two different histories can have the same committed tree. Neither ancestry
+   nor equal contents establish that a checkout can be removed.
+3. Check [claims](#coordinate-concurrent-edits). The report reads the selected
+   checkout's store, shared only when configured. A claim can point to a TODO.
+   Incoming changes that touch claimed paths flag those claims for review.
+   Confirm responsibility with the owner if claims are missing or out of date.
+4. Add `--theirs` for **one incoming commit**. The report lists paths changed
+   on both sides since their merge base and incoming paths touched by local
+   edits in each checkout. Path overlap is a reason to look closer. Only
+   committed snapshots enter the two merge previews. Git can flag a text
+   conflict that [record comparison](#share-findings-and-preview-metadata-merges)
+   resolves, or accept a text merge that would duplicate an identifier.
+   Review either kind of conflict. Test the combined result independently.
+
+Use Git 2.38+ for `git merge-tree --write-tree`. Git can write unreferenced
+objects and run configured merge drivers. The command leaves refs, working
+files and the index in place. It does not fetch, enable drivers, merge branches
+or remove worktrees. Check remote freshness separately. Exit 1 means an error
+or incomplete inspection, 2 means either preview found conflicts, and 0 means
+the requested inspection completed without reported conflicts. A count of
+dirty paths alone does not change the exit code.
+
+**For coordination tools**, keep the JSON local. It contains machine paths,
+branch names and claim owners. Read the target and incoming commit IDs again
+after each integration. Use the owning repository's TODO for durable checks
+and receipts. Keep scheduling, reservations and discussion in the coordinating
+tool. Regenerate the report from Git instead of saving a second branch list
+in `canopy.json`.
 
 ## Coordinate Concurrent Edits
 
@@ -664,11 +1062,11 @@ field and the preview prints the three commits for inspecting its values.
 An eligible `--write` exports a candidate into a new directory for inspection
 during an ordinary Git merge.
 Exit 2 means records need review. Exit 1 means the command could not run.
-Legacy IDs are preserved. New records receive branch-independent IDs at
-creation, including the project and TODO IDs used in `Tracks:` lines: the
-kind, then `X` and 10 hex characters, such as `RT-X3F9C2E1A0B`. Write the full
-ID anywhere it is saved or read later, including `Tracks:` and `Closes:`
-lines. `doctor` and `merge --preview` report the rare collision. Records made
+
+[TODO tickets](#number-todos-across-worktrees) use a shared counter in the
+issuing clone. Projects, receipts, comments and Activity entries still use
+independent IDs. Use the full ID in `Tracks:` and `Closes:` lines. `doctor`
+and `merge --preview` report collisions. Older records made
 before this rule may hold the earlier 20-character form; `doctor` reports each
 one as `legacy-record-id` with the 10-character form to rename it to, and an
 error when another record already has that form.

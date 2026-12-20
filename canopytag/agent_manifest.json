@@ -1061,9 +1061,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-019",
+        "todo_id": "T-19",
         "todo": {
-          "id": "RT-019",
+          "id": "T-19",
           "text": "Land the pending local work on main before new source changes: three unpushed commits plus the uncommitted work from 2026-11-15 to 11-21 (archive browsing, Dismissed status, active-work claims and related UI). Build and the full unit suite passed on 11-21; the verification note is in the ignored workspace folder. Run the private-term check, commit in reviewable pieces, then push. Lane: codex, whose work it is.",
           "priority": 1,
           "difficulty": 3,
@@ -1077,7 +1077,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-019"
+          ]
         }
       }
     },
@@ -1109,9 +1112,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-020",
+        "todo_id": "T-20",
         "todo": {
-          "id": "RT-020",
+          "id": "T-20",
           "text": "Add a private-term check for publishing: a Git-ignored local term list, so the terms themselves never enter the public repository, and a script that scans the outgoing diff and canopytag/ metadata for them before a push. Needed because this public repository dogfoods work that is planned alongside private ones.",
           "priority": 1,
           "difficulty": 2,
@@ -1125,7 +1128,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-020"
+          ]
         }
       }
     },
@@ -1156,9 +1162,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-021",
+        "todo_id": "T-21",
         "todo": {
-          "id": "RT-021",
+          "id": "T-21",
           "text": "CLI parity for creating work: `canopytag projects add` and `canopytag todos add --project <id> | --file <path>`, matching canopytag_add_project and canopytag_add_todo. Today the CLI can only update and restore, so an agent without the MCP server cannot log or plan work at all.",
           "priority": 1,
           "difficulty": 2,
@@ -1171,7 +1177,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-021"
+          ]
         }
       }
     },
@@ -1203,9 +1212,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-022",
+        "todo_id": "T-22",
         "todo": {
-          "id": "RT-022",
+          "id": "T-22",
           "text": "Make the execution-packet fields writable by agents: owners (the delegate lane), whyNow, acceptance, dependencies, milestoneId and resources. `projects` and `doctor` read them, but no CLI or MCP tool writes them, so a lane on a TODO can only be set by hand-editing JSON.",
           "priority": 2,
           "difficulty": 3,
@@ -1219,7 +1228,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-022"
+          ]
         }
       }
     },
@@ -1251,9 +1263,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-023",
+        "todo_id": "T-23",
         "todo": {
-          "id": "RT-023",
+          "id": "T-23",
           "text": "Carry the task ID into pull requests: document a `Tracks: <TODO-id> · <PRJ-id>` line for pull request bodies and claim purposes, show linked pull requests in `todos --id`, and add `--pr <number|url>` to `todos update` so closing a TODO at merge is one command with the pull request as its receipt.",
           "priority": 2,
           "difficulty": 2,
@@ -1267,7 +1279,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-023"
+          ]
         }
       }
     },
@@ -1298,9 +1313,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-024",
+        "todo_id": "T-24",
         "todo": {
-          "id": "RT-024",
+          "id": "T-24",
           "text": "`canopytag status [project]`: a read-only rollup per project. One hand-written state line (the outcome, and on track, at risk or waiting on a human), then four generated lists: landed since a date, in flight, needs a human, and next ready by priority. Sources: project TODOs and receipts, local claims, and an optional pull request list. Text, JSON and Markdown output.",
           "priority": 2,
           "difficulty": 4,
@@ -1313,7 +1328,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-024"
+          ]
         }
       }
     },
@@ -1344,9 +1362,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-025",
+        "todo_id": "T-25",
         "todo": {
-          "id": "RT-025",
+          "id": "T-25",
           "text": "Document tags for items that are not ready work: `decision` (waiting on a human), `idea` (backlog) and `held` (blocked by an outside hold). `status` lists `decision` items under needs a human and keeps `idea` items out of next.",
           "priority": 3,
           "difficulty": 1,
@@ -1359,7 +1377,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-025"
+          ]
         }
       }
     },
@@ -1390,9 +1411,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-026",
+        "todo_id": "T-26",
         "todo": {
-          "id": "RT-026",
+          "id": "T-26",
           "text": "Claims across Git worktrees: `.active_work.json` covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID.",
           "priority": 3,
           "difficulty": 3,
@@ -1405,7 +1426,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-026"
+          ]
         }
       }
     },
@@ -1436,9 +1460,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-027",
+        "todo_id": "T-27",
         "todo": {
-          "id": "RT-027",
+          "id": "T-27",
           "text": "Decision receipts: record a human's answer on a `decision` TODO as a receipt holding the question, the choice, the human's own words and the time, importable from JSON so any review page or form can feed answers back into the record.",
           "priority": 3,
           "difficulty": 3,
@@ -1451,7 +1475,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-027"
+          ]
         }
       }
     },
@@ -1482,9 +1509,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-028",
+        "todo_id": "T-28",
         "todo": {
-          "id": "RT-028",
+          "id": "T-28",
           "text": "Local-only projects: an ignored overlay such as `canopytag/canopy.local.json`, merged into reads and marked local in output, so a public repository can dogfood its roadmap and keep private planning out of Git.",
           "priority": 4,
           "difficulty": 3,
@@ -1497,7 +1524,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-028"
+          ]
         }
       }
     },
@@ -1528,9 +1558,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-029",
+        "todo_id": "T-29",
         "todo": {
-          "id": "RT-029",
+          "id": "T-29",
           "text": "One file per project packet, so parallel agents editing different projects stop conflicting on one large canopy.json.",
           "priority": 5,
           "difficulty": 4,
@@ -1543,7 +1573,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-029"
+          ]
         }
       }
     },
@@ -1577,7 +1610,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-019",
+        "todo_id": "T-19",
         "todo_created_at": "2026-11-26T21:59:23.996Z",
         "before": {
           "status": "open"
@@ -1628,7 +1661,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-026",
+        "todo_id": "T-26",
         "todo_created_at": "2026-11-26T21:59:24.195Z",
         "before": {
           "text": "Claims across Git worktrees: `.active_work.json` covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID."
@@ -1667,7 +1700,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-021",
+        "todo_id": "T-21",
         "todo_created_at": "2026-11-26T21:59:24.055Z",
         "before": {
           "status": "open"
@@ -1721,7 +1754,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-020",
+        "todo_id": "T-20",
         "todo_created_at": "2026-11-26T21:59:24.025Z",
         "before": {
           "status": "open"
@@ -1771,9 +1804,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-030",
+        "todo_id": "T-30",
         "todo": {
-          "id": "RT-030",
+          "id": "T-30",
           "text": "publish-check allowlist: a --tree audit flags names that are public on purpose (an author name in LICENSE, a generic default path in code), so a broad term has to come off the list. Allow exact phrases or paths to be marked public in the same local list.",
           "priority": 4,
           "tags": [
@@ -1785,7 +1818,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-030"
+          ]
         }
       }
     },
@@ -1818,7 +1854,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-022",
+        "todo_id": "T-22",
         "todo_created_at": "2026-11-26T21:59:24.085Z",
         "before": {},
         "after": {
@@ -1864,7 +1900,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-023",
+        "todo_id": "T-23",
         "todo_created_at": "2026-11-26T21:59:24.111Z",
         "before": {},
         "after": {
@@ -1911,7 +1947,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-022",
+        "todo_id": "T-22",
         "todo_created_at": "2026-11-26T21:59:24.085Z",
         "before": {
           "status": "open"
@@ -1965,7 +2001,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-023",
+        "todo_id": "T-23",
         "todo_created_at": "2026-11-26T21:59:24.111Z",
         "before": {
           "status": "open"
@@ -2016,7 +2052,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-027",
+        "todo_id": "T-27",
         "todo_created_at": "2026-11-26T21:59:24.224Z",
         "before": {
           "tags": [
@@ -2095,7 +2131,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-024",
+        "todo_id": "T-24",
         "todo_created_at": "2026-11-26T21:59:24.139Z",
         "before": {
           "status": "open"
@@ -2155,7 +2191,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-025",
+        "todo_id": "T-25",
         "todo_created_at": "2026-11-26T21:59:24.166Z",
         "before": {
           "status": "open"
@@ -2214,7 +2250,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-026",
+        "todo_id": "T-26",
         "todo_created_at": "2026-11-26T21:59:24.195Z",
         "before": {
           "text": "Claims across Git worktrees and TODO links: .active_work.json covers one checkout, so agents in sibling worktrees of the same repository cannot see each other's claims. Offer a shared store under the Git common directory, and have each claim cite its TODO ID. Today `work claim --todo-id` resolves only file TODOs; a project TODO such as RT-019 is rejected as not found."
@@ -2260,9 +2296,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-XB01BE45BF4",
+        "todo_id": "T-33",
         "todo": {
-          "id": "RT-XB01BE45BF4",
+          "id": "T-33",
           "text": "Briefs and checks: optional brief (60 words or fewer, mostly links) and checks (objective: run, pass, scope; subjective: principles, audit, judge role) on projects, features, directories and TODOs, written by CLI, MCP and web API, shown in context, projects and todos, validated by doctor.",
           "priority": 2,
           "status": "open",
@@ -2270,7 +2306,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-XB01BE45BF4"
+          ]
         }
       }
     },
@@ -2304,7 +2343,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-026",
+        "todo_id": "T-26",
         "todo_created_at": "2026-11-26T21:59:24.195Z",
         "before": {
           "status": "open"
@@ -2346,9 +2385,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X02FC0F281E",
+        "todo_id": "T-34",
         "todo": {
-          "id": "RT-X02FC0F281E",
+          "id": "T-34",
           "text": "Close a TODO by command: todos done <id> --receipt <ref> sets done and records a receipt; a pull request description's Closes: lines close and Tracks: lines relate, read from text so any Git host works.",
           "priority": 2,
           "status": "open",
@@ -2356,7 +2395,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-X02FC0F281E"
+          ]
         }
       }
     },
@@ -2382,9 +2424,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-XEAD6CDE935",
+        "todo_id": "T-36",
         "todo": {
-          "id": "RT-XEAD6CDE935",
+          "id": "T-36",
           "text": "Metadata merge conflicts: stop writing last_modified_at and register the record-aware merge as an opt-in Git merge driver (canopytag setup merge-driver) for canopy.json and agent_manifest.json, so two branches that each wrote metadata merge without conflicts. Per-entry Activity files come later if needed.",
           "priority": 2,
           "status": "open",
@@ -2392,7 +2434,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-XEAD6CDE935"
+          ]
         }
       }
     },
@@ -2418,9 +2463,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X70CA2E55FE",
+        "todo_id": "T-35",
         "todo": {
-          "id": "RT-X70CA2E55FE",
+          "id": "T-35",
           "text": "status --glance: one screen across projects (needs you, running, landed, projects) plus one record-health line, with --audit listing each gap. Repo, window and an optional JSONL claim log come from flags, settings or the environment.",
           "priority": 2,
           "status": "open",
@@ -2428,7 +2473,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-X70CA2E55FE"
+          ]
         }
       }
     },
@@ -2456,7 +2504,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XEAD6CDE935",
+        "todo_id": "T-36",
         "todo_created_at": "2026-12-11T08:26:55.994Z",
         "before": {
           "status": "open"
@@ -2512,7 +2560,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XB01BE45BF4",
+        "todo_id": "T-33",
         "todo_created_at": "2026-12-10T17:57:14.780Z",
         "before": {
           "status": "open"
@@ -2570,9 +2618,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-XEFD4C95459",
+        "todo_id": "T-37",
         "todo": {
-          "id": "RT-XEFD4C95459",
+          "id": "T-37",
           "text": "Shorter record IDs: X plus 10 hex characters (40 bits) instead of 20, settled before the linked-worktree pilot merges. Saved references use full IDs; unique-prefix lookup is for reading commands only.",
           "priority": 2,
           "status": "open",
@@ -2580,7 +2628,10 @@
           "created_by": {
             "role": "agent",
             "name": "Claude Opus 5.5"
-          }
+          },
+          "aliases": [
+            "RT-XEFD4C95459"
+          ]
         }
       }
     },
@@ -2608,7 +2659,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X02FC0F281E",
+        "todo_id": "T-34",
         "todo_created_at": "2026-12-10T17:57:15.562Z",
         "before": {},
         "after": {
@@ -2653,7 +2704,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XEFD4C95459",
+        "todo_id": "T-37",
         "todo_created_at": "2026-12-11T08:34:26.838Z",
         "before": {
           "status": "open"
@@ -2708,7 +2759,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X70CA2E55FE",
+        "todo_id": "T-35",
         "todo_created_at": "2026-12-10T17:57:16.180Z",
         "before": {},
         "after": {
@@ -2759,7 +2810,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XB01BE45BF4",
+        "todo_id": "T-33",
         "todo_created_at": "2026-12-10T17:57:14.780Z",
         "before": {
           "status": "in_progress"
@@ -2814,7 +2865,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XB01BE45BF4",
+        "todo_id": "T-33",
         "todo_created_at": "2026-12-10T17:57:14.780Z",
         "before": {
           "status": "in_progress"
@@ -2867,7 +2918,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X02FC0F281E",
+        "todo_id": "T-34",
         "todo_created_at": "2026-12-10T17:57:15.562Z",
         "before": {
           "status": "open"
@@ -2901,7 +2952,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X02FC0F281E",
+        "todo_id": "T-34",
         "todo_created_at": "2026-12-10T17:57:15.562Z",
         "before": {
           "status": "in_progress"
@@ -2954,7 +3005,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X70CA2E55FE",
+        "todo_id": "T-35",
         "todo_created_at": "2026-12-10T17:57:16.180Z",
         "before": {
           "status": "open"
@@ -2988,7 +3039,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XB01BE45BF4",
+        "todo_id": "T-33",
         "todo_created_at": "2026-12-10T17:57:14.780Z",
         "before": {
           "status": "done",
@@ -3081,7 +3132,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X02FC0F281E",
+        "todo_id": "T-34",
         "todo_created_at": "2026-12-10T17:57:15.562Z",
         "before": {
           "status": "done",
@@ -3174,7 +3225,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X02FC0F281E",
+        "todo_id": "T-34",
         "todo_created_at": "2026-12-10T17:57:15.562Z",
         "before": {
           "status": "in_progress"
@@ -3227,7 +3278,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X70CA2E55FE",
+        "todo_id": "T-35",
         "todo_created_at": "2026-12-10T17:57:16.180Z",
         "before": {},
         "after": {
@@ -3278,7 +3329,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X70CA2E55FE",
+        "todo_id": "T-35",
         "todo_created_at": "2026-12-10T17:57:16.180Z",
         "before": {
           "status": "in_progress",
@@ -3409,9 +3460,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-031",
+        "todo_id": "T-31",
         "todo": {
-          "id": "RT-031",
+          "id": "T-31",
           "text": "Add a compact catalogue browse view with full authored summaries, primary-feature grouping, original search positions, and trust signals for CLI and MCP.",
           "priority": 2,
           "status": "open",
@@ -3419,7 +3470,10 @@
           "created_by": {
             "role": "agent",
             "name": "Codex"
-          }
+          },
+          "aliases": [
+            "RT-031"
+          ]
         }
       }
     },
@@ -3447,7 +3501,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-031",
+        "todo_id": "T-31",
         "todo_created_at": "2026-12-07T06:25:25.828Z",
         "before": {
           "status": "open"
@@ -3523,7 +3577,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-031",
+        "todo_id": "T-31",
         "todo_created_at": "2026-12-07T06:25:25.828Z",
         "before": {},
         "after": {
@@ -3599,9 +3653,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-XD318319E85",
+        "todo_id": "T-32",
         "todo": {
-          "id": "RT-XD318319E85",
+          "id": "T-32",
           "text": "Add Explorer responsibility navigation across recorded tags, features, and real file paths. Follow authored relationships in either direction and share file selection with the physical tree.",
           "priority": 2,
           "status": "open",
@@ -3610,7 +3664,10 @@
             "role": "agent",
             "name": "Codex",
             "session": "01a1c950-d2c1-7a01-9eef-74e53e9727ad"
-          }
+          },
+          "aliases": [
+            "RT-XD318319E85"
+          ]
         }
       }
     },
@@ -3926,7 +3983,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XD318319E85",
+        "todo_id": "T-32",
         "todo_created_at": "2026-12-07T08:39:32.652Z",
         "before": {
           "status": "open"
@@ -3982,7 +4039,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XD318319E85",
+        "todo_id": "T-32",
         "todo_created_at": "2026-12-07T08:39:32.652Z",
         "before": {},
         "after": {
@@ -4032,7 +4089,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-026",
+        "todo_id": "T-26",
         "todo_created_at": "2026-11-26T21:59:24.195Z",
         "before": {
           "status": "in_progress",
@@ -4118,7 +4175,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-018",
+        "todo_id": "T-18",
         "todo_created_at": "2026-09-17T05:28:39.091Z",
         "before": {
           "status": "open"
@@ -4666,7 +4723,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-031",
+        "todo_id": "T-31",
         "todo_created_at": "2026-12-07T06:25:25.828Z",
         "before": {
           "receipts": [
@@ -4733,7 +4790,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XD318319E85",
+        "todo_id": "T-32",
         "todo_created_at": "2026-12-07T08:39:32.652Z",
         "before": {
           "receipts": [
@@ -4803,7 +4860,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-031",
+        "todo_id": "T-31",
         "todo_created_at": "2026-12-07T06:25:25.828Z",
         "before": {
           "acceptance": [
@@ -4846,7 +4903,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XD318319E85",
+        "todo_id": "T-32",
         "todo_created_at": "2026-12-07T08:39:32.652Z",
         "before": {
           "acceptance": [
@@ -5252,7 +5309,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-031",
+        "todo_id": "T-31",
         "todo_created_at": "2026-12-07T06:25:25.828Z",
         "before": {
           "status": "in_progress",
@@ -5346,7 +5403,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XD318319E85",
+        "todo_id": "T-32",
         "todo_created_at": "2026-12-07T08:39:32.652Z",
         "before": {
           "status": "in_progress",
@@ -5593,9 +5650,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X75D48F0D47",
+        "todo_id": "T-38",
         "todo": {
-          "id": "RT-X75D48F0D47",
+          "id": "T-38",
           "text": "Reduce noise in question searches, show gaps in score coverage and trace a forest report to code and tests.",
           "priority": 2,
           "status": "open",
@@ -5603,7 +5660,10 @@
           "created_by": {
             "role": "agent",
             "name": "GPT-6"
-          }
+          },
+          "aliases": [
+            "RT-X75D48F0D47"
+          ]
         }
       }
     },
@@ -5632,7 +5692,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X75D48F0D47",
+        "todo_id": "T-38",
         "todo_created_at": "2026-12-14T00:32:47.568Z",
         "before": {
           "status": "open"
@@ -5859,7 +5919,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X75D48F0D47",
+        "todo_id": "T-38",
         "todo_created_at": "2026-12-14T00:32:47.568Z",
         "before": {
           "status": "in_progress"
@@ -5999,9 +6059,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X565C1F8985",
+        "todo_id": "T-39",
         "todo": {
-          "id": "RT-X565C1F8985",
+          "id": "T-39",
           "text": "Focus a question on paths returned by grep, with CLI and MCP support, review cues and complete paging.",
           "priority": 2,
           "status": "open",
@@ -6009,7 +6069,10 @@
           "created_by": {
             "role": "agent",
             "name": "GPT-6"
-          }
+          },
+          "aliases": [
+            "RT-X565C1F8985"
+          ]
         }
       }
     },
@@ -6038,7 +6101,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X565C1F8985",
+        "todo_id": "T-39",
         "todo_created_at": "2026-12-14T02:36:49.657Z",
         "before": {
           "status": "open"
@@ -6282,7 +6345,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X565C1F8985",
+        "todo_id": "T-39",
         "todo_created_at": "2026-12-14T02:36:49.657Z",
         "before": {
           "status": "in_progress"
@@ -6424,9 +6487,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X0A94537AF4",
+        "todo_id": "T-40",
         "todo": {
-          "id": "RT-X0A94537AF4",
+          "id": "T-40",
           "text": "Use short captions and a text budget for focus. Support explicit larger pages and clarify where merge drivers apply.",
           "priority": 2,
           "status": "open",
@@ -6434,7 +6497,10 @@
           "created_by": {
             "role": "agent",
             "name": "GPT-6"
-          }
+          },
+          "aliases": [
+            "RT-X0A94537AF4"
+          ]
         }
       }
     },
@@ -6463,7 +6529,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X0A94537AF4",
+        "todo_id": "T-40",
         "todo_created_at": "2026-12-14T03:05:54.171Z",
         "before": {
           "status": "open"
@@ -6572,7 +6638,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X0A94537AF4",
+        "todo_id": "T-40",
         "todo_created_at": "2026-12-14T03:05:54.171Z",
         "before": {
           "status": "in_progress"
@@ -6714,9 +6780,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X3D92EAFB4B",
+        "todo_id": "T-41",
         "todo": {
-          "id": "RT-X3D92EAFB4B",
+          "id": "T-41",
           "text": "Separate incomplete ratings from authority mismatches, show score review scope and skip the unused Activity read on project lists.",
           "priority": 3,
           "status": "open",
@@ -6724,7 +6790,10 @@
           "created_by": {
             "role": "agent",
             "name": "GPT-6"
-          }
+          },
+          "aliases": [
+            "RT-X3D92EAFB4B"
+          ]
         }
       }
     },
@@ -6753,7 +6822,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X3D92EAFB4B",
+        "todo_id": "T-41",
         "todo_created_at": "2026-12-14T03:46:16.892Z",
         "before": {
           "status": "open"
@@ -6833,7 +6902,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X3D92EAFB4B",
+        "todo_id": "T-41",
         "todo_created_at": "2026-12-14T03:46:16.892Z",
         "before": {
           "status": "in_progress"
@@ -6975,9 +7044,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-X66C2B9B04C",
+        "todo_id": "T-42",
         "todo": {
-          "id": "RT-X66C2B9B04C",
+          "id": "T-42",
           "text": "Audit tracked file and folder names, display parsed words and the shortest distinguishing path, without renaming or indexing source text.",
           "priority": 3,
           "status": "open",
@@ -6985,7 +7054,10 @@
           "created_by": {
             "role": "agent",
             "name": "GPT-6"
-          }
+          },
+          "aliases": [
+            "RT-X66C2B9B04C"
+          ]
         }
       }
     },
@@ -7014,7 +7086,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X66C2B9B04C",
+        "todo_id": "T-42",
         "todo_created_at": "2026-12-14T04:16:56.287Z",
         "before": {
           "status": "open"
@@ -7119,7 +7191,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-X66C2B9B04C",
+        "todo_id": "T-42",
         "todo_created_at": "2026-12-14T04:16:56.287Z",
         "before": {
           "status": "in_progress"
@@ -7213,9 +7285,9 @@
       },
       "undo": {
         "type": "todo",
-        "todo_id": "RT-XF7CAA680DD",
+        "todo_id": "T-43",
         "todo": {
-          "id": "RT-XF7CAA680DD",
+          "id": "T-43",
           "text": "Detect duplicate JSON keys in shared metadata, including paths added independently. Refuse silent replacement on read, Git preview and driver fallback.",
           "priority": 3,
           "status": "open",
@@ -7223,7 +7295,10 @@
           "created_by": {
             "role": "agent",
             "name": "GPT-6"
-          }
+          },
+          "aliases": [
+            "RT-XF7CAA680DD"
+          ]
         }
       }
     },
@@ -7251,7 +7326,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XF7CAA680DD",
+        "todo_id": "T-43",
         "todo_created_at": "2026-12-15T06:48:03.328Z",
         "before": {
           "status": "open"
@@ -7348,7 +7423,7 @@
       },
       "undo": {
         "type": "todo-update",
-        "todo_id": "RT-XF7CAA680DD",
+        "todo_id": "T-43",
         "todo_created_at": "2026-12-15T06:48:03.328Z",
         "before": {
           "status": "in_progress"
@@ -7414,6 +7489,240 @@
           }
         }
       }
+    },
+    {
+      "id": "AM-X606B831108",
+      "file": "src/shared/types.ts",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-001 → T-1",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-X1928A3B213",
+      "file": "src/backend/lib/canopy.ts",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-002 → T-2, RT-003 → T-3, RT-011 → T-11",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-X3B118F840C",
+      "file": "src/cli/query.ts",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-004 → T-4",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-XFC98C289EB",
+      "file": "src/frontend/components/FileDetail.tsx",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-005 → T-5",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-X3F75C1D8BF",
+      "file": "README.md",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-006 → T-6, RT-007 → T-7",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-XC177227EF2",
+      "file": "src/mcp/tools/writes.ts",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-009 → T-9",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-X951B82077A",
+      "file": "src/cli/coverage.ts",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-010 → T-10",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-X2CF18EB1AD",
+      "project_id": "PRJ-001",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-012 → T-12, RT-013 → T-13, RT-014 → T-14, RT-015 → T-15, RT-016 → T-16, RT-017 → T-17",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-X2DD0DC2AEC",
+      "file": "src/backend/lib/agent-manifest.ts",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-018 → T-18",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-X3C2593D9CD",
+      "project_id": "PRJ-002",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-019 → T-19, RT-020 → T-20, RT-021 → T-21, RT-022 → T-22, RT-023 → T-23, RT-024 → T-24, RT-025 → T-25, RT-026 → T-26, RT-027 → T-27, RT-028 → T-28, RT-029 → T-29, RT-030 → T-30, RT-XB01BE45BF4 → T-33, RT-X02FC0F281E → T-34, RT-X70CA2E55FE → T-35, RT-XEAD6CDE935 → T-36, RT-XEFD4C95459 → T-37, RT-XF7CAA680DD → T-43",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-XA0338DCB37",
+      "project_id": "PRJ-003",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-031 → T-31, RT-XD318319E85 → T-32",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-XCA0FCFF923",
+      "project_id": "PRJ-XC47E941AE3",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-X75D48F0D47 → T-38, RT-X3D92EAFB4B → T-41, RT-X66C2B9B04C → T-42",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
+    },
+    {
+      "id": "AM-XB3CE827020",
+      "project_id": "PRJ-XA4C465C0CB",
+      "author": {
+        "role": "agent",
+        "name": "Codex"
+      },
+      "created_at": "2026-12-20T09:00:44.885Z",
+      "kind": "todo",
+      "status": "pending",
+      "headline": "Numbered TODOs · RT-X565C1F8985 → T-39, RT-X0A94537AF4 → T-40",
+      "fields": [
+        "todos.id",
+        "todos.aliases"
+      ],
+      "applied": true,
+      "can_reject": false
     }
   ]
 }

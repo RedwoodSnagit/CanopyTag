@@ -15,9 +15,10 @@ The map starts with what you choose to record. A short summary, a link to a
 test, and a note about which spec governs a change can be enough to help the
 next contributor pick up where you left off.
 
-**Prerelease · Install from source.** CanopyTag runs locally and works with
-one selected repository at a time. Try the included demo before adding
-anything to your own repo.
+**Prerelease · Install from source.** CanopyTag edits one selected repository
+at a time. [Projects → Workspace](docs/cli-cheatsheet.md#review-a-workspace)
+can also show tasks from explicitly selected local repositories together.
+Try the included demo before adding anything to your own repo.
 
 [CLI cheatsheet](docs/cli-cheatsheet.md) · [Reference](docs/reference.md) ·
 [Data and privacy](docs/repo-local-data.md) · [Roadmap](docs/roadmap.md)
@@ -54,6 +55,9 @@ If the filename itself is ambiguous, try
 `node bin/canopytag.mjs names --explain src/backend/lib/agent-manifest.ts`.
 It shows which path components distinguish matching names and how the name
 splits into search terms. [Audit tracked names](docs/cli-cheatsheet.md#audit-tracked-names).
+Use [names --review](docs/cli-cheatsheet.md#review-names-and-organization)
+to compare indexed copies or inspect selected local folders for misleading
+labels, overlapping checkout locations and possible splits.
 
 [Choosing between grep, focus and context](docs/canopytag-vs-ripgrep.md)
 
@@ -65,6 +69,7 @@ program implements today?
 
 ```bash
 node bin/canopytag.mjs query --repo demo --search species --limit 3
+node bin/canopytag.mjs assess --repo demo docs/api-guide.md
 node bin/canopytag.mjs compare --repo demo docs/architecture.md docs/api-guide.md
 node bin/canopytag.mjs context --repo demo src/main.py
 ```
@@ -85,15 +90,25 @@ node bin/canopytag.mjs context src/shared/catalogue-search.ts
 ```
 
 Check the [ranking code](src/shared/catalogue-search.ts) against its
-[tests](src/shared/catalogue-search.test.ts). Stop when you have the rule
-and a test that could disprove your reading. Expand to the caller only
-if your question depends on filtering or output.
+[tests](src/shared/catalogue-search.test.ts). Look for a test that could
+disprove your reading. Follow the caller for filtering or output, and
+search beyond the linked files for changes that could affect your answer.
 
 To explore visually, run `npm run dev` from the CanopyTag checkout.
 Open [localhost:5180](http://localhost:5180) and choose **Try the Demo**,
 then **Explore the demo**.
-In **Explorer**, select `docs/api-guide.md` to see its summary, scores and
-open work. **Graph** shows the relationships contributors recorded.
+In **Explorer**, open **docs → api-guide.md**. The new **Assessment** pilot
+shows a fictional reviewer's choice about the current CLI. Open **Decisions**
+for the original words, then **Checks and evidence**. The sample worked
+without confidence values. Should the future API require them? That question
+remains open. Choose `docs/architecture.md` in **Compare with** to check
+the scope of each source. Try **Guided review → Find missing evidence** for
+one question at a time. [File ratings](docs/file-ratings.md) are hidden by
+default. **Settings →
+Show legacy ratings** restores the controls in Explorer and the Scores tab
+in Table for this browser. Agents can use [the same checks](docs/cli-cheatsheet.md#review-without-scoring)
+or the optional [CanopyTag review skill](skills/canopytag-review/SKILL.md).
+**Graph** shows the relationships contributors recorded.
 In [**Table → Activity**](docs/reference.md#review-and-attribution), see who
 made each edit and whether it still matches the map before recording a decision.
 
@@ -132,11 +147,18 @@ with `canopytag mcp --repo /path/to/your/repo --print`.
 | When you need to… | Start here |
 | --- | --- |
 | Find files across folders | [Search and browse](docs/cli-cheatsheet.md#search-then-enrich) or open **Responsibilities** in Explorer to follow tags and links |
-| Decide which annotations to trust | [Authority, quality and review drift](docs/reference.md#scoring-conventions) |
+| Pick up a decision after something changed | [The Canopy Suite thesis](docs/roadmap.md#canopy-suite-thesis) explains which reasons to carry forward and what to check again |
+| Decide which annotations to trust | [Authority, evidence and review drift](docs/reference.md#scoring-conventions) |
+| Find an answer, its limits and the next check | [Assess a file or task](docs/cli-cheatsheet.md#assess-a-file-or-task) in Explorer, Projects, the CLI or MCP |
+| Recover the reason for a change | [Trace a task, file or pull request](docs/cli-cheatsheet.md#trace-a-decision) with `canopytag context --trace T-19`. Follow short leads back to their source. |
+| Number TODOs across branches | [Choose one issuing clone](docs/cli-cheatsheet.md#number-todos-across-worktrees). Its linked worktrees share one local SQLite counter. Look up `T-32` or a previous ID with `canopytag todos --id` |
 | Hand off work | [Projects and TODOs](docs/cli-cheatsheet.md#follow-multi-file-work) connect intent, files, checks and receipts. Use `canopytag status --glance` for a summary |
+| Record a human choice | [Import an answer](docs/cli-cheatsheet.md#record-a-human-decision) with `todos decide` or `canopytag_update_todo`. Keep the original words and time with the task |
+| Decide where to save an experiment or handoff | [Where to save work](docs/repo-local-data.md#where-to-save-work) covers ideas, evidence, reusable scripts and temporary output |
+| Compare screenshots and retire temporary copies | [Shots](tools/shots/README.md) creates offline review galleries and previews cleanup in one checkout |
+| Integrate parallel work | [Inspect branches and worktrees](docs/cli-cheatsheet.md#inspect-branch-integration) with `canopytag integration --base develop`. Add `--theirs <branch>` to compare Git conflicts with CanopyTag record conflicts. |
 | Check a merge | [Verify shared metadata](docs/cli-cheatsheet.md#when-a-pull-request-reports-metadata-conflicts) before landing. A text merge can repeat a file path and hide one contributor's work. |
 | Avoid overlapping edits | [Work claims](docs/cli-cheatsheet.md#coordinate-concurrent-edits) show temporary editing intent. Linked worktrees can share claims by opting in |
-| Compare screenshots and retire temporary copies | [Shots](tools/shots/README.md) creates offline review galleries and previews cleanup in one checkout |
 | Review before publishing | [Sharing rules](docs/repo-local-data.md) and [private-term checks](docs/cli-cheatsheet.md#check-before-publishing) |
 
 **For public repositories**, treat summaries, comments, receipts and the

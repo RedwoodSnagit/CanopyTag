@@ -40,6 +40,61 @@ canonical.
 blank. Runtime tools should use `--repo`, `REPO_ROOT`, the current working
 directory, or the active web UI repo selection to find the target repo.
 
+## Where to save work
+
+Start with the question someone will ask next week. Pick the owning project,
+then a subject they can search for, such as `docs/design/search-ranking.md`.
+Put dates and revisions under that subject. Link from the existing topic guide.
+Keep restricted work in a searchable private home with the same access controls.
+Leave sensitive filenames and links out of public records.
+
+| What would be lost? | Where to put it | What to record in CanopyTag |
+| --- | --- | --- |
+| A question or possible design | Existing proposal or a short project question | Tag a backlog TODO `idea` when it should stay out of ready work. A question that needs an answer to proceed belongs on the relevant task. |
+| An experiment, including a failed attempt | Keep the method, inputs or their identities, result and limits together | Give the report a summary and `experimental` status. Link the test or comparison. State what would change the decision. |
+| A maintained feature or tool | Owning subsystem or tools folder with its test and usage | Link its real caller or documented command. Name the scope of use. A successful trial alone leaves adoption open. |
+| A decision, review or handoff | Topic guide or dated evidence under the subject | Link the owner, exact revision, outcome and remaining uncertainty from a task receipt. Keep the original decision. |
+| Reproducible intermediate output | Disposable build or task output | Keep the command and input versions with the task. Preserve the script if it is the only record of the method. |
+
+One folder can contain several of these. Record **what it is, who uses it,
+how to recover this version and what happens next** separately. Existing
+summaries, links, statuses and [task briefs and checks](cli-cheatsheet.md#route-with-briefs-and-say-how-work-is-checked)
+can point to the evidence. Leave unknowns explicit. Quality scores describe
+the file, and authority resolves conflicting guidance. Neither grants
+permission to discard work. Leave unsupported ratings unset.
+
+For example, a failed ranking experiment might have this handoff.
+
+> Search ranking · experiment. The alias trial missed the target on the
+> held-out sample. Keep the negative result and evaluation script with the
+> search study. The script is in Git. The sample has one private local copy.
+> Hold cleanup until the owner verifies a second copy.
+
+### Verify a handoff or move
+
+1. Open the guide link and find the record with ordinary `rg --files` from
+   the owner's root. A visible name can still be ignored. For private
+   records, run this check inside the private owner.
+2. Compare Git and search visibility. The following example checks a known
+   folder, including names omitted by default. Keep the output local.
+
+   ```sh
+   rg --files
+   git ls-files -- experiments/
+   git status --short --ignored -- experiments/
+   git check-ignore -v --no-index -- experiments/trial.md
+   rg --files --hidden --no-ignore -g '!.git' experiments/
+   ```
+
+   Check the exact file against its commit or verified backup, including
+   local changes. An ignore rule can match a tracked file. A same-disk copy
+   helps with rollback but cannot protect against disk loss.
+3. Before relocation, check claims, worktrees, running readers and relative
+   paths. Save the old-to-new mapping and original bytes. Copy a small batch,
+   compare hashes, update links and metadata, then exercise the real reader.
+   Keep originals available for rollback. Hold uncertain or mixed material
+   for its owner. Retirement needs a separate decision.
+
 ## Local screenshots
 
 Use [Shots](../tools/shots/README.md) for a temporary visual check or a
