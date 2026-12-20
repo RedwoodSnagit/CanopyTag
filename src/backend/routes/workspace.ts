@@ -30,7 +30,7 @@ const taskSchema = z.object({
     resources: z.array(z.object({ kind: required, ref: required })).default([]) })).default([]),
 });
 const projectSchema = z.object({
-  id: required, name: required, status: required, description: z.string().optional(),
+  id: required, aliases: strings, name: required, status: required, description: z.string().optional(),
   featureIds: strings, files: strings, todos: z.array(taskSchema).default([]),
 });
 const fileSchema = z.object({
@@ -104,7 +104,7 @@ function projectOwner({ id, root, notice }: z.infer<typeof ownerSchema>): Worksp
       const p = projectSchema.parse(record);
       if (p.id !== key) throw new Error('Mismatched project identity');
       collect('project', key, p.todos);
-      return { id: key, name: p.name, status: p.status, files: p.files, features: p.featureIds, description: p.description };
+      return { id: key, aliases: p.aliases, name: p.name, status: p.status, files: p.files, features: p.featureIds, description: p.description };
     });
     const files = Object.entries(canopy.files).map(([filePath, record]) => {
       const card = fileSchema.parse(record);

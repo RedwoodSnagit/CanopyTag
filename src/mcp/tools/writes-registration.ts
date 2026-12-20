@@ -147,7 +147,7 @@ export function registerWriteTools(server: McpServer): void {
     'canopytag_add_project',
     'Create a thin multi-file work/context umbrella. This is not a board, sprint, or nested project tree.',
     {
-      id: z.string().regex(PROJECT_ID).optional().describe('Optional explicit project ID; generated when omitted'),
+      id: z.string().regex(PROJECT_ID).optional().describe('Optional explicit project ID. Omit to reserve a project number in the issuing clone or a provisional ID elsewhere.'),
       name: z.string().min(1),
       description: z.string().optional().describe('Why this work exists and what outcome it advances'),
       status: z.enum(['active', 'paused', 'done']).optional(),

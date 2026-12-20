@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { exactProjects } from '../shared/project-ids.js';
 /**
  * canopytag projects — thin multi-file work/context umbrellas
  *
@@ -48,10 +49,9 @@ function compactList(values: string[] | undefined, limit = 3): string {
 
 export function findProject(canopy: Canopy, ref: string): [string, Project] {
   const projects = Object.entries(canopy.projects ?? {});
-  const exact = projects.find(([key, project]) =>
-    key === ref || project.id === ref || project.name.toLowerCase() === ref.toLowerCase()
-  );
-  if (exact) return exact;
+  const exact = exactProjects(canopy, ref);
+  if (exact.length > 1) throw new Error('Project reference is ambiguous: ' + ref);
+  if (exact.length) return exact[0];
 
   const needle = ref.toLowerCase();
   const matches = projects.filter(([key, project]) =>
@@ -247,7 +247,7 @@ function run(): void {
   });
 
   if (values.help) {
-    console.log(`canopytag projects [project] — list projects or show one project\n\nCreate one project: canopytag projects add --help\nUpdate one project or its state line: canopytag projects update <project> --help\nRoll projects up for a status update: canopytag status --help\n\nOptions:\n  -r, --repo <path>       Repo root (default: cwd)\n      --status <status>    active, paused, or done\n  -n, --limit <count>     Max list results (default: 20)\n  -a, --all               Include completed projects\n  -h, --help              Show this help`);
+    console.log(`canopytag projects [project] — list projects or show one project\n\nCreate one project: canopytag projects add --help\nNumber provisional projects: canopytag projects number --help\nUpdate one project or its state line: canopytag projects update <project> --help\nRoll projects up for a status update: canopytag status --help\n\nOptions:\n  -r, --repo <path>       Repo root (default: cwd)\n      --status <status>    active, paused, or done\n  -n, --limit <count>     Max list results (default: 20)\n  -a, --all               Include completed projects\n  -h, --help              Show this help`);
     return;
   }
 
@@ -443,9 +443,30 @@ other part; every write refreshes its date, so restating it records a check.`);
   })));
 }
 
+async function runNumber(args: string[]) {
+  const { values } = parseArgs({ args, options: {
+    ...CORE_OPTIONS, 'reserve-through': { type: 'string' }, apply: { type: 'boolean' }, issuer: { type: 'boolean' }, 'agent-name': { type: 'string' },
+  } });
+  if (values.help) {
+    console.log('Usage: canopytag projects number [--repo <root>] [--reserve-through N] [--apply --agent-name <name> [--issuer]]\n'
+      + 'Preview provisional projects. Reserve numbers through N for unmerged projects. Choose --issuer once on the single numbering clone. Applying keeps old IDs as aliases.');
+    return;
+  }
+  const { numberProjects } = await import('../backend/lib/project-numbering.js');
+  const result = numberProjects(resolveCanopyPath(values.repo), {
+    reserveThrough: values['reserve-through'] === undefined ? undefined : Number(values['reserve-through']),
+    apply: values.apply, issuer: values.issuer, agentName: values['agent-name'] ?? process.env.CANOPYTAG_AGENT_NAME,
+  });
+  const lines = [(values.apply ? 'Applied' : 'Preview') + ' · ' + result.changes.length + (result.changes.length === 1 ? ' project' : ' projects')];
+  for (const change of result.changes) lines.push(change.from + ' -> ' + change.to);
+  if (result.backup) lines.push('Local backup: ' + result.backup);
+  if (result.needsIssuer && !values.apply) lines.push('Select this clone with --issuer --apply only if it will issue all final numbers.');
+  console.log(lines.join('\n'));
+}
+
 const isDirectRun = process.argv[1]?.endsWith('projects.ts') || process.argv[1]?.endsWith('projects.js');
 if (isDirectRun) {
-  const sub = process.argv[2] === 'add' ? runAdd : process.argv[2] === 'update' ? runUpdate : undefined;
+  const sub = process.argv[2] === 'number' ? runNumber : process.argv[2] === 'add' ? runAdd : process.argv[2] === 'update' ? runUpdate : undefined;
   if (sub) {
     sub(process.argv.slice(3)).catch(error => {
       console.error(error instanceof Error ? error.message : String(error));

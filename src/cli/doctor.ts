@@ -1002,9 +1002,16 @@ export function inspectCanopyDoctor(canopy: Canopy, evidence: DoctorEvidence): D
   const projectIdLocations = new Map<string, string[]>();
   for (const [projectKey, rawProject] of Object.entries(canopy.projects ?? {})) {
     if (!isRecord(rawProject) || typeof rawProject.id !== 'string') continue;
-    const locations = projectIdLocations.get(rawProject.id) ?? [];
-    locations.push(projectKey);
-    projectIdLocations.set(rawProject.id, locations);
+    const aliases = rawProject.aliases ?? [];
+    if (!Array.isArray(aliases) || aliases.some(id => typeof id !== 'string' || !id.trim())) {
+      add({ severity: 'error', code: 'invalid-project-alias', path: projectKey, message: 'Expected project aliases to be full IDs.' });
+    }
+    for (const name of [rawProject.id, ...(Array.isArray(aliases) ? aliases : [])]) {
+      if (typeof name !== 'string') continue;
+      const locations = projectIdLocations.get(name) ?? [];
+      locations.push(projectKey);
+      projectIdLocations.set(name, locations);
+    }
   }
   for (const [id, locations] of projectIdLocations) {
     if (locations.length < 2) continue;

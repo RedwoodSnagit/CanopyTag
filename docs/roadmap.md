@@ -18,6 +18,7 @@ Run `canopytag status --glance` in this checkout for current project work.
 | [Compare and context](cli-cheatsheet.md#compare-trust-between-files) | See authority, annotation drift and lifecycle warnings. [Historical file ratings](file-ratings.md) are opt-in in the browser, CLI and MCP |
 | [Assessment pilot](cli-cheatsheet.md#assess-a-file-or-task) | Follow a file or task to decisions, checks and limits. [Guided review](cli-cheatsheet.md#review-without-scoring) focuses on one claim, boundary, evidence gap or change in Explorer, Projects, CLI or MCP |
 | [Projects and TODOs](cli-cheatsheet.md#follow-multi-file-work) | Hand off intent, dependencies, resources, briefs and checks. Record evidence and link PRs through `Tracks:` and `Closes:` |
+| [Project numbers](cli-cheatsheet.md#number-projects-across-worktrees) | Reserve a separate sequence of project IDs in the issuing clone. Migrate provisional projects and retain old references. |
 | [TODO numbers](cli-cheatsheet.md#number-todos-across-worktrees) | Issue short tickets like `T-32` from one local SQLite counter across linked worktrees. Keep the feature separate and follow previous IDs through migrations and archive restores. |
 | [Decision context](cli-cheatsheet.md#trace-a-decision) | Read a short page of reasons behind an exact task, file or PR. Distinguish direct evidence, explicit links, mentions and related tags. |
 | [Status](cli-cheatsheet.md#give-a-status-update) | See what landed, what's running and what needs a human. Include exported PR data when available |

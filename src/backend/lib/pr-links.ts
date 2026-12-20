@@ -196,6 +196,7 @@ export function planPullRequestActions(
   prs: PullRequestText[],
   locate: (id: string) => Array<TodoPlace & { todo: PlannedTodo }>,
   isProjectId: (id: string) => boolean,
+  resolveProject: (id: string) => string = id => id,
 ): PullRequestAction[] {
   const actions: PullRequestAction[] = [];
   for (const pr of prs) {
@@ -215,7 +216,7 @@ export function planPullRequestActions(
     for (const id of links.lowercase) {
       actions.push({ kind: 'unparsed', id, pr: pr.ref, note: `${pr.ref} names ${id}; write IDs in capitals` });
     }
-    const prProjects = [...links.closes, ...links.tracks].filter(isProjectId);
+    const prProjects = [...links.closes, ...links.tracks].filter(isProjectId).map(resolveProject);
     for (const id of links.notFull) {
       const short = LEGACY_LONG_X_ID.exec(id)?.[1];
       const note = short

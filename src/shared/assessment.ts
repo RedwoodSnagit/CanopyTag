@@ -1,3 +1,4 @@
+import { projectResolver } from './project-ids.js';
 import {
   isInactiveTodoStatus, normalizeAuthor, normalizeRelation,
   type ActionReceipt, type Author, type Canopy, type Check, type FileCanopy, type Project,
@@ -217,7 +218,8 @@ function addFileWarnings(items: AssessmentItem[], path: string, card: FileCanopy
 
 /** Read-only projection. No ratings, inferred approvals, or persisted assessment state. */
 export function assess(canopy: Canopy, target: AssessmentTarget, observations: Observations = {}): Assessment {
-  const { file, project, todo } = target;
+  const { file, todo } = target;
+  const project = target.project && projectResolver(canopy)(target.project);
   if ([file, project, todo].some(v => v !== undefined && !v.trim()) || Boolean(file) === Boolean(project) || (project && !todo)) {
     throw new Error('Choose a file, a file with a TODO, or a project ID with a TODO.');
   }

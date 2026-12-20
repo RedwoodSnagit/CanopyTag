@@ -1,8 +1,10 @@
+import { exactProjects } from '../../shared/project-ids.js';
 import path from 'node:path';
 import { createTodo, updateTodo, todoCreateSchema, todoUpdateSchema, todoRestoreSchema, restoreTodo } from '../../backend/lib/todos.js';
 import { z } from 'zod';
 import { readCanopy, writeCanopy, readRepoArchive, withCanopyMetadataLock, writeArchive, writeCanopyAndSidecar } from '../../backend/lib/canopy.js';
-import { createRecordId, PROJECT_ID } from '../../backend/lib/record-id.js';
+import { issueProject } from '../../backend/lib/project-numbering.js';
+import { createRecordId } from '../../backend/lib/record-id.js';
 import {
   appendAgentManifestEntry,
   readAgentManifest,
@@ -63,9 +65,7 @@ function cloneValue<T>(value: T): T {
 }
 
 function resolveProject(canopy: ReturnType<typeof readCanopy>, ref: string): [string, Project] {
-  const matches = Object.entries(canopy.projects ?? {}).filter(([key, project]) =>
-    key === ref || project.id === ref || project.name.toLowerCase() === ref.toLowerCase()
-  );
+  const matches = exactProjects(canopy, ref);
   if (matches.length === 0) throw new Error(`Project not found: ${ref}`);
   if (matches.length > 1) throw new Error(`Project reference is ambiguous: ${ref}`);
   return matches[0];
@@ -87,15 +87,11 @@ export function handleAddProject(canopyPath: string, params: {
   const author = resolveAgentAuthor(params);
   const canopy = readCanopy(canopyPath);
   if (!canopy.projects) canopy.projects = {};
-  const id = params.id?.trim() || createRecordId('PRJ');
-  if (!PROJECT_ID.test(id)) throw new Error('Use a legacy PRJ-001-style ID or a generated CanopyTag project ID.');
-  if (canopy.projects[id] || Object.values(canopy.projects).some(project => project.id === id)) {
-    throw new Error(`Project already exists: ${id}`);
-  }
   if (Object.values(canopy.projects).some(project => project.name.toLowerCase() === name.toLowerCase())) {
     throw new Error(`Project name already exists: ${name}`);
   }
 
+  const id = issueProject(canopyPath, canopy, params.id?.trim() || undefined);
   const now = new Date().toISOString();
   const project: Project = {
     id,

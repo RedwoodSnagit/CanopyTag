@@ -1,3 +1,4 @@
+import { projectResolver } from '../../shared/project-ids.js';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { namesTodo } from '../../shared/todo-ids.js';
@@ -260,8 +261,9 @@ export function resolveTodoLink(canopy: Canopy, id: string, file?: string, proje
     .flatMap(([filePath, card]) => (card.todos ?? [])
       .filter(todo => namesTodo(todo, id))
       .map(todo => ({ file: filePath, id: todo.id })));
+  const projectKey = project && projectResolver(canopy)(project);
   const projectMatches: WorkClaimTodoLink[] = file ? [] : Object.entries(canopy.projects ?? {})
-    .filter(([key, record]) => !project || key === project || record.id === project
+    .filter(([key, record]) => !project || key === projectKey
       || record.name.toLowerCase() === project.toLowerCase())
     .flatMap(([key, record]) => (record.todos ?? [])
       .filter(todo => namesTodo(todo, id))

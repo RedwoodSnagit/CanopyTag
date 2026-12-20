@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { projectResolver } from '../shared/project-ids.js';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { namesTodo, todoNames } from '../shared/todo-ids.js';
@@ -247,7 +248,7 @@ export function buildTodoHistory(
   opts: { id?: string; archive?: boolean; file?: string; project?: string; sourceFile?: string; sourceComment?: string; limit?: number; format?: string },
 ): string {
   const project = opts.project
-    ? Object.keys(canopy.projects ?? {}).find(key => key === opts.project || canopy.projects![key].id === opts.project) ?? opts.project
+    ? projectResolver(canopy)(opts.project)
     : undefined;
   const records = todoRecords(canopy, archive, opts.archive);
   const candidates = opts.id === undefined ? [] : todoIdCandidates(records.flatMap(row => todoNames(row.item)), opts.id);
@@ -775,7 +776,7 @@ File and project TODOs follow the same rule. Unknown or ambiguous IDs are report
       todo: place.file !== undefined
         ? canopy.files[place.file].todos!.find(todo => namesTodo(todo, id))!
         : canopy.projects![place.projectId!].todos!.find(todo => namesTodo(todo, id))!,
-    })), id => projectIds.has(id) || /^PRJ-/.test(id));
+    })), id => projectIds.has(id) || /^PRJ-/.test(id), projectResolver(canopy));
   };
   const describe = (action: PullRequestAction) => {
     const where = action.file !== undefined ? `file ${action.file}` : action.projectId !== undefined ? `project ${action.projectId}` : '';

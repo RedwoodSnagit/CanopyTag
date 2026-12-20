@@ -3672,7 +3672,7 @@
       ]
     },
     "src/backend/lib/record-id.ts": {
-      "summary": "Creates independent IDs for projects, receipts, comments, Activity and provisional TODOs. See todo-tickets.ts for permanent T numbers.",
+      "summary": "Generates random IDs for receipts, comments, Activity and provisional projects and TODOs. Numbered records use the issuing clone.",
       "tags": [
         "persistence",
         "coordination"
@@ -4245,6 +4245,30 @@
         "role": "agent",
         "name": "Codex"
       }
+    },
+    "src/backend/lib/project-numbering.ts": {
+      "summary": "Issues project numbers in the shared ticket database and migrates provisional projects, archive ownership and Activity with preserved aliases.",
+      "tags": [
+        "coordination",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine"
+    },
+    "src/shared/project-ids.ts": {
+      "summary": "Resolves full project IDs and historical aliases without guessing between owners.",
+      "tags": [
+        "coordination",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine"
+    },
+    "src/backend/__tests__/project-numbering.test.ts": {
+      "summary": "Checks concurrent project creation, migration replay, aliases, previous pull request references, scope and collisions.",
+      "tags": [
+        "coordination",
+        "persistence"
+      ],
+      "feature_id": "annotation-engine"
     }
   },
   "directories": {
@@ -5887,6 +5911,18 @@
           "aliases": [
             "RT-XF7CAA680DD"
           ]
+        },
+        {
+          "id": "T-58",
+          "text": "Issue short project numbers across linked worktrees. Preserve earlier project IDs in lookups, claims and pull requests. Verify preview, migration, collisions and recovery.",
+          "priority": 3,
+          "status": "open",
+          "created_at": "2026-12-20T10:42:40.274Z",
+          "created_by": {
+            "role": "agent",
+            "name": "GPT-6",
+            "session": "ticket-check"
+          }
         }
       ],
       "state_line": {

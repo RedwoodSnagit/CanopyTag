@@ -15,6 +15,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { projectResolver } from '../shared/project-ids.js';
 import { todoNames, todoResolver } from '../shared/todo-ids.js';
 import { mergedBeforeDone, parsePullRequestLinks, worksOnDoneNote, wrongProjectFor } from '../backend/lib/pr-links.js';
 import { LEGACY_LONG_X_ID, RECORD_ID_BODY } from '../backend/lib/record-id.js';
@@ -209,7 +210,9 @@ export function buildGlance(input: GlanceInput): Glance {
   const projects = Object.entries(canopy.projects ?? {});
   const projectIds = new Set(projects.flatMap(([key, project]) => [key, project.id]));
   const identities = [...todos.values()].map(home => home.todo);
-  const canonical = todoResolver(identities);
+  const ticket = todoResolver(identities);
+  const projectId = projectResolver(canopy);
+  const canonical = (id: string) => projectId(ticket(id));
   const claims = (input.claims ?? []).map(claim => claim.todoId ? { ...claim, todoId: canonical(claim.todoId) } : claim);
 
   // IDs in free text count only with a prefix this canopy already uses, so

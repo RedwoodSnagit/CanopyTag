@@ -1,3 +1,4 @@
+import { projectResolver } from '../../shared/project-ids.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { readActiveWork, resolveActiveWorkPath } from '../../backend/lib/active-work.js';
@@ -431,7 +432,7 @@ export function registerReadTools(server: McpServer): void {
             type: 'text' as const,
             text: buildAgentManifestReport(manifest, {
               file: params.file,
-              project: params.project,
+              project: params.project && projectResolver(readCanopy(resolveCanopyPath()))(params.project),
               status: params.status,
               limit: params.limit,
               all: params.all,

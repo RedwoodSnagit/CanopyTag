@@ -141,7 +141,7 @@ export function buildProjectStatus(projectKey: string, project: Project, options
   const tasks = project.todos ?? [];
   const readiness = new Map(resolveProjectTaskReadiness(project, options.claims ?? [], now).map(item => [item.taskId, item]));
   const activeClaims = (options.claims ?? []).filter(claim => claim.state === 'active' && new Date(claim.expiresAt) > now);
-  const projectIds = new Set([projectKey, project.id]);
+  const projectIds = new Set([projectKey, project.id, ...(project.aliases ?? [])]);
   const taskIds = new Set(tasks.map(task => task.id));
   const canonical = todoResolver(tasks);
 
