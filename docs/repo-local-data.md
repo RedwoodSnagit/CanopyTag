@@ -40,6 +40,21 @@ canonical.
 blank. Runtime tools should use `--repo`, `REPO_ROOT`, the current working
 directory, or the active web UI repo selection to find the target repo.
 
+## Local screenshots
+
+Use [Shots](../tools/shots/README.md) for a temporary visual check or a
+side-by-side review. It keeps PNGs and self-contained HTML galleries in
+`~/Projects/Screenshots/Reviews/<project>/<subject>/`. Direct Playwright
+images can share these folders. Only indexed Shots copies participate in
+cleanup. For backups keep the sibling `Records/` and `Reviews/` together.
+See [storage and migration](../tools/shots/README.md#storage-and-migration).
+
+Temporary captures expire after 48 hours. An open review protects the
+shots until 14 days after `shots finish`. Kept evidence has no expiry.
+Preview with `shots clean`. Removal requires `--apply`. The gallery itself
+contains the images. Check every frame before sharing, and put durable
+evidence with its owner before referring to it in shared metadata.
+
 ## Reviewing Older Activity
 
 In **Table → Activity**, [filter by map check](reference.md#review-and-attribution)

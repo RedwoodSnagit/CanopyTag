@@ -22,6 +22,11 @@ Run `canopytag status --glance` in this checkout for current project work.
 | [Maintenance](cli-cheatsheet.md#check-purposeful-coverage) | Compare pending agent edits with the map in [Activity](reference.md#review-and-attribution), inspect local analytics, check metadata with `doctor` and measure coverage of explicitly chosen files and directories |
 | [Publishing checks](cli-cheatsheet.md#check-before-publishing) | Check outgoing commits, merge resolutions, staged and unstaged edits, and new paths against a local list of private terms |
 
+For visual checks, the standalone [Shots utility](../tools/shots/README.md)
+can capture local pages, group screenshots in an offline gallery and
+retire expired copies. Keep working images local. Link selected evidence
+from the owning task once it has a durable home.
+
 ## Near-term product work
 
 - **Make review manageable.** Activity now separates matching edits from

@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Screenshot reviews</title>
+<style>
+body{font:15px/1.5 "Segoe UI",sans-serif;background:#f6f8f7;color:#153534;max-width:1300px;margin:3% auto;padding:0 16px}
+h1{letter-spacing:-1px;margin:10px 0 4px}a{color:#006a63;font-weight:600;text-underline-offset:3px}
+p{margin:6px 0 15px}input,select{font:inherit;padding:9px;border:1px solid #9bb8b2;border-radius:6px;margin:0 8px 10px 0}
+input{width:min(430px,85%)}section{overflow:auto;max-height:62vh}table{width:100%;background:white;border-spacing:0;text-align:left}
+td,th{padding:8px 12px;border-bottom:1px solid #e4eae6}th{position:sticky;top:0;background:#163f3b;color:white}
+tr:hover{background:#edf5f2}small{color:#496761}td:last-child{white-space:nowrap}
+</style>
+<small>PRIVATE WORKSPACE &nbsp; / &nbsp; <a href="Reviews/">Folders</a></small>
+<h1>Screenshot reviews</h1><p>{{summary}}</p><p role="alert" style="color:#883309">{{issues}}</p>
+<input type="search" id="q" aria-label="Search existing reviews" placeholder="Find a project, subject or label">
+<select id="pick" aria-label="File type"><option value="all">All files</option><option>Image</option><option>Gallery</option><option>Managed PNG</option><option value="kept">Kept PNGs</option></select>
+<strong id="count"></strong>
+<section><table><thead><tr><th>Open</th><th>Project</th><th>Review</th><th>Type</th><th>Status</th><th>Local time</th></tr></thead>
+<tbody>{{rows}}</tbody></table><p id="empty" hidden>Nothing matches. Try All files or clear the search.</p></section>
+<p><small>Updated {{checked}} · Run refresh.py to update. The list links to original files. Only Shots files are managed by its cleanup command.</small></p>
+<script>
+const q=document.querySelector('#q'),pick=document.querySelector('#pick'),count=document.querySelector('#count')
+function render(){
+ let n=0
+ for(const row of document.querySelectorAll('tbody tr')){
+ const type=row.dataset.type
+ const match=pick.value==='all'||type===pick.value||(pick.value==='kept'&&row.dataset.state==='Kept')
+ row.hidden=!(match&&q.value.trim().toLowerCase().split(/\s+/).every(w=>row.textContent.toLowerCase().includes(w)))
+ if(!row.hidden)n++
+ }
+ count.textContent=n+' shown'
+ document.querySelector('#empty').hidden=n>0
+}
+q.oninput=pick.onchange=render;render()</script></html>

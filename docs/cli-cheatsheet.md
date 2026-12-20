@@ -744,6 +744,26 @@ only compares metadata. Source conflicts, conflicting edits and duplicate IDs
 still require review. Preserve both records when the same old ID names
 different work and check every reference before assigning a replacement.
 
+## Review screenshots locally
+
+[Shots](../tools/shots/README.md) is a separate utility. Run these from the
+CanopyTag checkout with the app running and Playwright Chromium installed.
+Use `--file capture.png` to copy an existing screenshot into a review.
+
+```sh
+npm run shots -- capture --subject welcome --label Desktop --wait-for h1
+npm run shots -- capture --subject welcome --label Phone --viewport mobile --wait-for h1
+npm run shots -- gallery welcome
+npm run shots -- list welcome
+npm run shots -- keep SHOT_ID --reason "Evidence for the layout decision"
+npm run shots -- finish welcome
+npm run shots -- clean --dry-run
+```
+
+Open the HTML path printed by `gallery`. Each review stays open until you
+finish it. Only `clean --apply` removes expired, unchanged managed files.
+[Storage and retention](repo-local-data.md#local-screenshots).
+
 ## Install Agent Hooks
 
 ```bash
