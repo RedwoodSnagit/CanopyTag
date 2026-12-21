@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,28 +36,38 @@ describe('canopytag mcp helpers', () => {
     expect(merged.mcpServers?.canopytag).toBeDefined();
   });
 
-  it('writes .mcp.json and preserves existing keys', () => {
+  it('prints only the generated entry and preserves other settings when writing', () => {
     const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-mcp-write-'));
     try {
       const configPath = getMcpConfigPath(repoRoot);
-      fs.writeFileSync(configPath, JSON.stringify({
+      const other = { command: 'uvx', args: ['tool'], env: { EXAMPLE: 'synthetic-env-marker' } };
+      const original = JSON.stringify({
         note: 'keep me',
-        mcpServers: {
-          other: { command: 'uvx', args: ['tool'] },
-        },
-      }, null, 2));
+        mcpServers: { other },
+      }, null, 2);
+      fs.writeFileSync(configPath, original);
 
-      const result = writeMcpConfig(repoRoot);
+      const cli = path.resolve(import.meta.dirname, '../../../bin/canopytag.mjs');
+      const preview = spawnSync(process.execPath, [
+        cli, 'mcp', '--repo', repoRoot, '--agent-name', 'Example model', '--print',
+      ], { encoding: 'utf-8', timeout: 15_000 });
+      expect(preview.status).toBe(0);
+      expect(preview.stdout + preview.stderr).not.toContain(other.env.EXAMPLE);
+      const entry = buildCanopytagMcpServer(repoRoot, 'Example model');
+      expect(JSON.parse(preview.stdout)).toEqual({ mcpServers: { canopytag: entry } });
+      expect(fs.readFileSync(configPath, 'utf-8')).toBe(original);
+
+      const result = writeMcpConfig(repoRoot, false, 'Example model');
       const written = readMcpConfig(configPath);
 
       expect(result.status).toBe('updated');
       expect(written.note).toBe('keep me');
-      expect(written.mcpServers?.other).toEqual({ command: 'uvx', args: ['tool'] });
-      expect(written.mcpServers?.canopytag).toBeDefined();
+      expect(written.mcpServers?.other).toEqual(other);
+      expect(written.mcpServers?.canopytag).toEqual(entry);
     } finally {
       fs.rmSync(repoRoot, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 
   it('reads existing MCP configs with a UTF-8 BOM', () => {
     const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ct-mcp-bom-'));

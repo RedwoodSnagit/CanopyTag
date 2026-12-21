@@ -14,21 +14,24 @@ interface BrowseResult {
 function FolderBrowser({ onSelect }: { onSelect: (path: string) => void }) {
   const [browse, setBrowse] = useState<BrowseResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   const loadDir = async (dirPath?: string) => {
     setLoading(true);
+    setFailed(false);
     try {
       const result = await api.browse(dirPath);
       setBrowse(result);
     } catch {
-      // ignore
+      setFailed(true);
     }
     setLoading(false);
   };
 
   useEffect(() => { loadDir(); }, []);
 
-  if (!browse) return loading ? <p className="text-forest-500 text-sm">Loading...</p> : null;
+  if (failed) return <p role="alert" className="text-text-secondary text-sm">Could not browse that folder. Enter a local path instead.</p>;
+  if (!browse) return <p role="status" className="text-text-secondary text-sm">Loading folders…</p>;
 
   return (
     <div className="text-left bg-surface border border-border rounded-lg overflow-hidden max-w-lg mx-auto">
@@ -72,7 +75,7 @@ function FolderBrowser({ onSelect }: { onSelect: (path: string) => void }) {
             <button
               key={dir}
               onClick={() => loadDir(browse.path + '/' + dir)}
-              className="w-full text-left px-3 py-1.5 text-sm text-forest-200 hover:bg-forest-800 transition-colors flex items-center gap-2"
+              className="w-full text-left px-3 py-1.5 text-sm break-all text-forest-200 hover:bg-forest-800 transition-colors flex items-center gap-2"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-forest-500 shrink-0">
                 <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
@@ -95,33 +98,21 @@ export function WelcomeScreen() {
   const initialize = useWorkspace(s => s.initialize);
   const setRepoConfig = useWorkspace(s => s.setRepoConfig);
 
-  const handleConnect = async (pathOverride?: string) => {
-    const target = pathOverride || repoPath.trim();
-    if (!target) {
+  const openRepository = async (demo: boolean) => {
+    if (connecting) return;
+    const target = repoPath.trim();
+    if (!demo && !target) {
       setError('Please enter a path');
       return;
     }
     setConnecting(true);
     setError('');
     try {
-      const config = await api.setRepoRoot(target);
+      const config = demo ? await api.setDemoRepo() : await api.setRepoRoot(target);
       setRepoConfig(config);
       await initialize();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to connect');
-      setConnecting(false);
-    }
-  };
-
-  const handleDemo = async () => {
-    setConnecting(true);
-    setError('');
-    try {
-      const config = await api.setDemoRepo();
-      setRepoConfig(config);
-      await initialize();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to load demo');
+      setError(e instanceof Error ? e.message : 'Could not open this repository. Try again.');
       setConnecting(false);
     }
   };
@@ -133,62 +124,63 @@ export function WelcomeScreen() {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center h-screen bg-canvas text-text-primary p-8">
-      <div className="max-w-2xl w-full text-center space-y-8">
+    <main className="flex flex-col items-center justify-center min-h-dvh bg-canvas text-text-primary p-4 sm:p-8">
+      <div className="max-w-2xl w-full text-center space-y-5 sm:space-y-8">
         {/* Logo and title */}
         <div className="flex flex-col items-center gap-3">
           <CanopyLogo size={72} />
           <h1 className="font-brand text-3xl font-extrabold tracking-tight text-text-primary">CanopyTag</h1>
-          <p className="text-text-secondary text-lg max-w-md">
-            Tag, rate, and annotate files in any repository.
-            Help agents and humans understand your codebase.
+          <p className="text-text-secondary text-base sm:text-lg max-w-md">
+            Trace a decision from a design note to the code and tests that support it.
           </p>
         </div>
 
         {/* Two big cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
           {/* Connect to Repo */}
           <button
-            onClick={() => setShowInput(true)}
-            className="group flex flex-col items-center gap-4 p-8 rounded-xl
+            onClick={() => { setShowInput(true); setShowBrowser(false); setError(''); }}
+            disabled={connecting}
+            aria-expanded={showInput}
+            className="group flex sm:flex-col items-center gap-3 p-4 sm:p-6 rounded-xl
               bg-surface border-2 border-border
               hover:border-accent hover:bg-surface-hover
               transition-all cursor-pointer text-left"
           >
-            <div className="w-16 h-16 rounded-full bg-surface group-hover:bg-surface-hover
+            <div className="shrink-0 w-10 h-10 rounded-full bg-surface group-hover:bg-surface-hover
               flex items-center justify-center transition-colors">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-text-secondary">
                 <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
               </svg>
             </div>
-            <div className="text-center">
+            <div className="text-left sm:text-center">
               <h2 className="text-lg font-semibold text-text-primary">Connect to Repo</h2>
               <p className="text-sm text-text-secondary mt-1">
-                Point CanopyTag at any folder to start annotating
+                Open a trusted local folder. Annotations are saved inside it.
               </p>
             </div>
           </button>
 
           {/* Demo / Tutorial */}
           <button
-            onClick={handleDemo}
+            onClick={() => openRepository(true)}
             disabled={connecting}
-            className="group flex flex-col items-center gap-4 p-8 rounded-xl
-              bg-surface border-2 border-border
+            className="group flex sm:flex-col items-center gap-3 p-4 sm:p-6 rounded-xl
+              bg-surface border-2 border-accent
               hover:border-accent hover:bg-surface-hover
               transition-all cursor-pointer text-left
               disabled:opacity-50 disabled:cursor-wait"
           >
-            <div className="w-16 h-16 rounded-full bg-surface group-hover:bg-surface-hover
+            <div className="shrink-0 w-10 h-10 rounded-full bg-surface group-hover:bg-surface-hover
               flex items-center justify-center transition-colors">
               <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-text-secondary">
                 <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
               </svg>
             </div>
-            <div className="text-center">
+            <div className="text-left sm:text-center">
               <h2 className="text-lg font-semibold text-text-primary">Try the Demo</h2>
               <p className="text-sm text-text-secondary mt-1">
-                Explore a sample project to see how CanopyTag works
+                Which guide describes the forest app today? Check two sample files.
               </p>
             </div>
           </button>
@@ -199,19 +191,20 @@ export function WelcomeScreen() {
           <div className="mt-4 space-y-3">
             <div className="flex gap-2">
               <input
+                aria-label="Local repository path"
                 type="text"
                 value={repoPath}
                 onChange={e => setRepoPath(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleConnect(); }}
+                onKeyDown={e => { if (e.key === 'Enter') openRepository(false); }}
                 placeholder="/path/to/your/repo"
                 autoFocus
-                className="flex-1 px-4 py-3 rounded-lg bg-surface border border-border
+                className="min-w-0 flex-1 px-2 sm:px-4 py-3 rounded-lg bg-surface border border-border
                   text-text-primary placeholder-text-muted
                   focus:outline-none focus:border-accent text-sm font-mono"
               />
               <button
                 onClick={() => setShowBrowser(true)}
-                className="px-4 py-3 rounded-lg bg-surface text-text-secondary border border-border
+                className="px-3 sm:px-4 py-3 rounded-lg bg-surface text-text-secondary border border-border
                   hover:bg-surface-hover hover:text-text-primary transition-colors"
                 aria-label="Browse folders"
                 title="Browse folders"
@@ -221,9 +214,9 @@ export function WelcomeScreen() {
                 </svg>
               </button>
               <button
-                onClick={() => handleConnect()}
+                onClick={() => openRepository(false)}
                 disabled={connecting}
-                className="px-6 py-3 rounded-lg bg-accent text-on-accent font-medium
+                className="px-3 sm:px-6 py-3 rounded-lg bg-accent text-on-accent font-medium
                   hover:bg-accent-hover transition-colors
                   disabled:opacity-50 disabled:cursor-wait"
               >
@@ -253,9 +246,9 @@ export function WelcomeScreen() {
         )}
 
         {error && (
-          <p className="text-error text-sm">{error}</p>
+          <p role="alert" className="text-error text-sm break-words">{error}</p>
         )}
       </div>
-    </div>
+    </main>
   );
 }

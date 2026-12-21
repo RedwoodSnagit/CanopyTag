@@ -1,12 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SERVER_HOST,
+  acceptsApiRequest,
   isLoopbackHost,
   networkExposureWarning,
   resolveServerHost,
 } from '../lib/network.js';
 
 describe('server network defaults', () => {
+  it('accepts the same-origin editor and local CLI, rejecting other browser origins', () => {
+    const host = '127.0.0.1:5180';
+    const allow = (origin?: string, site?: string) => acceptsApiRequest(DEFAULT_SERVER_HOST, host, origin, site);
+    expect(allow()).toBe(true);
+    expect(allow('http://' + host, 'same-origin')).toBe(true);
+    expect(allow('null')).toBe(false);
+    expect(allow('http://127.0.0.1:5190')).toBe(false);
+    expect(allow(undefined, 'cross-site')).toBe(false);
+    expect(acceptsApiRequest(DEFAULT_SERVER_HOST, 'external.example')).toBe(false);
+  });
+
   it('binds to IPv4 loopback when no host is configured', () => {
     expect(resolveServerHost()).toBe(DEFAULT_SERVER_HOST);
   });

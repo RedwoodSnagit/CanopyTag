@@ -30,7 +30,24 @@ Use Node.js 20.19+ on the 20.x line, 22.12+ on the 22.x line, or 24+.
 git clone https://github.com/RedwoodSnagit/CanopyTag.git
 cd CanopyTag
 npm ci
+npm run dev
 ```
+
+Open [localhost:5180](http://localhost:5180) and choose **Try the Demo**.
+Does an observation need a confidence score? Open **Draft**, then reopen
+**Demo Guide** and choose **Standard**. The two cards explain which
+requirements are proposals and which ones the importer follows.
+No account, AI client or personal repository is needed. Use Ctrl+C to stop.
+
+Prefer a terminal? In the same folder run
+`node bin/canopytag.mjs compare --repo demo docs/architecture.md docs/api-guide.md`.
+Look for **Standard** beside the architecture note. See [the walkthrough](#try-the-demo)
+for how to verify the answer in the source.
+
+The app runs on your machine. Use one editor session at a time because tabs
+share the selected repository. Connecting to a folder can create local files
+and update annotation history. Start with the sample or a disposable copy.
+Keep the development servers on loopback and avoid sharing them via a tunnel.
 
 ## Find a starting point
 
@@ -89,9 +106,7 @@ Check the [ranking code](src/shared/catalogue-search.ts) against its
 and a test that could disprove your reading. Expand to the caller only
 if your question depends on filtering or output.
 
-To explore visually, run `npm run dev` from the CanopyTag checkout.
-Open [localhost:5180](http://localhost:5180) and choose **Try the Demo**,
-then **Explore the demo**.
+Choose **Explore the demo** to browse freely.
 In **Explorer**, select `docs/api-guide.md` to see its summary, scores and
 open work. **Graph** shows the relationships contributors recorded.
 In [**Table → Activity**](docs/reference.md#review-and-attribution), see who
@@ -145,12 +160,14 @@ absolute paths. Review what you share with each agent or client.
 
 ## Development
 
-Use `main` to try the reviewed version. Start changes on `develop`, where
-contributors check how their work fits together. **Both branches are public.**
+Use `main` for the reviewed source install. Start a topic branch from
+current `main` and open a pull request against it. **Every branch is public.**
 Review [what stays local](docs/repo-local-data.md) before your first push.
 
 Run `npm run build` and `npm test -- --run` from the checkout.
-`npm run test:e2e` runs the browser smoke tests with Playwright Chromium.
+Install Chromium with `npx playwright install chromium`. Then run
+`npm run test:e2e`. These tests use their own loopback ports (15180 and
+13100) and stop if another server already occupies either port.
 
 Maintainers can run `npm run check:release` on the proposed commit with a
 current `origin/main`, a [local term list](docs/cli-cheatsheet.md#check-before-publishing)

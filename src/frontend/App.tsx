@@ -94,7 +94,7 @@ export function App() {
             </div>
           )}
         </div>
-        <div className="flex min-w-0 items-center gap-2 lg:gap-3">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 lg:gap-3">
           {saveNotice && (
             <span role="status" className="sr-only xl:not-sr-only xl:max-w-48 xl:truncate xl:text-xs xl:text-text-secondary">
               {saveNotice}

@@ -2,10 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { parseArgs } from 'util';
 import Fastify from 'fastify';
-import cors from '@fastify/cors';
 import { loadCanopyForWeb, readCanopy, readSettings, withCanopyMetadataLock, resolveCanopyDir, parseJsonFile } from './lib/canopy';
 import { ensureProfileIgnored, readOrCreateProfile, resolveProfilePath } from './lib/profile';
-import { networkExposureWarning, resolveServerHost } from './lib/network';
+import { acceptsApiRequest, networkExposureWarning, resolveServerHost } from './lib/network';
 import { snakeToCamel } from '../shared/case-transform';
 import type { Canopy, RepoIndexItem, CanopySettings, CanopyProfile } from '../shared/types';
 
@@ -168,7 +167,14 @@ if (fs.existsSync(canopyTagsPath)) {
 
 const app = Fastify({ logger: false });
 
-await app.register(cors, { origin: ['http://localhost:5180'], methods: ['GET', 'POST', 'PUT', 'DELETE'] });
+const HOST = resolveServerHost({ cliHost: args.host, envHost: process.env.CANOPYTAG_HOST });
+app.addHook('onRequest', async (request, reply) => {
+  reply.header('Cache-Control', 'no-store');
+  const { host, origin, 'sec-fetch-site': site } = request.headers;
+  if (!acceptsApiRequest(HOST, host, origin, typeof site === 'string' ? site : undefined)) {
+    return reply.code(403).send({ error: 'Use the local CanopyTag app.' });
+  }
+});
 
 // Decorate with shared state
 app.decorate('serverState', {
@@ -254,7 +260,6 @@ app.serverState.canopy = withCanopyMetadataLock(canopyPath, () =>
 // ---- Start ----
 
 const PORT = Number(typeof args.port === 'string' ? args.port : '') || 3100;
-const HOST = resolveServerHost({ cliHost: args.host, envHost: process.env.CANOPYTAG_HOST });
 try {
   const exposureWarning = networkExposureWarning(HOST);
   if (exposureWarning) console.warn(exposureWarning);

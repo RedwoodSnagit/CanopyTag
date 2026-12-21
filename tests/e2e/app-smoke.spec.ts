@@ -1,4 +1,20 @@
 import { expect, test } from '@playwright/test';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+// Connecting can write a profile and archive completed tasks. Exercise that
+// behavior on a disposable map with only the paths this walkthrough opens.
+function exampleCheckout() {
+  const root = test.info().outputPath('example');
+  mkdirSync(join(root, 'canopytag'), { recursive: true });
+  copyFileSync('canopytag/canopy.json', join(root, 'canopytag/canopy.json'));
+  for (const file of ['src/backend/routes/file.ts', 'src/backend/lib/canopy.ts']) {
+    const target = join(root, file);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, '');
+  }
+  return root;
+}
 
 test('welcome screen loads core entry points', async ({ page }) => {
   await page.goto('/');
@@ -33,7 +49,7 @@ test('Projects is a first-level route with a direct execution-graph handoff', as
   });
   await page.goto('/');
   await page.getByRole('button', { name: /connect to repo/i }).click();
-  await page.getByPlaceholder('/path/to/your/repo').fill(process.cwd());
+  await page.getByPlaceholder('/path/to/your/repo').fill(exampleCheckout());
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
 
   const projects = page.getByRole('button', { name: 'Projects', exact: true });
@@ -54,7 +70,7 @@ test('Projects is a first-level route with a direct execution-graph handoff', as
 test('the public trust example links the file route to annotation storage', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: /connect to repo/i }).click();
-  await page.getByPlaceholder('/path/to/your/repo').fill(process.cwd());
+  await page.getByPlaceholder('/path/to/your/repo').fill(exampleCheckout());
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   await page.getByRole('button', { name: 'Responsibilities', exact: true }).click();
 

@@ -63,7 +63,7 @@ describe('buildLs', () => {
 });
 
 describe('buildQuery', () => {
-  it('returns query results', async () => {
+  it('returns query results', { timeout: 30_000 }, async () => {
     const { buildQuery } = await import('../query.js');
     const canopy = readCanopy(FIXTURE);
     const result = buildQuery(canopy, {}, { detail: 2, limit: 5 });

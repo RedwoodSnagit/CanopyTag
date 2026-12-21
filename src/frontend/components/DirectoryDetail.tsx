@@ -22,7 +22,9 @@ export function DirectoryDetail({ directory }: Props) {
 
   const handleSave = async () => {
     if (summary !== (directory.summary || '')) {
+      const { repoConfig } = useWorkspace.getState();
       await api.updateDirectorySummary(directory.path, summary);
+      if (useWorkspace.getState().repoConfig !== repoConfig) return;
       flashSave(directory.path);
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);

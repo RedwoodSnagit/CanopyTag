@@ -9,6 +9,10 @@ dist/
 .claude/*.local.json
 .claude/
 .mcp.json
+.mcp.json.tmp
+.env
+.env.*
+*.log
 __pycache__/
 *.pyc
 .worktrees/
@@ -28,10 +32,9 @@ canopytag/.analytics.json*
 canopytag/.active_work.json*
 demo/canopytag/.analytics.json*
 demo/canopytag/.active_work.json*
-canopytag/profile.local.json
-demo/canopytag/profile.local.json
-canopytag/private-terms.local.txt
-demo/canopytag/private-terms.local.txt
+profile.local.json
+profile.local.json.tmp
+private-terms.local.txt*
 .superpowers/
 
 # Internal working artifacts (not public-facing)

@@ -175,7 +175,8 @@ points at this checkout and sets `REPO_ROOT` to the target repo.
 The generated `.mcp.json` contains local absolute paths. Keep it uncommitted or
 review it before sharing a public repo.
 
-Preview the merged config:
+Preview just the generated CanopyTag entry. This includes local paths.
+The preview leaves existing server entries and their environment values unread.
 
 ```bash
 canopytag mcp --repo /path/to/your/repo --print
