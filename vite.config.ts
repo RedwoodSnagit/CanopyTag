@@ -12,10 +12,16 @@ export default defineConfig({
   },
   server: {
     port: 5180,
+    strictPort: true,
+    cors: false,
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.claude/**',
+        '**/.mcp.json*', '**/canopytag/**/profile.local.json*', '**/private-terms.local.txt*',
+        '**/.analytics.json*', '**/.active_work.json*', '**/*.log'],
+    },
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:3100',
-        changeOrigin: true,
+        target: process.env.CANOPYTAG_E2E === '1' ? 'http://127.0.0.1:13100' : 'http://127.0.0.1:3100',
       },
     },
   },

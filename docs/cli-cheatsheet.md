@@ -746,6 +746,18 @@ different work and check every reference before assigning a replacement.
 
 ## Install Agent Hooks
 
+Preview the generated CanopyTag server entry locally. The preview includes
+absolute paths and leaves any existing `.mcp.json` unread and unchanged.
+
+```bash
+canopytag mcp --repo /path/to/repo --print
+```
+
+To install, omit `--print`. CanopyTag preserves other server entries and
+requires `--force` to replace a different CanopyTag entry. The server exposes
+tools that can write repository metadata. Check the target and your client's
+tool permissions before enabling it. The analytics hook is optional.
+
 ```bash
 canopytag mcp --repo /path/to/repo
 canopytag hook install

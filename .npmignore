@@ -20,6 +20,10 @@ src/**/*.test.ts
 src/**/*.test.tsx
 .claude/
 .mcp.json
+.mcp.json.tmp
+.env
+.env.*
+*.log
 __pycache__/
 *.pyc
 alignment-*.png
@@ -35,6 +39,6 @@ canopytag/.analytics.json*
 demo/canopytag/.analytics.json*
 canopytag/.active_work.json*
 demo/canopytag/.active_work.json*
-canopytag/profile.local.json
-demo/canopytag/profile.local.json
-private-terms.local.txt
+profile.local.json
+profile.local.json.tmp
+private-terms.local.txt*

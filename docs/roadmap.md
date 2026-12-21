@@ -42,8 +42,8 @@ Run `canopytag status --glance` in this checkout for current project work.
 - Repeat the [demo](../README.md#try-the-demo) on a clean checkout. Verify
   `npm link`, initialization, the UI, MCP setup and comparison in a disposable
   target repo. Keep the source install usable without a global link.
-- Run [the release checks](../README.md#development) on `develop` before
-  advancing `main`. Inspect the package listing and the
+- Run [the release checks](../README.md#development) before proposing a
+  change to `main`. Inspect the package listing and the
   [sharing boundary](repo-local-data.md). Check that setup and demo
   commands leave the checkout clean.
 - Keep the authored `production_candidate` scope useful. A complete set of

@@ -18,23 +18,22 @@ describe('DemoOrientation', () => {
     expect(html).toBe('');
   });
 
-  it('explains the forest_repo_demo walkthrough areas', () => {
+  it('offers a concrete question and both demo sources', () => {
     const html = renderToStaticMarkup(
       <DemoOrientationPanel
         titleId="demo-guide-title"
         skipLaunch={false}
         onDismiss={() => {}}
+        onOpenFile={() => {}}
         onSkipLaunchChange={() => {}}
       />,
     );
 
-    expect(html).toContain('Welcome to forest_repo_demo');
-    expect(html).toContain('agent activity');
-    expect(html).toContain('forest ecosystem');
-    expect(html).toContain('dogfoods itself');
-    expect(html).toContain('launch on demo start');
-    expect(html).toContain('Reviewed scores');
-    expect(html).toContain('Related files');
+    expect(html).toContain('Does every observation need a confidence score?');
+    expect(html).toContain('Skip this guide next time');
+    expect(html).toContain('docs/api-guide.md');
+    expect(html).toContain('docs/architecture.md');
+    expect(html).toContain('Related Files');
     for (const step of DEMO_ORIENTATION_STEPS) {
       expect(html).toContain(step.label);
     }

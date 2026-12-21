@@ -31,3 +31,11 @@ export function networkExposureWarning(host: string): string | undefined {
   if (isLoopbackHost(host)) return undefined;
   return `[canopytag] WARNING: backend bound to ${host}. The web API has no authentication and can read or modify the selected repository; use non-loopback hosts only on a trusted network.`;
 }
+
+// The frontend proxies the API without rewriting Host. Browsers must use
+// that same origin. Local CLI clients need no Origin or Fetch Metadata.
+export function acceptsApiRequest(bindHost: string, host?: string, origin?: string, site?: string): boolean {
+  if (!host || (site && site !== 'same-origin' && site !== 'none')) return false;
+  if (isLoopbackHost(bindHost) && !/^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(:\d+)?$/i.test(host)) return false;
+  return origin === undefined || origin === 'http://' + host || origin === 'https://' + host;
+}

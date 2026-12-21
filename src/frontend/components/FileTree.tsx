@@ -289,6 +289,7 @@ export function FileTree({ defaultShowHeat = false, revealSelection = false }: {
         <input
           type="text"
           placeholder="Search files..."
+          aria-label="Search files"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-full px-2 py-1 text-sm rounded bg-surface border border-border

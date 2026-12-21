@@ -2,8 +2,7 @@
 /**
  * canopytag mcp - scaffold per-project MCP config
  *
- * Writes or previews a .mcp.json file for the target repo so MCP-capable
- * clients can launch the local CanopyTag server consistently.
+ * Preview the CanopyTag entry or merge it into the target repo's .mcp.json.
  *
  * Usage:
  *   canopytag mcp
@@ -109,7 +108,7 @@ export function writeMcpConfig(repoRoot: string, force = false, agentName?: stri
 
   if (existingServer && JSON.stringify(existingServer) !== JSON.stringify(nextServer) && !force) {
     throw new Error(
-      `A canopytag MCP entry already exists in ${configPath}. Re-run with --force to replace it or --print to preview the merged config.`,
+      `A canopytag MCP entry already exists in ${configPath}. Use --print to preview the new entry or --force to replace it.`,
     );
   }
 
@@ -138,7 +137,8 @@ Usage:
 
 Options:
   --repo, -r     Target repo for the generated .mcp.json (default: current directory)
-  --print        Print the merged .mcp.json instead of writing it
+  --print        Show only the generated CanopyTag entry, including local paths.
+                 Leaves existing .mcp.json unread and unchanged.
   --force        Replace an existing canopytag MCP entry if one already exists
   --agent-name   Pin CANOPYTAG_AGENT_NAME in the generated env block, e.g.
                  --agent-name "Claude Opus 5". Only needed for clients that
@@ -174,10 +174,10 @@ if (isDirectRun) {
   const configPath = getMcpConfigPath(repoRoot);
 
   try {
-    const existingConfig = readMcpConfig(configPath);
     if (values.print) {
-      const merged = buildMergedMcpConfig(existingConfig, repoRoot, values['agent-name'] as string | undefined);
-      process.stdout.write(JSON.stringify(merged, null, 2) + '\n');
+      // Other server entries can contain sensitive environment values.
+      const preview = buildMergedMcpConfig({}, repoRoot, values['agent-name'] as string | undefined);
+      process.stdout.write(JSON.stringify(preview, null, 2) + '\n');
       process.exit(0);
     }
 
