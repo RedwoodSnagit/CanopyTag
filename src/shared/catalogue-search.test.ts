@@ -11,38 +11,38 @@ function canopyWith(files: Record<string, FileCanopy>): Canopy {
     lastModifiedAt: '2026-08-01T00:00:00Z',
     files,
     features: {
-      physiology: {
-        name: 'Physiology Engine',
-        description: 'Models athlete lactate dynamics.',
-        tags: ['metabolism'],
+      hydrology: {
+        name: 'Hydrology Engine',
+        description: 'Models watershed runoff.',
+        tags: ['rivers'],
       },
     },
   };
 }
 
 const SEARCH_CANOPY = canopyWith({
-  'src/power/model.ts': {
-    title: 'Aerobic Power Model',
-    summary: 'Estimates sustainable output from physiological state.',
+  'src/water/model.ts': {
+    title: 'Seasonal Water Model',
+    summary: 'Estimates sustainable yield from stored water.',
     tags: ['simulation'],
-    featureId: 'physiology',
+    featureId: 'hydrology',
     todos: [
       {
-        id: 'todo-open', text: 'Calibrate mitochondrial response', priority: 2,
+        id: 'todo-open', text: 'Calibrate groundwater response', priority: 2,
         status: 'open', tags: ['validation'], createdAt: '2026-07-01T00:00:00Z', createdBy: CREATED_BY,
       },
       {
-        id: 'todo-done', text: 'Remove obsolete peloton coefficient', priority: 4,
+        id: 'todo-done', text: 'Remove obsolete irrigation coefficient', priority: 4,
         status: 'done', createdAt: '2026-06-01T00:00:00Z', createdBy: CREATED_BY,
       },
     ],
     lifecycleMarks: [
       {
-        id: 'active', type: 'provisional', reason: 'Pending altitude validation',
+        id: 'active', type: 'provisional', reason: 'Pending rainfall validation',
         createdAt: '2026-07-01T00:00:00Z', createdBy: CREATED_BY,
       },
       {
-        id: 'resolved', type: 'review_needed', state: 'resolved', reason: 'Legacy cadence concern',
+        id: 'resolved', type: 'review_needed', state: 'resolved', reason: 'Legacy drainage concern',
         createdAt: '2026-06-01T00:00:00Z', createdBy: CREATED_BY,
         resolvedAt: '2026-07-01T00:00:00Z',
       },
@@ -55,10 +55,10 @@ const SEARCH_CANOPY = canopyWith({
   },
   'docs/recovery.md': {
     title: 'Recovery Guide',
-    summary: 'Explains adaptation after training.',
+    summary: 'Explains restoration after drought.',
     comments: [
       // Exercise tolerant read support for a legacy warning value.
-      { text: 'Warning about autonomic fatigue', type: 'warning' as any, author: CREATED_BY, createdAt: '2026-07-02T00:00:00Z' },
+      { text: 'Warning about sediment buildup', type: 'warning' as any, author: CREATED_BY, createdAt: '2026-07-02T00:00:00Z' },
     ],
   },
 });
@@ -80,17 +80,17 @@ describe('searchCatalogue', () => {
   });
 
   it.each([
-    ['power/model', 'path'],
-    ['Aerobic', 'title'],
+    ['water/model', 'path'],
+    ['Seasonal', 'title'],
     ['sustainable', 'summary'],
     ['simulation', 'tags'],
-    ['Physiology', 'feature_name'],
-    ['lactate', 'feature_description'],
-    ['mitochondrial', 'todo_text'],
+    ['Hydrology', 'feature_name'],
+    ['runoff', 'feature_description'],
+    ['groundwater', 'todo_text'],
     ['validation', 'todo_tags'],
-    ['altitude', 'lifecycle_reason'],
+    ['rainfall', 'lifecycle_reason'],
     ['boundary', 'comments'],
-    ['autonomic', 'comments'],
+    ['sediment', 'comments'],
   ] as const)('finds %s in the authored %s field', (query, field) => {
     const hits = searchCatalogue(SEARCH_CANOPY, query, OPTIONS);
 
@@ -98,55 +98,55 @@ describe('searchCatalogue', () => {
   });
 
   it('excludes completed TODOs, resolved lifecycle reasons, ordinary comments, and relationship paths', () => {
-    expect(searchCatalogue(SEARCH_CANOPY, 'peloton', OPTIONS)).toEqual([]);
-    expect(searchCatalogue(SEARCH_CANOPY, 'cadence', OPTIONS)).toEqual([]);
+    expect(searchCatalogue(SEARCH_CANOPY, 'irrigation', OPTIONS)).toEqual([]);
+    expect(searchCatalogue(SEARCH_CANOPY, 'drainage', OPTIONS)).toEqual([]);
     expect(searchCatalogue(SEARCH_CANOPY, 'private', OPTIONS)).toEqual([]);
     expect(searchCatalogue(SEARCH_CANOPY, 'neutrino', OPTIONS)).toEqual([]);
   });
 
   it('supports prefix matching and typo tolerance only for sufficiently long terms', () => {
-    expect(searchCatalogue(SEARCH_CANOPY, 'mitochon', OPTIONS)[0]?.path).toBe('src/power/model.ts');
-    expect(searchCatalogue(SEARCH_CANOPY, 'physiolgy', OPTIONS)[0]?.path).toBe('src/power/model.ts');
-    expect(searchCatalogue(SEARCH_CANOPY, 'pwoer', OPTIONS)).toEqual([]);
+    expect(searchCatalogue(SEARCH_CANOPY, 'groundwa', OPTIONS)[0]?.path).toBe('src/water/model.ts');
+    expect(searchCatalogue(SEARCH_CANOPY, 'hydrolgy', OPTIONS)[0]?.path).toBe('src/water/model.ts');
+    expect(searchCatalogue(SEARCH_CANOPY, 'wtaer', OPTIONS)).toEqual([]);
   });
 
   it('reports visible matched fields and actual matched terms', () => {
-    const [hit] = searchCatalogue(SEARCH_CANOPY, 'physiology', OPTIONS);
+    const [hit] = searchCatalogue(SEARCH_CANOPY, 'hydrology', OPTIONS);
 
     expect(hit.matchedFields).toEqual(['feature_name']);
-    expect(hit.matchedTerms).toContain('physiology');
+    expect(hit.matchedTerms).toContain('hydrology');
   });
 
   it('indexes a feature description only on its normalized canonical file', () => {
     const canopy = canopyWith({
-      'docs/physiology.md': { featureId: 'physiology' },
-      'src/power/model.ts': { featureId: 'physiology' },
+      'docs/hydrology.md': { featureId: 'hydrology' },
+      'src/water/model.ts': { featureId: 'hydrology' },
     });
-    canopy.features.physiology.canonicalFile = '.\\docs\\physiology.md';
+    canopy.features.hydrology.canonicalFile = '.\\docs\\hydrology.md';
 
-    expect(searchCatalogue(canopy, 'lactate', OPTIONS).map(hit => hit.path))
-      .toEqual(['docs/physiology.md']);
+    expect(searchCatalogue(canopy, 'runoff', OPTIONS).map(hit => hit.path))
+      .toEqual(['docs/hydrology.md']);
   });
 
   it('keeps feature names searchable from every member when a canonical file is declared', () => {
     const canopy = canopyWith({
-      'docs/physiology.md': { featureId: 'physiology' },
-      'src/power/model.ts': { featureId: 'physiology' },
+      'docs/hydrology.md': { featureId: 'hydrology' },
+      'src/water/model.ts': { featureId: 'hydrology' },
     });
-    canopy.features.physiology.canonicalFile = 'docs/physiology.md';
+    canopy.features.hydrology.canonicalFile = 'docs/hydrology.md';
 
-    expect(searchCatalogue(canopy, 'Physiology', OPTIONS).map(hit => hit.path).sort())
-      .toEqual(['docs/physiology.md', 'src/power/model.ts']);
+    expect(searchCatalogue(canopy, 'Hydrology', OPTIONS).map(hit => hit.path).sort())
+      .toEqual(['docs/hydrology.md', 'src/water/model.ts']);
   });
 
   it('keeps legacy feature-description indexing when no canonical file is declared', () => {
     const canopy = canopyWith({
-      'docs/physiology.md': { featureId: 'physiology' },
-      'src/power/model.ts': { featureId: 'physiology' },
+      'docs/hydrology.md': { featureId: 'hydrology' },
+      'src/water/model.ts': { featureId: 'hydrology' },
     });
 
-    expect(searchCatalogue(canopy, 'lactate', OPTIONS).map(hit => hit.path).sort())
-      .toEqual(['docs/physiology.md', 'src/power/model.ts']);
+    expect(searchCatalogue(canopy, 'runoff', OPTIONS).map(hit => hit.path).sort())
+      .toEqual(['docs/hydrology.md', 'src/water/model.ts']);
   });
 
   it('ranks a title match above a lower-boost comment match', () => {

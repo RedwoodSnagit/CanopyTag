@@ -9,7 +9,7 @@ compact operating guide, not a historical handoff log.
 - `docs/cli-cheatsheet.md` - short command flow for agents
 - `docs/repo-local-data.md` - shared metadata vs local-only files
 - `docs/roadmap.md` - current roadmap and future ideas
-- `canopytag/canopy.json` - CanopyTag dogfooding metadata for this repo
+- `canopytag/canopy.json` - reviewed guide to the source files
 
 ## Terminology
 
@@ -45,6 +45,10 @@ npm run test:e2e
 - Start from current `origin/main` for the source install. Every branch,
   including the older `develop` line, is public from the first push.
   Keep local experiments and consumer data private.
+- Keep task history, comments and activity out of the root source map.
+  Use fictional records for tests and the bundled demo. Run
+  `node scripts/check-maps.mjs origin/main` on the candidate before sharing.
+  See [source distribution](docs/repo-local-data.md#source-distribution).
 - Fetch before reviewing. Run `node bin/canopytag.mjs publish-check --base origin/main`
   before the first push and after revisions. Inspect the diff, commit messages,
   paths, assets and authored records yourself.
@@ -66,7 +70,7 @@ src/
   cli/               Agent-facing command builders and dispatch targets
   mcp/               Stdio MCP server and tool registration
   shared/            Types and case conversion utilities
-canopytag/           Dogfood metadata for this checkout
+canopytag/           Source map and tag vocabulary
 demo/                forest_repo_demo target repo
 docs/                Public design notes and roadmap
 hooks/               Claude Code analytics hook
@@ -137,24 +141,10 @@ Use:
   touched shared CanopyTag metadata
 - `work check` before editing shared paths; claim bounded paths and release the
   claim on completion or handoff
-- When source reveals a concrete issue or useful unresolved question, leave a
-  narrow, attributed comment on the real file. State the observation or
-  suggested correction; a comment is not approval, a score, or a release
-  decision.
-- During linked-worktree work, use `comments add --live` or
-  `canopytag_submit_live_comment` to share a finding. Promote it explicitly in
-  the checkout that will carry the reviewed record.
-- Work on this checkout is planned as projects and TODOs in
-  `canopytag/canopy.json` (`canopytag projects`). Commits and pull requests
-  that advance a TODO carry `Tracks: <TODO-id> · <PRJ-id>`, and a pull request
-  that finishes one adds `Closes: <TODO-id>`. Record the TODO's lane and
-  acceptance with `todos update --owner/--acceptance`. The pull request that
-  does the work closes its own TODO: once it has a number, run
-  `canopytag todo done <TODO-id> --receipt "#N"` on its branch and push, so the
-  TODO flips when the pull request merges. `todos from-pr` is for auditing and
-  repairing pull requests that merged without doing this.
-  `canopytag status` gives the rollup for a status update; keep the project's
-  state line current with `projects update --state --health`.
+- For this distribution, keep work records in a separate working copy.
+  Describe the public change and its verification in the pull request.
+  Use the project commands above in a target that has projects. The source
+  map deliberately contains no project tasks.
 
 ## MCP And Hooks
 

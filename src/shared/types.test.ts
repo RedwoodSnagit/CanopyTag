@@ -77,7 +77,7 @@ describe('isUnattributedAgent', () => {
   it('ignores humans, whose attribution comes from the profile', () => {
     expect(isUnattributedAgent('human')).toBe(false);
     expect(isUnattributedAgent({ role: 'human' })).toBe(false);
-    expect(isUnattributedAgent({ role: 'human', name: 'Jeff Ballard' })).toBe(false);
+    expect(isUnattributedAgent({ role: 'human', name: 'Sam Example' })).toBe(false);
   });
 
   it('flags a legacy bare "agent" string author', () => {

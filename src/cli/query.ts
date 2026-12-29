@@ -3,13 +3,13 @@
  * canopytag query — authored catalogue search and progressive relation traversal
  *
  * Usage:
- *   canopytag query --search "metabolic validation"              # authored catalogue search
- *   canopytag query --feature tire_pressure                      # default: detail 1 (low)
- *   canopytag query --feature tire_pressure --detail 2           # + connections + TODOs
- *   canopytag query --feature tire_pressure --detail 5           # everything
- *   canopytag query --feature tire_pressure --detail medium      # named alias for 2
- *   canopytag query --feature tire_pressure --relation implements # only code
- *   canopytag query --feature tire_pressure --relation doc-for   # only docs
+ *   canopytag query --search "habitat score"              # authored catalogue search
+ *   canopytag query --feature explore                      # default: detail 1 (low)
+ *   canopytag query --feature explore --detail 2           # + connections + TODOs
+ *   canopytag query --feature explore --detail 5           # everything
+ *   canopytag query --feature explore --detail medium      # named alias for 2
+ *   canopytag query --feature explore --relation implements # only code
+ *   canopytag query --feature explore --relation doc-for   # only docs
  *   canopytag query --detail 3 --limit 5                         # across whole repo
  */
 

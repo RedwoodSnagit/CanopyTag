@@ -181,9 +181,9 @@ export interface Project {
 }
 ```
 
-### RT-015: project-only task execution packet
+### Project-only task execution packet
 
-RT-015 keeps the existing storage and count contract: `Project.todos` remains
+The project schema keeps the existing storage and count contract: `Project.todos` remains
 the single project-owned work collection, but its element type is now `Task`, a
 strictly additive subtype of `Todo`. Every legacy project TODO is therefore a
 valid task, every file-owned TODO remains the lightweight `Todo` type, and no
@@ -376,7 +376,7 @@ Directory cards that intentionally summarize a production surface are not
 orphans merely because their key is not a regular file. Coverage and doctor
 must distinguish supported directory subjects from missing paths.
 
-RT-014 implements that boundary with this additive schema (snake_case on disk):
+CanopyTag implements that boundary with this additive schema (snake_case on disk):
 
 ```ts
 type ScopeSubjectKind = 'file' | 'directory';
@@ -504,11 +504,9 @@ reads like a real attribution while carrying no information.
    repo rather than one finding per record — hundreds of identical findings
    would crowd out every other check.
 
-The public [Activity file](../../canopytag/agent_manifest.json) now supplies
-the evidence for RT-018. For example, look up an entry for `PRJ-002` and
-compare its author, fields and timestamp with the corresponding project or
-TODO in [the map](../../canopytag/canopy.json). Use `canopytag doctor` to
-check for missing attribution as the record grows.
+Compare the author and timestamp in the [demo activity](../../demo/canopytag/agent_manifest.json)
+with the matching comment in the [demo map](../../demo/canopytag/canopy.json).
+Run `canopytag doctor --repo demo` to check attribution.
 
 An applied change can still be pending review. The Activity view records a
 separate human decision (`agreed`, `fixed` or `rejected`). The presence of an
@@ -517,11 +515,10 @@ author or an action receipt alone establishes no such decision.
 ## Required HTTP API and human surface
 
 The CLI/MCP-only implementation was insufficient for a system intended to align
-humans and agents. **RT-013 implemented the first parity gate on 2026-08-21:**
-the HTTP API and workspace store load count-bearing projects and complete detail
-packets; the Table view has a Projects lane; project TODOs participate in the
-aggregate TODO count; every linked path is visible even without a rich card;
-and file detail resolves project backlinks and inherited read-only tasks.
+humans and agents. The HTTP API and workspace store load project counts and details.
+The Projects view shows linked paths even when they have no file card.
+Project tasks count toward the overall total. File details show links back
+to projects and their inherited tasks.
 
 Human project edits cover the existing thin card fields. Relationship removal
 requires confirmation and sends the originally loaded file/feature lists as a
@@ -573,7 +570,7 @@ catalogues, and human PM systems are reference patterns rather than automatic
 dependencies. Every generated edge needs an explanation and provenance, and
 every saved view needs a bounded question it answers.
 
-### RT-016: bounded directed project execution view
+### Bounded directed project execution view
 
 The existing Graph surface now has a **Project** mode for one project packet at
 a time. It renders task cards in milestone swimlanes, places blocking
@@ -615,7 +612,7 @@ rewritten.
 
 ## Migration and open design decisions
 
-**Task storage.** RT-015 deliberately keeps rich tasks inside `Project.todos`
+**Task storage.** CanopyTag keeps rich tasks inside `Project.todos`
 as an additive `Task extends Todo` subtype. A top-level task collection remains
 a future option only if cross-project tasks or adapters prove that two-record
 transactions, orphan handling, stable global IDs, archive behavior, and guarded
@@ -637,9 +634,9 @@ system becomes authoritative merely because it has a mature UI. Require stable
 export, local/private operation, API access, backups, actor attribution, and an
 honest mapping to CanopyTag project/task/resource IDs.
 
-### RT-017: bounded external-pattern comparison
+### Bounded external-pattern comparison
 
-RT-017 completed one evidence-led comparison of `PRJ-001` against Beads,
+The design review compared a representative project with Beads,
 Plane, Backstage, and JSON Canvas. The result is intentionally a boundary
 decision, not an integration: retain CanopyTag's authored packet as truth;
 adopt typed ready-work and authored-versus-derived patterns; adapt only a future
@@ -668,24 +665,21 @@ not become a second source of project truth.
 5. **Doctor checks — implemented for deterministic integrity.**
 6. **V1 UI — implemented.** HTTP API/store parity, project lane/detail, file
    backlinks, inherited project tasks, unannotated linked-file visibility,
-   guarded relationship edits, and count parity shipped in RT-013.
-7. **Production scopes — implemented in RT-014.** Generic authored scope sets,
-   file/directory-aware coverage, deterministic doctor checks, CLI/MCP reads,
-   non-counting provenance-bearing generated proposals, and a reviewed
-   CanopyTag `production_candidate` manifest are shipped. Large downstream
-   dogfooding remains optional and should not displace higher-priority repo work.
-8. **Task/dependency/resource design — implemented in RT-015.** Additive rich
+   guarded relationship edits and matching counts across views.
+7. **Production scopes.** Authors can define scope sets for files and
+   directories. The CLI and MCP expose coverage and suggested additions.
+8. **Task, dependency and resource design.** The schema supports rich
    project tasks, typed edges/resources/receipts, milestones, computed readiness
    with local claim context, deterministic doctor checks, CLI/MCP/API parity,
-   and compact read-only packets in the existing Projects tab are shipped.
-9. **Directed project execution UI — implemented in RT-016.** The existing
+   and compact read-only packets in the Projects tab.
+9. **Directed project execution UI.** The existing
    Graph surface now provides a packet-scoped milestone flow with directed task
    arrows, selected-task resources/evidence, browser-local layouts, and an
    explicit no-provider structural-overlay state.
 10. **Structural overlays.** Accept one provenance-bearing generated edge
     artifact without copying structural truth into authored metadata or
     substituting authored relationships for generated evidence.
-11. **Comparative spike — implemented in RT-017.** The documented comparison
+11. **Comparative spike.** The documented comparison
     confirms the native project packet and records export/privacy/API/backup/
     attribution gates for any future adapter. No external dependency or source
     of truth was introduced.
@@ -696,13 +690,9 @@ and autonomous dispatch machinery.
 
 ## Fresh-agent handoff
 
-Start here and run `canopytag projects PRJ-001` before editing. Preserve the
-implemented V1 and advance one bounded slice; do not attempt the entire control
-plane in one change.
-
-RT-017 is implemented. Before any future external adapter or shared-layout
-export, start a new bounded packet and satisfy the comparison's mapping,
-privacy, restore, API, attribution, review, and undo gates.
+Before adding an external adapter or exporting a shared layout, review
+the mapping, privacy, restore, attribution and undo requirements in the
+[comparison](./project-pattern-comparison.md).
 
 The Projects detail includes a direct handoff to the selected packet's Project
 graph. When an active project has retained tasks but no open task, it reports

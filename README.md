@@ -175,4 +175,9 @@ and Chromium installed. It runs local checks and prints the package contents
 for inspection. It never pushes or publishes.
 
 See the [agent guide](AGENTS.md) for the source layout and contribution
-workflow. This repository also uses [its own map](canopytag/canopy.json).
+workflow. This repository uses [its own source map](canopytag/canopy.json).
+Try `node bin/canopytag.mjs query --feature annotations --detail 2` to
+trace the file route to storage. The [forest example](demo/README.md)
+contains fictional activity. Keep working notes and task history in a
+separate checkout. [Review the maps](docs/repo-local-data.md#source-distribution)
+before sharing any changes.

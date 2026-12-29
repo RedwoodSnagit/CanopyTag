@@ -5,6 +5,28 @@
 CanopyTag is local-first. It reads and writes metadata in the target repository;
 it does not upload repo contents to a CanopyTag service.
 
+## Source distribution
+
+The [source map](../canopytag/canopy.json) links real CanopyTag files.
+Keep its contents limited to public documentation, tags and feature links.
+Use the [forest demo](../demo/README.md) for fictional work records. Opening
+a repository for editing can update its tracked map. Use a separate local
+copy for planning, comments, activity and experiments.
+
+Before a first push, run `node scripts/check-maps.mjs origin/main` and the
+[sharing checks](cli-cheatsheet.md#check-before-publishing). The map check
+compares the two metadata directories in every outgoing commit with their
+reviewed Git tree IDs. It also checks for changes in the index and on disk.
+A later cleanup cannot remove a record from an earlier commit.
+
+For an intentional map change, review all content and paths, including
+nested snapshots and authors. Stage only the reviewed files. Use
+`git write-tree` and then `git rev-parse <tree>:canopytag <tree>:demo/canopytag`
+to obtain the two IDs. Update the matching reference in
+`scripts/check-maps.mjs` only after review. Keep a map change and its
+reviewed references together in a single candidate commit. A CI check
+runs after upload, so do the local review first.
+
 ## Target Repo Metadata
 
 These files live inside the target repo's visible `canopytag/` directory and are

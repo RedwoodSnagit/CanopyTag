@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 // Connecting can write a profile and archive completed tasks. Exercise that
@@ -7,7 +7,19 @@ import { dirname, join } from 'node:path';
 function exampleCheckout() {
   const root = test.info().outputPath('example');
   mkdirSync(join(root, 'canopytag'), { recursive: true });
-  copyFileSync('canopytag/canopy.json', join(root, 'canopytag/canopy.json'));
+  const map = JSON.parse(readFileSync('canopytag/canopy.json', 'utf8'));
+  const created = { created_by: { role: 'human', name: 'Example reviewer' }, created_at: '2026-04-01T00:00:00Z' };
+  map.projects = {
+    'PRJ-001': {
+      ...created, id: 'PRJ-001', name: 'Trace a file annotation', status: 'active',
+      files: ['src/backend/routes/file.ts', 'src/backend/lib/canopy.ts'],
+      todos: [{
+        ...created, id: 'RT-001', text: 'Check the storage link', priority: 2,
+        status: 'done', completed_at: '2026-04-02T00:00:00Z',
+      }],
+    },
+  };
+  writeFileSync(join(root, 'canopytag/canopy.json'), JSON.stringify(map));
   for (const file of ['src/backend/routes/file.ts', 'src/backend/lib/canopy.ts']) {
     const target = join(root, file);
     mkdirSync(dirname(target), { recursive: true });
@@ -56,7 +68,7 @@ test('Projects is a first-level route with a direct execution-graph handoff', as
   await expect(projects).toBeVisible();
   expect(tableRequests).toBe(0);
   await projects.click();
-  await expect(page.getByRole('heading', { name: 'Project context and accountability control plane' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trace a file annotation' })).toBeVisible();
   await expect(page.getByText('All recorded tasks complete · awaiting next decision.')).toBeVisible();
 
   await page.getByRole('button', { name: 'View execution graph' }).click();

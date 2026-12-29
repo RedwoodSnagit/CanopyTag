@@ -22,7 +22,7 @@ const TEST_CANOPY: Canopy = {
           status: 'open',
           tags: ['reliability'],
           createdAt: '2026-03-20T10:00:00Z',
-          createdBy: { role: 'human', name: 'jeff' },
+          createdBy: { role: 'human', name: 'sam' },
         },
         {
           id: 'RT-002',
@@ -64,7 +64,7 @@ const TEST_CANOPY: Canopy = {
           status: 'in_progress',
           tags: ['docs', 'release-blocker'],
           createdAt: '2026-03-22T10:00:00Z',
-          createdBy: { role: 'human', name: 'jeff' },
+          createdBy: { role: 'human', name: 'sam' },
         },
       ],
     },
@@ -213,7 +213,7 @@ describe('collectTodos', () => {
   it('formats createdBy for structured authors', () => {
     const rows = collectTodos(TEST_CANOPY);
     const r1 = rows.find(r => r.id === 'RT-001')!;
-    expect(r1.createdBy).toBe('human:jeff');
+    expect(r1.createdBy).toBe('human:sam');
     const r3 = rows.find(r => r.id === 'RT-003')!;
     expect(r3.createdBy).toBe('agent:claude');
   });
