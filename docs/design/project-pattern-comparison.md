@@ -1,9 +1,7 @@
 # Project Pattern Comparison
 
-**Status:** RT-017 completed on 2026-08-25  
-**Scope:** One evidence-led desk comparison of `PRJ-001`, not an integration
-or a migration. No external package, account, service, repository metadata, or
-downstream repository was changed for this work.
+This review compares the project data model with external tools. It covers
+design choices only. No external service received repository data.
 
 ## Decision
 
@@ -28,10 +26,8 @@ unattributed activity are explicitly outside the product boundary.
 
 ## Representative packet
 
-The subject was CanopyTag's own `PRJ-001`: six retained project tasks, typed
-dependencies, three milestones, 31 linked files, project resources, completion
-receipts, browser-local graph positions, and one ready next task at the start
-of this comparison. It was reproduced only as a mapping exercise:
+The comparison covers linked files, typed dependencies, milestones,
+resources, completion receipts and browser-local graph positions.
 
 | Native concern | Agent tracker pattern | Human PM pattern | Catalogue pattern | Canvas pattern |
 | --- | --- | --- | --- | --- |
@@ -78,7 +74,7 @@ metadata, resource/receipt evidence, and bounded human graph.
 
 | Classification | Decision | Product-boundary impact |
 | --- | --- | --- |
-| **Adopt** | Keep typed dependency semantics, deterministic readiness, and machine-readable project packets as the agent-facing baseline. This confirms the RT-015/RT-016 direction rather than adding a second task engine. | No new source of truth; dependencies remain authored inside the project task packet. |
+| **Adopt** | Keep typed dependency semantics, deterministic readiness, and machine-readable project packets as the agent-facing baseline. | No new source of truth; dependencies remain authored inside the project task packet. |
 | **Adopt** | Keep authored facts separate from derived or provider data, and require provider identity plus artifact fingerprint before showing structural overlays. | Directly reinforces the existing non-authoritative generated-sidecar and graph-overlay contract. |
 | **Adapt** | If a repeated human workflow needs to share spatial layout, evaluate a one-way JSON Canvas export containing project/task aliases, groups, and directed relation labels. The export must name its CanopyTag project, generation time, and source fingerprint. | The `.canvas` file is a view artifact; import, task-status edits, and conflict resolution are out of scope until separately designed. |
 | **Adapt** | Borrow PM readability: compact work cards, explicit status/readiness, contextual evidence, and small groupings. Do not borrow cycles, due dates, sprints, boards, or a generic workflow engine without a distinct user need. | Presentation may improve; project data does not expand into a scheduler. |

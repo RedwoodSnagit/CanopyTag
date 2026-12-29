@@ -100,10 +100,10 @@ export function normalizeRelation(entry: RelatedFileEntry): FileRelation {
 
 // Structured author signature — supports both legacy string and rich format
 // Legacy: "human" | "agent" (backward compatible)
-// Rich: { role: "human", name: "jeff" } or { role: "agent", name: "claude-opus", session: "..." }
+// Rich: { role: "human", name: "sam" } or { role: "agent", name: "claude-opus", session: "..." }
 export interface AuthorSignature {
   role: AuthorRole;
-  name?: string;       // e.g. "jeff", "claude-opus", "cursor"
+  name?: string;       // e.g. "sam", "claude-opus", "cursor"
   session?: string;    // optional session/run identifier
 }
 
@@ -332,8 +332,8 @@ export interface Comment {
 }
 
 export interface IoMetadata {
-  inputs?: string[];       // What this script/module takes: [".fit file path", "rider config JSON"]
-  outputs?: string[];      // What it produces: ["simulation results JSON", "power curve plot"]
+  inputs?: string[];       // What this script/module takes: ["observations file", "habitat settings"]
+  outputs?: string[];      // What it produces: ["habitat report", "score chart"]
 }
 
 export interface FileCanopy {

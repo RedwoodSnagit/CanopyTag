@@ -143,7 +143,7 @@ On disk this follows existing CanopyTag conventions:
           "type": "temporary_contract",
           "reason": "Private alpha behavior until onboarding feedback is reviewed.",
           "created_at": "2026-06-24T16:00:00Z",
-          "created_by": { "role": "human", "name": "jeff" },
+          "created_by": { "role": "human", "name": "sam" },
           "review_after": "2026-07-08",
           "expires_at": "2026-07-15",
           "temporal_dependence": "date_bound",
@@ -241,7 +241,7 @@ Lifecycle marks should become first-class filters once implemented:
 canopytag ls --mark temporary_contract
 canopytag ls --temporal date_bound
 canopytag query --mark review_needed --detail 3
-canopytag context --feature physiology --include-marks
+canopytag context --feature annotations --include-marks
 canopytag compare docs/old.md docs/new.md
 canopytag health --marks
 ```

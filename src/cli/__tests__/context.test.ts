@@ -98,7 +98,7 @@ const TEST_CANOPY: Canopy = {
           priority: 2,
           status: 'open',
           createdAt: '2026-03-20T10:00:00Z',
-          createdBy: { role: 'human', name: 'jeff' },
+          createdBy: { role: 'human', name: 'sam' },
         },
         {
           id: 'T-002',
@@ -153,7 +153,7 @@ const TEST_CANOPY: Canopy = {
       description: 'The main processing pipeline.',
       status: 'active',
       canonicalFile: 'docs/engine.md',
-      owners: [{ role: 'human', name: 'jeff' }],
+      owners: [{ role: 'human', name: 'sam' }],
       openQuestions: ['Should parser recovery be documented as part of the feature contract?'],
       promotionStatus: 'endorsed',
     },
@@ -318,7 +318,7 @@ describe('buildContext — feature mode', () => {
     expect(out).toContain('The main processing pipeline.');
     expect(out).toContain('Feature: status: active, promotion: endorsed');
     expect(out).toContain('Start: docs/engine.md');
-    expect(out).toContain('Owners: human:jeff');
+    expect(out).toContain('Owners: human:sam');
     expect(out).toContain('Open questions:');
   });
 

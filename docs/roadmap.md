@@ -46,8 +46,8 @@ Run `canopytag status --glance` in this checkout for current project work.
   change to `main`. Inspect the package listing and the
   [sharing boundary](repo-local-data.md). Check that setup and demo
   commands leave the checkout clean.
-- Keep the authored `production_candidate` scope useful. A complete set of
-  cards says which entry points have context. Validate behavior separately.
+- Keep the source map useful by checking that its links reach real files.
+  Use the demo to validate behavior separately.
 - Decide whether to distribute through npm. The package remains private.
   Add a screenshot from the public demo when the UI settles.
 

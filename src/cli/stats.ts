@@ -8,8 +8,8 @@
  *
  * Usage:
  *   canopytag stats                          # whole repo overview
- *   canopytag stats --tag rolling_resistance  # scoped to tag
- *   canopytag stats --feature tire_pressure   # scoped to feature
+ *   canopytag stats --tag trust  # scoped to tag
+ *   canopytag stats --feature annotations   # scoped to feature
  *   canopytag stats --repo /path/to/repo      # specify repo root
  */
 

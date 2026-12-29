@@ -40,3 +40,13 @@ private-terms.local.txt*
 # Internal working artifacts (not public-facing)
 docs/superpowers/
 workspace/
+
+# Only the reviewed source map and forest example belong in this distribution.
+/canopytag/*
+!/canopytag/canopy.json
+!/canopytag/tags.json
+/demo/canopytag/*
+!/demo/canopytag/canopy.json
+!/demo/canopytag/agent_manifest.json
+!/demo/canopytag/settings.json
+!/demo/canopytag/tags.json

@@ -56,7 +56,7 @@ const canopy: Canopy = {
         createdBy: { role: 'agent', name: 'ChatGPT 5.6 Sol' },
       }],
       createdAt: '2026-08-20T00:00:00Z',
-      createdBy: { role: 'human', name: 'jeff' },
+      createdBy: { role: 'human', name: 'sam' },
     },
     'PRJ-002': {
       id: 'PRJ-002',
